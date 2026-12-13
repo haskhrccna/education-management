@@ -48,6 +48,19 @@ describe('recordings', () => {
     expect(rec.success).toBeUndefined();
   });
 
+  it('POST 201: accepts audio/webm from the browser recorder (web build)', async () => {
+    const student = await createUser({ role: Role.STUDENT });
+    const res = await agent
+      .post('/api/v1/recordings')
+      .set('Authorization', `Bearer ${student.token}`)
+      .field('fileName', 'recording.webm')
+      .field('fileSizeBytes', '4')
+      .field('contentType', 'audio/webm')
+      .attach('file', Buffer.from('abcd'), { filename: 'recording.webm', contentType: 'audio/webm' });
+    expect(res.status).toBe(201);
+    expect(res.body.contentType).toBe('audio/webm');
+  });
+
   it('POST 400: disallowed extension is filtered by multer → Audio file is required', async () => {
     const student = await createUser({ role: Role.STUDENT });
     const res = await agent

@@ -7,6 +7,7 @@ import { AppError } from '../../middleware/error.middleware';
 import { paginate } from '../../middleware/pagination.middleware';
 import { auditLog } from '../../lib/audit';
 import { defineRoute, buildContractRouter } from '../../lib/contract-router';
+import { uploadLimiter } from '../../middleware/rate-limit.middleware';
 
 // Moved verbatim from the legacy recording.routes.ts — a rejected file (bad
 // mime/extension) is silently skipped by multer, surfacing as the pinned
@@ -18,6 +19,7 @@ const upload = multer({
     const allowedMimes = [
       'audio/mpeg',
       'audio/mp4',
+      'audio/webm', // browser MediaRecorder (Chrome/Firefox) on the web build
       'video/mp4',
       'video/webm',
       'audio/ogg',
@@ -60,8 +62,10 @@ const uploadRecording = defineRoute(
     );
     return { status: 201 as const, body: recording };
   },
-  // pre runs after authorize, before validate — same order as the legacy chain
-  { pre: [upload.single('file')] }
+  // pre runs after authorize, before validate — same order as the legacy chain.
+  // The strict upload limit applies to the upload itself only; listing and
+  // reviewing recordings use the router-level standard limit.
+  { pre: [uploadLimiter, upload.single('file')] }
 );
 
 const listRecordings = defineRoute(
