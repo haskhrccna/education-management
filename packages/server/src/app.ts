@@ -12,7 +12,7 @@ import { requestId } from './middleware/request-id.middleware';
 import { timeout } from './middleware/timeout.middleware';
 import { withContentCache } from './middleware/cache.middleware';
 import { sanitizeRequestBody, sanitizeResponse } from './middleware/sanitize.middleware';
-import { standardLimiter, authLimiter, adminLimiter, uploadLimiter } from './middleware/rate-limit.middleware';
+import { standardLimiter, authLimiter, adminLimiter } from './middleware/rate-limit.middleware';
 import { requestLogger } from './lib/logger';
 import { config } from './config';
 import { healthRouter } from './modules/health/health.module';
@@ -56,6 +56,14 @@ const app: Application = express();
 // of this server. Never set this to `true` — that trusts X-Forwarded-For
 // unconditionally and lets any client forge req.ip.
 app.set('trust proxy', 1);
+
+// Helmet sends Cross-Origin-Resource-Policy: same-origin, which stops the web
+// app (served from another origin, e.g. GitHub Pages) from showing Mushaf page
+// images and playing recordings. Relax it only for those media routes.
+const allowCrossOriginEmbedding: express.RequestHandler = (_req, res, next) => {
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  next();
+};
 
 // Request ID + Timeout
 app.use(requestId);
@@ -103,6 +111,7 @@ app.use('/api', healthRouter);
 // scripts/extract_mushaf_pages.py. Startup completeness check in server.ts.
 app.use(
   '/mushaf-pages',
+  allowCrossOriginEmbedding,
   express.static(getMushafPagesDir(), {
     immutable: true,
     maxAge: '365d',
@@ -115,7 +124,7 @@ app.use('/api/v1/auth', authLimiter, authRouter);
 app.use('/api/v1/users', authenticate, standardLimiter, usersRouter);
 app.use('/api/v1/appointments', authenticate, standardLimiter, appointmentsRouter);
 app.use('/api/v1/grades', authenticate, standardLimiter, gradesRouter);
-app.use('/api/v1/recordings', authenticate, uploadLimiter, recordingsRouter);
+app.use('/api/v1/recordings', authenticate, standardLimiter, recordingsRouter);
 app.use('/api/v1/reports', authenticate, standardLimiter, reportsRouter);
 app.use('/api/v1/admin', authenticate, adminLimiter, adminRouter);
 app.use('/api/v1/messages', authenticate, standardLimiter, messagesRouter);
@@ -132,7 +141,7 @@ app.use('/api/v1/weak-ayahs', authenticate, standardLimiter, weakAyahsRouter);
 app.use('/api/v1/curriculum-plans', authenticate, standardLimiter, curriculumPlansRouter);
 app.use('/api/v1/milestones', authenticate, standardLimiter, milestonesRouter);
 app.use('/api/v1/ijazahs', authenticate, standardLimiter, ijazahsRouter);
-app.use('/api/v1/files', standardLimiter, filesRouter); // fileAuthenticate applied per-contract (authVia)
+app.use('/api/v1/files', allowCrossOriginEmbedding, standardLimiter, filesRouter); // fileAuthenticate applied per-contract (authVia)
 app.use('/api/v1/exports', authenticate, standardLimiter, exportsRouter);
 app.use('/api/v1/teacher-changes', authenticate, standardLimiter, teacherChangeRouter);
 app.use('/api/v1/revisions', authenticate, standardLimiter, revisionsRouter);
