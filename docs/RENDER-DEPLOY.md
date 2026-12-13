@@ -9,25 +9,29 @@ Where things run:
 | Piece | Host | Defined in |
 |---|---|---|
 | API | Render web service (Docker) | `render.yaml`, `packages/server/Dockerfile` |
-| Database | Neon Postgres (free plan does not expire) | `DATABASE_URL` / `DIRECT_URL` on the service |
+| Database | Supabase Postgres | `DATABASE_URL` / `DIRECT_URL` on the service |
 | Web site | GitHub Pages | `.github/workflows/pages.yml` |
 
 Budget: the free plans work for a first run, but Render's free web service
-sleeps when idle (the first request after a sleep takes ~30s) and Neon's free
-compute sleeps after 5 idle minutes. Before real users, consider a paid Render
-instance.
+sleeps when idle (the first request after a sleep takes ~30s) and Supabase
+pauses a free project after a week without activity. Before real users,
+consider paid plans for both.
 
 ---
 
-## 1. Create the database on Neon (5 minutes)
+## 1. Create the database on Supabase (5 minutes)
 
-1. At https://neon.com create a project in **AWS eu-central-1 (Frankfurt)**,
-   next to the Render region in `render.yaml`.
-2. Neon console → **Connect**. Copy two strings:
-   - `DATABASE_URL`: the **pooled** string (the host contains `-pooler`), with
-     `&connect_timeout=15` appended so a sleeping compute has time to wake.
-   - `DIRECT_URL`: the same string **without** `-pooler`. It is used only for
-     migrations at boot.
+1. At https://supabase.com create a project in **eu-central-1 (Frankfurt)**,
+   next to the Render region in `render.yaml`. Keep the database password.
+2. Supabase dashboard → **Connect**. Copy two **Shared Pooler** strings (Render
+   has no IPv6, so the direct `db.<ref>.supabase.co` host will not connect):
+   - `DATABASE_URL`: the **transaction pooler** string (port `6543`), with
+     `?pgbouncer=true&schema=app` appended.
+   - `DIRECT_URL`: the **session pooler** string (same host, port `5432`),
+     with `?schema=app` appended. It is used for migrations at boot.
+
+   `schema=app` keeps the tables, password hashes included, out of the
+   `public` schema that Supabase's REST API exposes. Don't leave it off.
 
 ## 2. Create the API service on Render (5 minutes)
 
@@ -36,7 +40,7 @@ instance.
 3. Render reads `render.yaml` at the repo root and proposes one web service
    (`quran-review-api`). There is no Render database on purpose.
 4. It prompts for the values marked `sync: false`:
-   - `DATABASE_URL` and `DIRECT_URL`: the two Neon strings from step 1.
+   - `DATABASE_URL` and `DIRECT_URL`: the two Supabase strings from step 1.
    - `EMAIL_HOST`, `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_FROM`: your SMTP
      account. **Required**: the API refuses to start in production without
      `EMAIL_HOST`, because password reset and approval emails depend on it.
@@ -66,12 +70,12 @@ handles all but `EMAIL_HOST`, which you enter in step 2.
 ## 4. Create the accounts
 
 The seed script refuses to run in production with the documented default
-passwords, so choose your own. From a clone of the repo, using the Neon
-**direct** connection string (`DIRECT_URL` from step 1):
+passwords, so choose your own. From a clone of the repo, using the Supabase
+**session pooler** string (`DIRECT_URL` from step 1):
 
 ```bash
 cd packages/server
-DATABASE_URL="<neon direct connection string>" \
+DATABASE_URL="<supabase session pooler string>?schema=app" \
 SEED_ADMIN_PASSWORD='<choose>' \
 SEED_TEACHER_PASSWORD='<choose>' \
 SEED_STUDENT_PASSWORD='<choose>' \
@@ -112,8 +116,8 @@ as above. The app and the site then share one database by construction.
   `STORAGE_SECRET_KEY`, and keep `STORAGE_BUCKET`.
 - **Paid instance.** The free web service sleeps when idle; a paid instance
   keeps the first request fast.
-- **Backups.** Neon keeps a restore window (point-in-time restore); check its
-  length on your plan and try a restore once rather than trusting it.
+- **Backups.** Supabase's free plan has no downloadable backups; paid plans
+  keep daily backups. Try a restore once rather than trusting it.
 - **Mushaf pages.** The Quran reader stays dark until the 604 page images are
   available — see `docs/DEPLOYMENT.md` §12. Serving them from the same bucket
   is the least painful route on a platform without persistent disks.

@@ -29,22 +29,34 @@ only when both are pointed at the same deployed API, which has exactly one
 6. **Verify**: open the web site, log in, upload a recording, download a
    report. Then log in as the same user in the app — the data must match.
 
-### Database: Neon
+### Database: Supabase
 
-The production database is a [Neon](https://neon.com) Postgres project, not a
-database on the API's own host. Render's free Postgres is deleted after 30
-days; Neon's free plan does not expire.
+The production database is a [Supabase](https://supabase.com) Postgres project,
+not a database on the API's own host. Render's free Postgres is deleted after
+30 days. Only the Postgres database is used: the app keeps its own sign-in
+(JWT) and file storage, so Supabase Auth and Storage stay unused.
 
-1. Create a project in **AWS eu-central-1 (Frankfurt)**, the same region as the
-   API service in `render.yaml`.
-2. From the Neon console → **Connect**, copy two strings:
-   - **Pooled** (host contains `-pooler`) → `DATABASE_URL` on the API. Append
-     `&connect_timeout=15`: the free compute sleeps after 5 idle minutes and
-     the first connection has to wake it.
-   - **Direct** (same host without `-pooler`) → `DIRECT_URL` on the API.
+1. Create a project in **eu-central-1 (Frankfurt)**, the same region as the
+   API service in `render.yaml`. Keep the database password you set.
+2. From the Supabase dashboard → **Connect**, copy two **Shared Pooler**
+   strings. Render has no IPv6, and the direct `db.<ref>.supabase.co` host is
+   IPv6-only on the free plan.
+   - **Transaction pooler** (port `6543`) → `DATABASE_URL` on the API. Append
+     `?pgbouncer=true&schema=app`. `pgbouncer=true` stops Prisma from using
+     prepared statements that transaction pooling cannot carry.
+   - **Session pooler** (same host, port `5432`) → `DIRECT_URL` on the API.
+     Append `?schema=app`.
+
+   `schema=app` puts every table in an `app` schema, which migrations create.
+   Supabase's REST API exposes the `public` schema to anyone with the
+   project's public anon key, and these tables include password hashes, so
+   they must not live there. Never set either string without it.
 3. Deploy. The container entrypoint applies migrations over `DIRECT_URL`
-   (a pooled connection breaks the migration lock), then the API serves over
+   (a transaction pooler breaks the migration lock), then the API serves over
    `DATABASE_URL`. With `DIRECT_URL` unset, both use `DATABASE_URL`.
+
+Supabase pauses free projects after a week without activity. Restore a paused
+project from its dashboard; the API cannot reach the database until then.
 
 Neither string is ever committed; set them in the host's environment settings.
 
