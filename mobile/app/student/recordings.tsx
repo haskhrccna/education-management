@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { useRecordings } from '@/src/hooks/useRecordings';
 import { Recording, getRecordingStatus } from '@/src/api';
+import { appendAudioFile, resolveAudioUpload } from '@/src/api/recordings';
 import { Ionicons } from '@expo/vector-icons';
 import { SHADOWS, RADIUS, SPACING } from '@/constants/theme';
 import { BottomNav } from '@/src/components/BottomNav';
@@ -188,15 +189,12 @@ export default function StudentRecordingsScreen() {
   const uploadFromUri = async (uri: string, fileName: string, contentType: string, sizeBytes: number) => {
     setUploading(true);
     try {
+      const file = await resolveAudioUpload(uri, fileName, contentType, sizeBytes);
       const formData = new FormData();
-      formData.append('file', {
-        uri,
-        name: fileName,
-        type: contentType,
-      } as unknown as Blob);
-      formData.append('fileName', fileName);
-      formData.append('fileSizeBytes', String(sizeBytes));
-      formData.append('contentType', contentType);
+      appendAudioFile(formData, uri, file);
+      formData.append('fileName', file.fileName);
+      formData.append('fileSizeBytes', String(file.sizeBytes));
+      formData.append('contentType', file.contentType);
       const created = await upload(formData);
       if (!created) {
         Alert.alert(t('uploadFailed'), error ?? '');

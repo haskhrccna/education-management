@@ -1,4 +1,5 @@
 import * as WebBrowser from 'expo-web-browser';
+import { Platform } from 'react-native';
 import { mediaContracts } from '@quran-review/shared';
 import apiClient from './client';
 import { contractClient, expectStatus, API_ORIGIN } from './contract';
@@ -42,6 +43,60 @@ export const getRecordingStatus = (recording: Recording): RecordingStatus => {
   return 'PENDING';
 };
 
+// ─── Audio file parts (web vs native) ────────────────────────────────────────
+// On iOS/Android a multipart file part is the RN-specific `{ uri, name, type }`
+// object. A browser's FormData accepts only a Blob: given that object it sends
+// the string "[object Object]", the server sees no file, and every upload from
+// the web site failed with "Audio file is required". On the web, a recording
+// or a picked file is a `blob:` URL with no extension, so the name and type
+// the screens derive from the URI are wrong too (the browser records
+// audio/webm or audio/mp4). These helpers read the real Blob on the web and
+// name the file after its actual type.
+
+const WEB_AUDIO_EXT: Record<string, string> = {
+  'audio/webm': 'webm',
+  'video/webm': 'webm',
+  'audio/ogg': 'ogg',
+  'audio/mp4': 'm4a',
+  'audio/x-m4a': 'm4a',
+  'video/mp4': 'mp4',
+  'audio/mpeg': 'mp3',
+  'audio/wav': 'wav',
+};
+
+export interface AudioUpload {
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  /** Web only: the file's bytes, typed without codec parameters. */
+  blob?: Blob;
+}
+
+export async function resolveAudioUpload(
+  uri: string,
+  fileName: string,
+  contentType: string,
+  sizeBytes: number
+): Promise<AudioUpload> {
+  if (Platform.OS !== 'web') return { fileName, contentType, sizeBytes };
+  const raw = await (await fetch(uri)).blob();
+  // "audio/webm;codecs=opus" → "audio/webm" (the server matches exact types)
+  const type = (raw.type || contentType).split(';')[0].trim().toLowerCase();
+  const ext = WEB_AUDIO_EXT[type];
+  const stem = fileName.replace(/\.[^.]*$/, '').replace(/[\\/]/g, '-') || 'recording';
+  return {
+    fileName: ext ? `${stem}.${ext}` : fileName.replace(/[\\/]/g, '-'),
+    contentType: ext ? type : contentType,
+    sizeBytes: raw.size || sizeBytes,
+    blob: new Blob([raw], { type: ext ? type : contentType }),
+  };
+}
+
+export function appendAudioFile(formData: FormData, uri: string, file: AudioUpload): void {
+  if (file.blob) formData.append('file', file.blob, file.fileName);
+  else formData.append('file', { uri, name: file.fileName, type: file.contentType } as unknown as Blob);
+}
+
 export const recordingsApi = {
   list: async (params?: RecordingListParams): Promise<Recording[]> => {
     const res = expectStatus(
@@ -81,8 +136,17 @@ export const recordingsApi = {
     page?: number,
     surahId?: number
   ): Promise<Recording> => {
+    const file = await resolveAudioUpload(fileUri, fileName, contentType, fileSize);
     try {
-      return await recordingsApi.uploadViaS3(fileUri, fileName, fileSize, contentType, page, surahId);
+      return await recordingsApi.uploadViaS3(
+        fileUri,
+        file.fileName,
+        file.sizeBytes,
+        file.contentType,
+        page,
+        surahId,
+        file.blob
+      );
     } catch (err: unknown) {
       const status =
         (err as { response?: { status?: number } })?.response?.status ?? (err as { status?: number })?.status;
@@ -90,10 +154,10 @@ export const recordingsApi = {
       // Only fall back on "server has storage disabled" — not on network/S3 errors.
       if (status === 503 || message.includes('Object storage is not enabled')) {
         const formData = new FormData();
-        formData.append('file', { uri: fileUri, name: fileName, type: contentType } as unknown as Blob);
-        formData.append('fileName', fileName);
-        formData.append('fileSizeBytes', String(fileSize));
-        formData.append('contentType', contentType);
+        appendAudioFile(formData, fileUri, file);
+        formData.append('fileName', file.fileName);
+        formData.append('fileSizeBytes', String(file.sizeBytes));
+        formData.append('contentType', file.contentType);
         if (page != null) formData.append('page', String(page));
         if (surahId != null) formData.append('surahId', String(surahId));
         return recordingsApi.uploadRecording(formData);
@@ -108,7 +172,8 @@ export const recordingsApi = {
     fileSize: number,
     contentType: string,
     page?: number,
-    surahId?: number
+    surahId?: number,
+    preloaded?: Blob
   ): Promise<Recording> => {
     // 1) Presign
     const presign = expectStatus(
@@ -120,8 +185,7 @@ export const recordingsApi = {
     const { storageKey, uploadUrl } = presign.body as { storageKey: string; uploadUrl: string };
 
     // 2) PUT the blob (fetch handles file:// URIs in RN; web callers pass a blob URL)
-    const fileResp = await fetch(fileUri);
-    const blob = await fileResp.blob();
+    const blob = preloaded ?? (await (await fetch(fileUri)).blob());
     const put = await fetch(uploadUrl, { method: 'PUT', body: blob, headers: { 'Content-Type': contentType } });
     if (!put.ok) throw new Error(`S3 upload failed (${put.status})`);
 

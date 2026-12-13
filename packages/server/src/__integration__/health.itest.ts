@@ -23,3 +23,16 @@ describe('rate limiting in test env', () => {
     }
   });
 });
+
+describe('cross-origin media for the web app', () => {
+  it('lets other origins embed Mushaf page images', async () => {
+    const res = await request(app).get('/mushaf-pages/1.webp');
+    expect(res.status).toBe(200);
+    expect(res.headers['cross-origin-resource-policy']).toBe('cross-origin');
+  });
+
+  it('keeps the same-origin default on API responses', async () => {
+    const res = await request(app).get('/api/health');
+    expect(res.headers['cross-origin-resource-policy']).toBe('same-origin');
+  });
+});

@@ -14,10 +14,14 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { defaultShouldDehydrateQuery } from '@tanstack/react-query';
 import { queryClient, queryPersister, purgeLegacyWebCache } from '@/src/lib/queryClient';
 import { setupOnlineManager } from '@/src/lib/onlineManager';
+import { installWebAlert } from '@/src/lib/webAlert';
 import { OfflineBanner } from '@/src/components/OfflineBanner';
 import { usePushNotifications } from '@/src/hooks/usePushNotifications';
 
 setupOnlineManager();
+
+// Alert.alert is a no-op on react-native-web; route it to the browser's dialogs.
+installWebAlert();
 
 // One-time cleanup: earlier web builds persisted the query cache to
 // localStorage, where it outlived the tab. Remove that copy on first load.
