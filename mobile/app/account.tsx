@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Share, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Share, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -75,6 +75,17 @@ export default function AccountPrivacyScreen() {
     try {
       const data = await accountApi.exportMyData();
       const json = JSON.stringify(data, null, 2);
+      if (Platform.OS === 'web') {
+        // Most desktop browsers have no share sheet (navigator.share), so
+        // Share.share throws there. Save the export as a file instead.
+        const href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = 'my-data.json';
+        a.click();
+        URL.revokeObjectURL(href);
+        return;
+      }
       await Share.share({ message: json, title: isAr ? 'بياناتي' : 'My data' });
     } catch (err: any) {
       Alert.alert(
