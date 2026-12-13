@@ -2,11 +2,11 @@
 #
 # Create it: Render dashboard → New → Blueprint → connect this repo → Apply.
 # Render reads this file and creates the web service. The database is hosted
-# on Neon and reaches the service through DATABASE_URL.
+# on Supabase and reaches the service through DATABASE_URL.
 #
 # These values are deliberately left for you to fill in
 # (they are marked `sync: false`, so Render prompts for them):
-#   DATABASE_URL    — the Neon connection string (see the comment on the key).
+#   DATABASE_URL    — the Supabase connection string (see the comment on the key).
 #   PUBLIC_API_URL  — the service's own https URL, which does not exist until
 #                     Render has created the service. Paste it, then redeploy.
 #   The STORAGE_*   — your S3-compatible bucket (Cloudflare R2, Backblaze B2,
@@ -38,17 +38,22 @@ services:
         value: production
       - key: PORT
         value: 4000
-      # The database is Neon (https://neon.com), not a Render database: Render's
-      # free Postgres is deleted after 30 days, Neon's free plan does not
-      # expire. Both values come from the Neon console → Connect, and are
-      # entered here by hand (`sync: false`), never committed.
-      #   DATABASE_URL — the POOLED string (host contains "-pooler"). Append
-      #                  &connect_timeout=15: Neon's free compute sleeps after
-      #                  5 idle minutes and the first connection wakes it.
-      #   DIRECT_URL   — the same string WITHOUT "-pooler". Used only for
-      #                  migrations at boot (docker-entrypoint.sh), which need
-      #                  a direct connection. Optional: unset, migrations run
-      #                  over DATABASE_URL.
+      # The database is Supabase Postgres (https://supabase.com), not a Render
+      # database: Render's free Postgres is deleted after 30 days. Both values
+      # come from the Supabase dashboard → Connect, and are entered here by
+      # hand (`sync: false`), never committed. Render has no IPv6, so use the
+      # Shared Pooler strings (host aws-…pooler.supabase.com), not the direct
+      # db.<ref>.supabase.co host.
+      #   DATABASE_URL — the TRANSACTION pooler string (port 6543) with
+      #                  ?pgbouncer=true&schema=app appended. pgbouncer=true
+      #                  turns off the prepared statements transaction pooling
+      #                  cannot carry.
+      #   DIRECT_URL   — the SESSION pooler string (same host, port 5432) with
+      #                  ?schema=app appended. Used only for migrations at boot
+      #                  (docker-entrypoint.sh), which need a session.
+      # schema=app keeps the tables (password hashes included) out of the
+      # `public` schema, which Supabase's REST API exposes to anyone holding
+      # the project's public anon key.
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL
@@ -99,5 +104,5 @@ services:
       - key: EMAIL_FROM
         sync: false
 
-# No `databases:` block on purpose — see DATABASE_URL above. Create the Neon
-# project in AWS eu-central-1 (Frankfurt) so it sits next to this service.
+# No `databases:` block on purpose — see DATABASE_URL above. Create the
+# Supabase project in eu-central-1 (Frankfurt) so it sits next to this service.
