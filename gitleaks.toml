@@ -8,6 +8,9 @@
 #     __integration__/env.ts + quoted in docs/superpowers/plans/2026-07-04-*.md
 #   Both are test-only JWT secrets (NODE_ENV=test), and BOTH are refused by
 #   config/index.ts if ever set in production (see WEAK_JWT_SECRETS).
+#   - 'cron-secret-for-integration-tests-0123456789' — an early version of
+#     __integration__/cron.itest.ts (2026-12-14). Never used outside that test;
+#     the test now makes a random value per run.
 #   - graphify-out/ — local tool cache (git-ignored, never tracked).
 
 [extend]
@@ -19,6 +22,7 @@ regexTarget = "secret"
 regexes = [
   '''a-test-secret-key-that-is-long-enough-32''',
   '''integration-test-secret-0123456789abcdef0123456789abcdef''',
+  '''cron-secret-for-integration-tests-0123456789''',
 ]
 paths = [
   '''graphify-out/''',
