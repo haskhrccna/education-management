@@ -28,7 +28,9 @@
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "handlebars": "^4.7.10",
-    "body-parser": "^1.20.9"
+    "body-parser": "^1.20.9",
+    "effect": "3.22.6",
+    "tar": "^8.0.2"
   },
   "version": "1.0.0"
 }
