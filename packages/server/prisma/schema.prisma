@@ -1,5 +1,9 @@
 generator client {
   provider = "prisma-client-js"
+  // "client" runs queries through a WebAssembly compiler instead of a native
+  // engine, so the same client works on Node and inside Supabase Edge
+  // Functions (Deno, where native add-ons are not allowed).
+  engineType = "client"
 }
 
 datasource db {

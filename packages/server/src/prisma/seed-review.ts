@@ -1,8 +1,9 @@
+import { createPgAdapter } from './adapter';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { runSeed } from './seed';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPgAdapter() });
 
 // Review/demo accounts for store submission. Passwords MUST come from env vars;
 // the script refuses to run in production without them (fail-fast, never ship
