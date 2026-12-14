@@ -27,7 +27,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const serverDir = path.resolve(here, '..');
 const repoRoot = path.resolve(serverDir, '..', '..');
 const outFile = path.resolve(process.argv[2] ?? path.join(repoRoot, 'supabase/functions/api/server.js'));
-const tmpFile = outFile.replace(/\.js$/, "") + ".tmp.js";
+const tmpFile = outFile.replace(/\.js$/, '') + '.tmp.js';
 
 const require = createRequire(path.join(serverDir, 'package.json'));
 const prismaClientDir = path.dirname(require.resolve('.prisma/client/index.js'));
@@ -42,24 +42,28 @@ execFileSync(
     '--node-modules-dir=manual',
     '--sloppy-imports',
     '--minify',
-    '-o', tmpFile,
+    '-o',
+    tmpFile,
     'src/edge.ts',
   ],
-  { cwd: serverDir, stdio: 'inherit', env: { ...process.env, DENO_NO_UPDATE_CHECK: '1' } },
+  { cwd: serverDir, stdio: 'inherit', env: { ...process.env, DENO_NO_UPDATE_CHECK: '1' } }
 );
 
 let code = readFileSync(tmpFile, 'utf8');
 rmSync(tmpFile);
 
 // Swap the disk read of the query compiler for the embedded copy.
-const loader = /getQueryCompilerWasmModule:async\(\)=>\{let (\w+)=\w+\("node:path"\)\.join\([\w$.]+,"query_compiler_bg\.wasm"\),(\w+)=\w+\("node:fs"\)\.readFileSync\(\1\);return new WebAssembly\.Module\(\2\)\}/g;
+const loader =
+  /getQueryCompilerWasmModule:async\(\)=>\{let (\w+)=\w+\("node:path"\)\.join\([\w$.]+,"query_compiler_bg\.wasm"\),(\w+)=\w+\("node:fs"\)\.readFileSync\(\1\);return new WebAssembly\.Module\(\2\)\}/g;
 const matches = code.match(loader) ?? [];
 if (matches.length !== 1) {
-  throw new Error(`Expected one Prisma wasm loader in the bundle, found ${matches.length}. Prisma's generated client may have changed.`);
+  throw new Error(
+    `Expected one Prisma wasm loader in the bundle, found ${matches.length}. Prisma's generated client may have changed.`
+  );
 }
 code = code.replace(
   loader,
-  'getQueryCompilerWasmModule:async()=>new WebAssembly.Module(Uint8Array.from(atob(__PRISMA_QC_WASM__),c=>c.charCodeAt(0)))',
+  'getQueryCompilerWasmModule:async()=>new WebAssembly.Module(Uint8Array.from(atob(__PRISMA_QC_WASM__),c=>c.charCodeAt(0)))'
 );
 if (/env:"development"/.test(code)) {
   throw new Error('The bundle still hard-codes NODE_ENV=development.');
