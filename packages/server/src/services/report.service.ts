@@ -5,8 +5,9 @@ import { prisma } from '../prisma/client';
 import { logger } from '../lib/logger';
 import { AppError } from '../middleware/error.middleware';
 import * as storageService from './storage.service';
+import { workDir } from '../lib/work-dir';
 
-const REPORTS_DIR = path.join(process.cwd(), 'reports');
+const REPORTS_DIR = path.join(workDir(), 'reports');
 
 /**
  * Generated PDFs (reports, certificates) are referenced by a DB row for the
@@ -152,7 +153,7 @@ export const createReport = async (teacherId: string, studentId: string, summary
     if (!pdfUrl.startsWith('/')) {
       await storageService.removeObject(pdfUrl).catch(() => {});
     }
-    const filePath = path.join(process.cwd(), 'reports', fileName);
+    const filePath = path.join(workDir(), 'reports', fileName);
     await fs.promises.unlink(filePath).catch(() => {});
     throw dbErr;
   }
@@ -175,7 +176,7 @@ function gradeTypeArabic(t: string): string {
   return map[t] || t;
 }
 
-const CERTS_DIR = path.join(process.cwd(), 'certificates');
+const CERTS_DIR = path.join(workDir(), 'certificates');
 
 export const ensureCertsDir = async () => {
   try {

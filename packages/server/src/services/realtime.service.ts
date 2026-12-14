@@ -2,6 +2,12 @@ import { createHmac } from 'crypto';
 import { config } from '../config';
 import { logger } from '../lib/logger';
 import { prisma } from '../prisma/client';
+import {
+  supabaseUrl as supabaseUrlFromEnv,
+  supabaseServerKey,
+  supabaseClientKey,
+  supabaseServerHeaders,
+} from '../lib/supabase';
 
 /**
  * Live updates through Supabase Realtime (Broadcast).
@@ -22,19 +28,9 @@ import { prisma } from '../prisma/client';
  * SUPABASE_ANON_KEY / SUPABASE_PUBLISHABLE_KEYS on their own.
  */
 
-function keyFromJsonList(raw: string | undefined): string | undefined {
-  if (!raw) return undefined;
-  try {
-    const parsed = JSON.parse(raw) as Record<string, string>;
-    return parsed.default ?? Object.values(parsed)[0];
-  } catch {
-    return undefined;
-  }
-}
-
-const supabaseUrl = () => process.env.SUPABASE_URL?.replace(/\/+$/, '');
-const serverKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY || keyFromJsonList(process.env.SUPABASE_SECRET_KEYS);
-const clientKey = () => process.env.SUPABASE_ANON_KEY || keyFromJsonList(process.env.SUPABASE_PUBLISHABLE_KEYS);
+const supabaseUrl = supabaseUrlFromEnv;
+const serverKey = supabaseServerKey;
+const clientKey = supabaseClientKey;
 
 export const isRealtimeEnabled = (): boolean => Boolean(supabaseUrl() && serverKey() && clientKey());
 
@@ -70,7 +66,7 @@ export async function broadcast(topic: string, event: string, payload: unknown):
   try {
     const res = await fetch(`${url}/realtime/v1/api/broadcast`, {
       method: 'POST',
-      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      headers: { ...supabaseServerHeaders(key), 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages: [{ topic, event, payload, private: false }] }),
     });
     if (!res.ok) logger.warn({ status: res.status, event }, 'Realtime broadcast refused');

@@ -13,7 +13,7 @@ import { userChannel } from '../services/realtime.service';
 
 const REALTIME_ENV = {
   SUPABASE_URL: 'https://example-ref.supabase.co',
-  SUPABASE_SERVICE_ROLE_KEY: 'service-key',
+  SUPABASE_SERVICE_ROLE_KEY: 'eyJ.service.key',
   SUPABASE_ANON_KEY: 'anon-key',
 };
 const saved: Record<string, string | undefined> = {};
@@ -130,7 +130,7 @@ describe('sendToUser over Supabase Realtime', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('https://example-ref.supabase.co/realtime/v1/api/broadcast');
-    expect(init.headers).toMatchObject({ apikey: 'service-key', Authorization: 'Bearer service-key' });
+    expect(init.headers).toMatchObject({ apikey: 'eyJ.service.key', Authorization: 'Bearer eyJ.service.key' });
     expect(JSON.parse(init.body)).toEqual({
       messages: [{ topic: channel, event: 'appointment_update', payload: { id: 'a1' }, private: false }],
     });
