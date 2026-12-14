@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+// Builds the API as one file that runs in a Supabase Edge Function (Deno).
+//
+//   node scripts/build-edge.mjs [outFile]
+//
+// Needs `deno` on PATH and `prisma generate` already run. The default output
+// is supabase/functions/api/server.js at the repo root, which
+// supabase/functions/api/index.ts imports. That file is generated, so it is
+// git-ignored and rebuilt by the deploy workflow.
+//
+// Three things are done on top of `deno bundle`:
+//  1. --minify, which also makes the bundler set NODE_ENV to "production"
+//     (without it the bundle hard-codes "development" and asks pino for a
+//     pretty-print worker that cannot start on the edge).
+//  2. A two-line banner that defines __filename/__dirname, which some
+//     CommonJS packages (swagger-ui-express) read at load time.
+//  3. Prisma's query compiler (a .wasm file it normally reads from disk next
+//     to the generated client) is embedded as base64, because the function
+//     cannot rely on that folder existing.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const serverDir = path.resolve(here, '..');
+const repoRoot = path.resolve(serverDir, '..', '..');
+const outFile = path.resolve(process.argv[2] ?? path.join(repoRoot, 'supabase/functions/api/server.js'));
+const tmpFile = outFile.replace(/\.js$/, "") + ".tmp.js";
+
+const require = createRequire(path.join(serverDir, 'package.json'));
+const prismaClientDir = path.dirname(require.resolve('.prisma/client/index.js'));
+const wasm = readFileSync(path.join(prismaClientDir, 'query_compiler_bg.wasm'));
+
+mkdirSync(path.dirname(outFile), { recursive: true });
+execFileSync(
+  'deno',
+  [
+    'bundle',
+    '--platform=deno',
+    '--node-modules-dir=manual',
+    '--sloppy-imports',
+    '--minify',
+    '-o', tmpFile,
+    'src/edge.ts',
+  ],
+  { cwd: serverDir, stdio: 'inherit', env: { ...process.env, DENO_NO_UPDATE_CHECK: '1' } },
+);
+
+let code = readFileSync(tmpFile, 'utf8');
+rmSync(tmpFile);
+
+// Swap the disk read of the query compiler for the embedded copy.
+const loader = /getQueryCompilerWasmModule:async\(\)=>\{let (\w+)=\w+\("node:path"\)\.join\([\w$.]+,"query_compiler_bg\.wasm"\),(\w+)=\w+\("node:fs"\)\.readFileSync\(\1\);return new WebAssembly\.Module\(\2\)\}/g;
+const matches = code.match(loader) ?? [];
+if (matches.length !== 1) {
+  throw new Error(`Expected one Prisma wasm loader in the bundle, found ${matches.length}. Prisma's generated client may have changed.`);
+}
+code = code.replace(
+  loader,
+  'getQueryCompilerWasmModule:async()=>new WebAssembly.Module(Uint8Array.from(atob(__PRISMA_QC_WASM__),c=>c.charCodeAt(0)))',
+);
+if (/env:"development"/.test(code)) {
+  throw new Error('The bundle still hard-codes NODE_ENV=development.');
+}
+
+const banner = [
+  'const __filename = import.meta.filename ?? new URL(import.meta.url).pathname;',
+  'const __dirname = import.meta.dirname ?? __filename.replace(/\\/[^/]*$/, "");',
+  `const __PRISMA_QC_WASM__ = ${JSON.stringify(wasm.toString('base64'))};`,
+].join('\n');
+
+writeFileSync(outFile, `${banner}\n${code}`);
+const mb = (Buffer.byteLength(banner) + Buffer.byteLength(code)) / 1024 / 1024;
+console.log(`Wrote ${path.relative(repoRoot, outFile)} (${mb.toFixed(1)} MB)`);
+if (mb > 20) throw new Error('Supabase Edge Functions allow 20 MB; the bundle is larger.');

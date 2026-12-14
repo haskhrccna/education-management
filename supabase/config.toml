@@ -1,0 +1,9 @@
+# Supabase CLI settings for this repo. Only the Edge Function settings are
+# used; the database schema is managed by Prisma (packages/server/prisma).
+project_id = "education-management"
+
+[functions.api]
+# The app signs its own JWTs and checks them on every protected route.
+# Supabase's own check would reject those tokens, so it is turned off here.
+verify_jwt = false
+entrypoint = "./functions/api/index.ts"

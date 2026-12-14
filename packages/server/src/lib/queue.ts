@@ -34,6 +34,9 @@ function registerWorker(worker: Worker, name: string) {
 }
 
 function createQueue<T>(name: string) {
+  // No Redis at all (Supabase Edge Functions): every caller already handles a
+  // null queue by doing the work inline, so skip the connection attempts.
+  if (process.env.DISABLE_REDIS === 'true') return null;
   try {
     const queue = new Queue<T>(name, { connection });
     // Bounded retries mean a genuinely absent Redis now reaches a terminal
