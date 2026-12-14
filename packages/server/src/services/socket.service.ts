@@ -4,6 +4,7 @@ import { config } from '../config';
 import { validateAccessToken } from '../middleware/auth.middleware';
 import { logger } from '../lib/logger';
 import { recordJoin, recordLeave } from './halaqa.service';
+import { broadcastToUser } from './realtime.service';
 
 let io: SocketIOServer;
 // Leave-recording started by sockets that are going away. Shutdown waits for
@@ -125,8 +126,14 @@ export const setupSocketIO = (server: http.Server) => {
   return io;
 };
 
-export const sendToUser = (userId: string, event: string, data: unknown) => {
+/**
+ * Send a live event to one user: through Socket.IO when this process runs it
+ * (the Node server), and through Supabase Realtime when that is configured
+ * (the Supabase Edge Function). Either can be off; both are best effort.
+ */
+export const sendToUser = async (userId: string, event: string, data: unknown): Promise<void> => {
   io?.to(userId).emit(event, data);
+  await broadcastToUser(userId, event, data);
 };
 
 /**
@@ -148,13 +155,11 @@ export const closeSocketIO = async (): Promise<void> => {
   }
 };
 
-export const notifyNewMessage = (receiverId: string, messageData: unknown) => {
+export const notifyNewMessage = (receiverId: string, messageData: unknown) =>
   sendToUser(receiverId, 'new_message', messageData);
-};
 
-export const notifyScheduleChange = (userId: string, appointmentUpdate: unknown) => {
+export const notifyScheduleChange = (userId: string, appointmentUpdate: unknown) =>
   sendToUser(userId, 'appointment_update', appointmentUpdate);
-};
 
 // Re-export FCM for push notifications
 export { sendPushNotification } from './fcm.service';
