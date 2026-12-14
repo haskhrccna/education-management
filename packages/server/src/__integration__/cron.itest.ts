@@ -1,10 +1,12 @@
+import { randomBytes } from 'crypto';
 import request from 'supertest';
 import app from '../app';
 import { truncateAll, disconnect } from './db';
 
 // Scheduled jobs called by Supabase Cron with a shared secret.
 
-const SECRET = 'cron-secret-for-integration-tests-0123456789';
+// Made fresh per run, so no secret-looking value is committed.
+const SECRET = randomBytes(24).toString('hex');
 let savedSecret: string | undefined;
 
 beforeEach(async () => {
