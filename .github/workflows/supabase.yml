@@ -8,9 +8,12 @@ name: Deploy API to Supabase
 #   SUPABASE_PROJECT_REF   the project's reference id (cnqmyqfidoazcgyfkoqt)
 #   DATABASE_URL           pooled connection (port 6543, ?pgbouncer=true&schema=app)
 #   DIRECT_URL             session connection (port 5432, ?schema=app), used for migrations
-# The function's own settings (DATABASE_URL, JWT_SECRET, EMAIL_* …) are set
-# once in the Supabase dashboard under Edge Functions → Secrets; see
-# docs/DEPLOYMENT.md.
+# The function's own settings are copied from these repository secrets on
+# every deploy (any that are unset are left as they are in Supabase):
+#   JWT_SECRET, CLIENT_URL, EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS,
+#   EMAIL_FROM, CRON_SECRET, PUBLIC_API_URL, EXPO_ACCESS_TOKEN
+# plus DATABASE_URL above. CRON_SECRET also schedules the weekly jobs with
+# Supabase Cron. See docs/DEPLOYMENT.md.
 
 on:
   push:
@@ -85,6 +88,32 @@ jobs:
         with:
           version: latest
 
+      - name: Set the function's settings
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          CLIENT_URL: ${{ secrets.CLIENT_URL }}
+          EMAIL_HOST: ${{ secrets.EMAIL_HOST }}
+          EMAIL_PORT: ${{ secrets.EMAIL_PORT }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          PUBLIC_API_URL: ${{ secrets.PUBLIC_API_URL }}
+          EXPO_ACCESS_TOKEN: ${{ secrets.EXPO_ACCESS_TOKEN }}
+        run: |
+          args=()
+          for name in DATABASE_URL JWT_SECRET CLIENT_URL EMAIL_HOST EMAIL_PORT EMAIL_USER EMAIL_PASS EMAIL_FROM CRON_SECRET PUBLIC_API_URL EXPO_ACCESS_TOKEN; do
+            value="${!name}"
+            if [ -n "$value" ]; then args+=("$name=$value"); fi
+          done
+          if [ "${EMAIL_PORT:-}" = "587" ] || [ "${EMAIL_PORT:-}" = "25" ]; then
+            echo "::warning::Supabase Edge Functions cannot send mail on port $EMAIL_PORT. Use 465 (SSL)."
+          fi
+          supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" "${args[@]}"
+
       - name: Deploy the "api" function
         run: supabase functions deploy api --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api
         env:
@@ -104,3 +133,15 @@ jobs:
           cat /tmp/health.json || true
           echo "::error::The deployed API did not report healthy at $url"
           exit 1
+
+      - name: Schedule the weekly jobs (Supabase Cron)
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::warning::CRON_SECRET is not set, so the weekly digest, streak reminders and recurring slots are not scheduled."
+            exit 0
+          fi
+          node packages/server/scripts/schedule-cron.mjs

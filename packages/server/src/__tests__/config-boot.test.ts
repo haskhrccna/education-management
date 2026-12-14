@@ -44,10 +44,10 @@ describe('config boot guards', () => {
     const config = loadConfig({
       NODE_ENV: 'production',
       CLIENT_URL: 'https://example.github.io',
-      RENDER_EXTERNAL_URL: 'https://quran-review-api.onrender.com',
+      SUPABASE_URL: 'https://example-ref.supabase.co',
       EMAIL_HOST: 'smtp.example.com',
     });
-    expect(config.publicApiUrl).toBe('https://quran-review-api.onrender.com');
+    expect(config.publicApiUrl).toBe('https://example-ref.supabase.co/functions/v1');
   });
 
   it('prefers an explicit PUBLIC_API_URL — a custom domain must win over the platform default', () => {
@@ -55,7 +55,7 @@ describe('config boot guards', () => {
       NODE_ENV: 'production',
       CLIENT_URL: 'https://example.github.io',
       PUBLIC_API_URL: 'https://api.quranreview.app',
-      RENDER_EXTERNAL_URL: 'https://quran-review-api.onrender.com',
+      SUPABASE_URL: 'https://example-ref.supabase.co',
       EMAIL_HOST: 'smtp.example.com',
     });
     expect(config.publicApiUrl).toBe('https://api.quranreview.app');
@@ -66,7 +66,7 @@ describe('config boot guards', () => {
       loadConfig({
         NODE_ENV: 'production',
         CLIENT_URL: 'https://example.github.io',
-        RENDER_EXTERNAL_URL: 'https://quran-review-api.onrender.com',
+        SUPABASE_URL: 'https://example-ref.supabase.co',
         JWT_SECRET: 'super-secret-jwt-key-change-in-production-minimum-32-characters-long',
       })
     ).toThrow(/placeholder/);
@@ -85,7 +85,7 @@ describe('config boot guards', () => {
         loadConfig({
           NODE_ENV: 'production',
           CLIENT_URL: 'https://example.github.io',
-          RENDER_EXTERNAL_URL: 'https://quran-review-api.onrender.com',
+          SUPABASE_URL: 'https://example-ref.supabase.co',
           JWT_SECRET: fixture,
         })
       ).toThrow(/placeholder/);
