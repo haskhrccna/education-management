@@ -19,6 +19,7 @@
     "seed": "ts-node src/prisma/seed.ts"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "^6.19.3",
     "@prisma/client": "^6.0.0",
     "@quran-review/shared": "*",
     "@resvg/resvg-js": "^2.6.2",
@@ -38,6 +39,7 @@
     "multer": "^2.5.0",
     "nodemailer": "^10.2.0",
     "pdfkit": "^0.18.0",
+    "pg": "^8.23.1",
     "pino": "^10.3.1",
     "pino-http": "^11.0.0",
     "prisma": "^6.0.0",
@@ -58,6 +60,7 @@
     "@types/node": "^22.10.2",
     "@types/nodemailer": "^8.0.1",
     "@types/pdfkit": "^0.17.6",
+    "@types/pg": "^8.23.1",
     "@types/pino": "^6.3.12",
     "@types/pino-http": "^5.8.4",
     "@types/supertest": "^7.2.0",

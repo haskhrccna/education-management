@@ -11,4 +11,10 @@ export const IMAGE_ORIGIN = resolveSocketOrigin({
   hostname: typeof window !== 'undefined' ? window.location?.hostname : undefined,
 });
 
-export const mushafPageUri = (page: number) => `${IMAGE_ORIGIN}/mushaf-pages/${page}.webp`;
+// When the API runs as a Supabase Edge Function the pages live in a public
+// Storage bucket instead, e.g.
+// https://<ref>.supabase.co/storage/v1/object/public/mushaf-pages
+const MUSHAF_BASE_URL = process.env.EXPO_PUBLIC_MUSHAF_BASE_URL?.replace(/\/+$/, '');
+
+export const mushafPageUri = (page: number) =>
+  MUSHAF_BASE_URL ? `${MUSHAF_BASE_URL}/${page}.webp` : `${IMAGE_ORIGIN}/mushaf-pages/${page}.webp`;

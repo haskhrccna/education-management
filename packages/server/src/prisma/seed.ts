@@ -1,8 +1,9 @@
+import { createPgAdapter } from './adapter';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { importAyahs } from './import-ayahs';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPgAdapter() });
 
 // ─── Surahs (all 114) ─────────────────────────────────────────────────────────
 const SURAH_DATA: Array<{ number: number; nameAr: string; nameEn: string; ayahCount: number; juz: number }> = [

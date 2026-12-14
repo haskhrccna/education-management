@@ -112,7 +112,7 @@ export const createAppointment = async (
     { isolationLevel: 'Serializable' }
   );
 
-  notifyScheduleChange(teacherId, appointment);
+  await notifyScheduleChange(teacherId, appointment);
   return appointment;
 };
 

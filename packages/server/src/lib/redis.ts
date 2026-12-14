@@ -18,6 +18,7 @@ const RETRY_OPTIONS = {
 
 export const getRedis = (): Redis | null => {
   if (redis) return redis;
+  if (process.env.DISABLE_REDIS === 'true') return null;
 
   try {
     redis = process.env.REDIS_URL

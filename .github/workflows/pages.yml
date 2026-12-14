@@ -54,7 +54,8 @@ jobs:
             *) echo "::error::EXPO_PUBLIC_API_URL must be an https:// URL (got: $WEB_API). GitHub Pages is served over HTTPS, so a plain-HTTP API is blocked as mixed content."; exit 1 ;;
           esac
           # The server's CORS allows exactly one browser origin: its CLIENT_URL
-          # (render.yaml). That must be this site's origin, not the API's. The
+          # (a secret of the Supabase "api" function). That must be this site's
+          # origin, not the API's. The
           # API lives on another host, so the two origins normally differ.
           # Keep vars.CLIENT_URL equal to the server's CLIENT_URL.
           if [ -z "$CLIENT" ]; then
@@ -71,6 +72,9 @@ jobs:
         run: npm run build:web
         env:
           EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+          # Public Storage bucket that holds the Mushaf page images
+          # (scripts/upload-mushaf-to-supabase.mjs). Unset = served by the API.
+          EXPO_PUBLIC_MUSHAF_BASE_URL: ${{ vars.EXPO_PUBLIC_MUSHAF_BASE_URL }}
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

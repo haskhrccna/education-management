@@ -9,8 +9,9 @@ import { scoreRecording } from './recitation-scorer.service';
 import { isRecordingBlockedByConsent } from './guardian-consent.service';
 import * as storageService from './storage.service';
 import { isLikelyS3Url, s3UrlToKey } from './file.service';
+import { workDir } from '../lib/work-dir';
 
-const UPLOAD_DIR = path.join(process.cwd(), 'uploads');
+const UPLOAD_DIR = path.join(workDir(), 'uploads');
 
 export const ensureUploadDir = async () => {
   try {
@@ -37,8 +38,21 @@ export const uploadRecording = async (
   const safeName = path.basename(fileName).replace(/[^a-zA-Z0-9._-]/g, '_');
   const uniqueName = `${crypto.randomUUID()}-${safeName}`;
   const finalPath = path.join(UPLOAD_DIR, uniqueName);
+  let url = `/uploads/${uniqueName}`;
 
-  if (tempFilePath) {
+  if (tempFilePath && storageService.isStorageEnabled()) {
+    // Object storage is on: keep the file in the bucket, not on this
+    // server's disk (which a serverless host throws away).
+    const storageKey = storageService.sanitizeObjectKey(`recordings/${studentId}`, safeName);
+    try {
+      await storageService.putFile(tempFilePath, storageKey, contentType);
+    } catch {
+      throw new AppError(500, 'Failed to process uploaded file');
+    } finally {
+      await fs.unlink(tempFilePath).catch(() => {});
+    }
+    url = storageKey;
+  } else if (tempFilePath) {
     try {
       await fs.copyFile(tempFilePath, finalPath);
       await fs.unlink(tempFilePath);
@@ -56,7 +70,7 @@ export const uploadRecording = async (
   const recording = await prisma.recording.create({
     data: {
       studentId,
-      url: `/uploads/${uniqueName}`,
+      url,
       fileName: safeName,
       fileSizeBytes,
       contentType,

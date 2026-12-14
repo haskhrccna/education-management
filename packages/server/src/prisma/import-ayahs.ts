@@ -1,3 +1,4 @@
+import { createPgAdapter } from './adapter';
 /**
  * Quran ayah import (fixes the mushaf reader's "Page not found").
  *
@@ -107,7 +108,7 @@ export async function importAyahs(
 // not when imported by the seed. Uses a plain client (no audit extension)
 // since this is a one-shot bulk import.
 if (require.main === module) {
-  const prisma = new PrismaClient();
+  const prisma = new PrismaClient({ adapter: createPgAdapter() });
   importAyahs(prisma)
     .then(({ inserted, total }) => {
       console.log(`✅ Ayah import complete — inserted ${inserted} new, ${total} total in DB.`);

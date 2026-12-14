@@ -71,14 +71,13 @@ export const config = {
   // Host header must not be trusted to build one). Optional in dev, where
   // we fall back to localhost.
   //
-  // RENDER_EXTERNAL_URL is injected by Render for every web service and holds
-  // exactly this value (https://<service>.onrender.com). Without the fallback
-  // there is a chicken-and-egg on the first deploy: the URL does not exist
-  // until the service is created, the service refuses to boot in production
-  // without it, and the platform reports that refusal as a failed deploy
-  // rather than as missing configuration. An explicit PUBLIC_API_URL still
-  // wins, which is what a custom domain needs.
-  publicApiUrl: process.env.PUBLIC_API_URL || process.env.RENDER_EXTERNAL_URL,
+  // On a Supabase Edge Function the API is reachable under
+  // <SUPABASE_URL>/functions/v1 (the function "api" then serves /api/...),
+  // and SUPABASE_URL is set by the platform, so a first deploy boots without
+  // a manual step. An explicit PUBLIC_API_URL still wins (custom domain).
+  publicApiUrl:
+    process.env.PUBLIC_API_URL ||
+    (process.env.SUPABASE_URL ? `${process.env.SUPABASE_URL.replace(/\/+$/, '')}/functions/v1` : undefined),
 };
 
 // Validate CLIENT_URL in production to prevent silent CORS failures
@@ -105,7 +104,7 @@ if (config.env === 'production' && !process.env.EMAIL_HOST) {
 // system of record for recordings/reports/certificates. Refuse half
 // configuration and the well-known MinIO default credentials, which would
 // put student recordings behind 'minioadmin'.
-if (config.env === 'production' && process.env.STORAGE_ENABLED === '1') {
+if (config.env === 'production' && process.env.STORAGE_ENABLED === '1' && process.env.STORAGE_PROVIDER !== 'supabase') {
   for (const name of ['STORAGE_ENDPOINT', 'STORAGE_ACCESS_KEY', 'STORAGE_SECRET_KEY']) {
     if (!process.env[name]) {
       throw new Error(`Missing required environment variable in production (STORAGE_ENABLED=1): ${name}`);

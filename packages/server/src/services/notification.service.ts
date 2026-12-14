@@ -41,10 +41,10 @@ export const notifyUser = async (options: {
     logger.error({ err, userId, event }, 'Persisting notification failed');
   }
 
-  // 1. Real-time via Socket.IO
+  // 1. Real-time (Socket.IO on the Node server, Supabase Realtime on the edge)
   try {
     const { sendToUser } = await import('./socket.service');
-    sendToUser(userId, event, data);
+    await sendToUser(userId, event, data);
   } catch (err) {
     logger.error({ err, userId }, 'Socket notification failed');
   }

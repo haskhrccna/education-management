@@ -2,24 +2,22 @@
 
 ## Scope
 
-How to revert each deployable unit of this repo: the API (Render), the
-database (Prisma migrations), the web site (GitHub Pages), and mobile builds
-(EAS).
+How to revert each deployable unit of this repo: the API (Supabase Edge
+Function), the database (Prisma migrations), the web site (GitHub Pages), and
+mobile builds (EAS).
 
-## 1. API rollback (Render)
+## 1. API rollback (Supabase Edge Function)
 
-The API is a Docker/Node service on Render. Every deploy is an image.
+The API is the Edge Function `api`, deployed by `.github/workflows/supabase.yml`.
 
-1. Render Dashboard → the API service → **Events** tab → find the last known
-   good deploy → **Rollback to this deploy**. Render redeploys the previous
-   image with the same env vars; downtime is seconds.
-2. If the bad deploy is only failing at boot (config guard, bad env var), fix
-   the env var and **Manual Deploy → Deploy latest commit** instead.
-3. Verify after rollback: `GET /health` returns 200 and a login works from the
-   web site.
-
-Precondition for step 1: **Auto-deploy on push stays ON** so every commit maps
-to an image you can roll back to. Do not squash-deploy manually built branches.
+1. Revert the bad commit on `main` (`git revert <bad-commit>`). The push
+   redeploys the function from the reverted code. To redeploy an older commit
+   without a new one, run **Actions → Deploy API to Supabase** from that commit.
+2. If the bad deploy only fails at boot (a missing or wrong setting), fix the
+   repository secret and re-run the workflow; it copies the secrets to the
+   function before deploying.
+3. Verify after rollback: `GET https://<ref>.supabase.co/functions/v1/api/health`
+   returns 200 and a login works from the web site.
 
 ## 2. Database rollback (Prisma)
 
@@ -29,7 +27,8 @@ Migrations are forward-only in production (`prisma migrate deploy`).
    (`npx prisma migrate dev --name revert_<change>`), never
    `migrate resolve --rolled-back` on a live DB.
 2. **Emergency (data corruption, bad migration):**
-   - Stop writes: scale the API service to 0 on Render.
+   - Stop writes: pause the project or delete the `api` function in the
+     Supabase dashboard until the restore is done.
    - Restore: take the latest `pg_dump` (see DEPLOYMENT.md §7 backup policy),
      create a fresh database, `pg_restore` into it, then
      `npx prisma migrate deploy` and repoint `DATABASE_URL`.
@@ -63,12 +62,13 @@ Expo keeps every EAS build. Roll back by republishing:
 
 ## 5. Media layer
 
-Enable **bucket versioning** on the S3-compatible bucket (DEPLOYMENT.md §7).
-To undo a bad overwrite/delete, restore the previous object version — no API
-rollback required.
+On Supabase Storage, deleted files cannot be restored, so back up the
+`quran-review-media` bucket on a schedule if recordings must be kept. On a
+self-hosted S3 store, enable bucket versioning (DEPLOYMENT.md §7) and restore
+the previous object version to undo a bad overwrite or delete.
 
 ## Drill
 
-Run a rollback drill at least quarterly: roll the API back one deploy, verify
-`/health` + login, roll forward again. Quarterly restore test of the DB dump is
+Run a rollback drill at least quarterly: redeploy the API from the previous
+commit, verify `/health` + login, roll forward again. Quarterly restore test of the DB dump is
 documented in DEPLOYMENT.md §7.3.
