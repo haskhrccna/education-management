@@ -1,6 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { AppError } from '../middleware/error.middleware';
+import { workDir } from './work-dir';
 
 export interface StorageAdapter {
   save(sourcePath: string, key: string): Promise<string>;
@@ -76,7 +77,7 @@ class LocalStorageAdapter implements StorageAdapter {
   }
 }
 
-export const uploadStorage = new LocalStorageAdapter(path.join(process.cwd(), 'uploads'));
-export const reportStorage = new LocalStorageAdapter(path.join(process.cwd(), 'reports'));
-export const certificateStorage = new LocalStorageAdapter(path.join(process.cwd(), 'certificates'));
-export const shareImageStorage = new LocalStorageAdapter(path.join(process.cwd(), 'uploads', 'share'));
+export const uploadStorage = new LocalStorageAdapter(path.join(workDir(), 'uploads'));
+export const reportStorage = new LocalStorageAdapter(path.join(workDir(), 'reports'));
+export const certificateStorage = new LocalStorageAdapter(path.join(workDir(), 'certificates'));
+export const shareImageStorage = new LocalStorageAdapter(path.join(workDir(), 'uploads', 'share'));

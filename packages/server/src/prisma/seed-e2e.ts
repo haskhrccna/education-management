@@ -1,8 +1,9 @@
+import { createPgAdapter } from './adapter';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { runSeed } from './seed';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPgAdapter() });
 const PARENT_PASSWORD = process.env.SEED_PARENT_PASSWORD || 'Parent1234!';
 
 async function mainE2E() {

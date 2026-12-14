@@ -4,20 +4,34 @@ import { Platform } from 'react-native';
 import { useAuthStore } from '../auth/store';
 import { secureStorage } from '../storage/secureStorage';
 import { resolveSocketOrigin } from '../api/apiBase';
+import { SupabaseSocket, fetchRealtimeSession } from '../realtime/supabaseSocket';
+
+/**
+ * The part of a live connection the app uses. It is a Socket.IO client when
+ * the API runs as a Node server, and Supabase Realtime when the API runs as
+ * a Supabase Edge Function (the server says which in GET /realtime/session).
+ */
+export interface LiveSocket {
+  connected: boolean;
+  on(event: string, handler: (...args: any[]) => void): unknown;
+  off(event: string, handler: (...args: any[]) => void): unknown;
+  emit(event: string, ...args: any[]): unknown;
+  disconnect(): unknown;
+}
 
 const SOCKET_URL = resolveSocketOrigin({
   os: Platform.OS,
   hostname: typeof window !== 'undefined' ? window.location?.hostname : undefined,
 });
-const subscribers = new Set<(socket: Socket | null) => void>();
+const subscribers = new Set<(socket: LiveSocket | null) => void>();
 
-let sharedSocket: Socket | null = null;
+let sharedSocket: LiveSocket | null = null;
 let sharedUserId: string | null = null;
-let connectPromise: Promise<Socket | null> | null = null;
+let connectPromise: Promise<LiveSocket | null> | null = null;
 let consumerCount = 0;
 let connectionGeneration = 0;
 
-function publishSocket(socket: Socket | null) {
+function publishSocket(socket: LiveSocket | null) {
   subscribers.forEach((subscriber) => subscriber(socket));
 }
 
@@ -32,7 +46,7 @@ function disconnectSocket() {
   publishSocket(null);
 }
 
-async function ensureSocket(userId: string): Promise<Socket | null> {
+async function ensureSocket(userId: string): Promise<LiveSocket | null> {
   if (sharedSocket && sharedUserId === userId) return sharedSocket;
 
   if (sharedUserId && sharedUserId !== userId) {
@@ -47,7 +61,19 @@ async function ensureSocket(userId: string): Promise<Socket | null> {
     const token = await secureStorage.getItem('auth_token');
     if (!token || generation !== connectionGeneration || sharedUserId !== userId) return null;
 
-    const socket = io(SOCKET_URL, {
+    const realtime = await fetchRealtimeSession();
+    if (generation !== connectionGeneration || sharedUserId !== userId) return null;
+    if (realtime) {
+      const live = new SupabaseSocket(realtime, userId);
+      live.on('connect_error', (error: Error) => {
+        console.error('[Realtime] Connection error:', error?.message);
+      });
+      sharedSocket = live;
+      publishSocket(live);
+      return live;
+    }
+
+    const socket: Socket = io(SOCKET_URL, {
       auth: { token },
       transports: ['websocket'],
     });
@@ -80,7 +106,9 @@ async function ensureSocket(userId: string): Promise<Socket | null> {
 
 export function useSocket() {
   const userId = useAuthStore((state) => state.user?.id ?? null);
-  const [socket, setSocket] = useState<Socket | null>(() => (userId && sharedUserId === userId ? sharedSocket : null));
+  const [socket, setSocket] = useState<LiveSocket | null>(() =>
+    userId && sharedUserId === userId ? sharedSocket : null
+  );
 
   useEffect(() => {
     subscribers.add(setSocket);

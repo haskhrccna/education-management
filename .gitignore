@@ -85,3 +85,8 @@ deploy/.env.*
 # E2E docs live in mobile/e2e/.
 E2E_INSTRUCTIONS.md
 E2E_TEST_SCRIPT.sh
+
+# Generated Supabase Edge Function bundle (packages/server/scripts/build-edge.mjs)
+supabase/functions/api/server.js
+supabase/.temp/
+supabase/.branches/

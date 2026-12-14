@@ -1,64 +1,99 @@
 # Deployment Guide
 
-## Go-live: one database behind both the app and the web site
+## Production: Supabase + GitHub Pages
 
-The mobile app and the web export are the same client, and they resolve their
-API origin from one module (`mobile/src/api/apiBase.ts`). They share a database
-only when both are pointed at the same deployed API, which has exactly one
-`DATABASE_URL`. In order:
+The whole system runs on two free services:
 
-1. **Deploy the API** (§1–§3 below) — Node service + managed Postgres +
-   Redis + an S3-compatible bucket. Set `CLIENT_URL` to the web site's origin
-   (`https://<user>.github.io` for a Pages project site) or CORS will reject
-   the browser, and `PUBLIC_API_URL` to the API's own public origin.
-2. **Run migrations** against the production database:
-   `npx prisma migrate deploy` (never `db push`).
-3. **Set the two GitHub repository variables** (Settings → Secrets and
-   variables → Actions → *Variables*):
-   - `EXPO_PUBLIC_API_URL` = `https://api.<your-domain>/api/v1`
-   - `CLIENT_URL` = the site origin, matching the server's `CLIENT_URL`
-   The Pages workflow **refuses to publish** unless `EXPO_PUBLIC_API_URL` is an
-   `https://` URL and `CLIENT_URL` equals the site's own origin (the two origins
-   differ: the API is on its own host). An unset value used to bake
-   `http://localhost:4000/api/v1` into the bundle, and the published site
-   silently talked to the visitor's own machine instead of the app's database.
-4. **Build the mobile app** against the same origin: `mobile/eas.json` →
-   `build.production.env.EXPO_PUBLIC_API_URL`. Same value as step 3.
-5. **Seed one real admin** (not the demo seed) and rotate the documented
-   default passwords.
-6. **Verify**: open the web site, log in, upload a recording, download a
-   report. Then log in as the same user in the app — the data must match.
+| Part | Where | Set up by |
+| --- | --- | --- |
+| Web site | GitHub Pages | `.github/workflows/pages.yml` |
+| API | Supabase Edge Function `api` | `.github/workflows/supabase.yml` |
+| Database | Supabase Postgres, schema `app` | Prisma migrations, run by the same workflow |
+| Files (recordings, report PDFs, certificates) | Supabase Storage, private bucket `quran-review-media` | created by the API on first use |
+| Mushaf page images | Supabase Storage, public bucket `mushaf-pages` | `packages/server/scripts/upload-mushaf-to-supabase.mjs` |
+| Live chat, alerts, halaqa calls | Supabase Realtime (Broadcast) | nothing to set up |
+| Weekly digest, streak reminders, recurring slots | Supabase Cron | the deploy workflow, when `CRON_SECRET` is set |
 
-### Database: Supabase
+The phone app and the web site are the same client and both call the one API,
+so they share one database.
 
-The production database is a [Supabase](https://supabase.com) Postgres project,
-not a database on the API's own host. Render's free Postgres is deleted after
-30 days. Only the Postgres database is used: the app keeps its own sign-in
-(JWT) and file storage, so Supabase Auth and Storage stay unused.
+### How the API runs on Supabase
 
-1. Create a project in **eu-central-1 (Frankfurt)**, the same region as the
-   API service in `render.yaml`. Keep the database password you set.
-2. From the Supabase dashboard → **Connect**, copy two **Shared Pooler**
-   strings. Render has no IPv6, and the direct `db.<ref>.supabase.co` host is
-   IPv6-only on the free plan.
-   - **Transaction pooler** (port `6543`) → `DATABASE_URL` on the API. Append
-     `?pgbouncer=true&schema=app`. `pgbouncer=true` stops Prisma from using
-     prepared statements that transaction pooling cannot carry.
-   - **Session pooler** (same host, port `5432`) → `DIRECT_URL` on the API.
-     Append `?schema=app`.
+`packages/server/scripts/build-edge.mjs` bundles the Express server with Deno
+into `supabase/functions/api/server.js` (git-ignored). Prisma runs through the
+`pg` driver adapter, with its query compiler embedded in the bundle. On the
+edge (`src/edge-env.ts`) there is no Redis, so background work runs inline;
+files go to Supabase Storage; only `/tmp` is written to.
 
-   `schema=app` puts every table in an `app` schema, which migrations create.
-   Supabase's REST API exposes the `public` schema to anyone with the
-   project's public anon key, and these tables include password hashes, so
-   they must not live there. Never set either string without it.
-3. Deploy. The container entrypoint applies migrations over `DIRECT_URL`
-   (a transaction pooler breaks the migration lock), then the API serves over
-   `DATABASE_URL`. With `DIRECT_URL` unset, both use `DATABASE_URL`.
+The function is called "api" and serves every path under it:
+
+- Health: `https://<ref>.supabase.co/functions/v1/api/health`
+- API base for the clients: `https://<ref>.supabase.co/functions/v1/api/v1`
+
+Limits to know about (free plan): 2 s of CPU per request, 256 MB memory,
+50 MB per stored file, outbound mail only on port 465. Share images for
+WhatsApp previews need a native library and answer 503 on the edge.
+
+### One-time setup
+
+1. **Database connection strings.** Supabase dashboard → **Connect** → copy the
+   two **Shared Pooler** strings:
+   - Transaction pooler (port `6543`) + `?pgbouncer=true&schema=app` → `DATABASE_URL`
+   - Session pooler (port `5432`) + `?schema=app` → `DIRECT_URL`
+
+   `schema=app` keeps every table out of the `public` schema, which Supabase's
+   REST API exposes to anyone holding the public anon key. Never drop it.
+2. **Access token.** supabase.com/dashboard/account/tokens → generate one.
+3. **Repository secrets** (GitHub → Settings → Secrets and variables → Actions
+   → *Secrets*):
+
+   | Secret | Value |
+   | --- | --- |
+   | `SUPABASE_ACCESS_TOKEN` | the token from step 2 |
+   | `SUPABASE_PROJECT_REF` | the project's reference id |
+   | `DATABASE_URL`, `DIRECT_URL` | from step 1 |
+   | `JWT_SECRET` | 64+ random characters: `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"` |
+   | `CLIENT_URL` | the site's origin, e.g. `https://<user>.github.io` |
+   | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_FROM` | your SMTP account. `EMAIL_PORT` must be `465` |
+   | `CRON_SECRET` | another long random string; turns on the scheduled jobs |
+   | `EXPO_ACCESS_TOKEN` | optional, see Push notifications |
+
+   The deploy workflow copies these into the function's secrets on every run.
+4. **Repository variables** (same page → *Variables*):
+   - `EXPO_PUBLIC_API_URL` = `https://<ref>.supabase.co/functions/v1/api/v1`
+   - `CLIENT_URL` = the same value as the secret above
+   - `EXPO_PUBLIC_MUSHAF_BASE_URL` = `https://<ref>.supabase.co/storage/v1/object/public/mushaf-pages`
+
+   The Pages workflow refuses to publish unless `EXPO_PUBLIC_API_URL` is an
+   `https://` URL and `CLIENT_URL` equals the site's own origin.
+5. **Deploy.** Actions → *Deploy API to Supabase* → Run workflow (it also runs
+   on every push to `main` that touches the server). It migrates the database,
+   sets the function's secrets, deploys, checks `/health`, and schedules the
+   jobs. Then run *Deploy GitHub Pages*.
+6. **Mushaf images.** On a computer that has the scanned Mushaf PDF:
+
+   ```bash
+   pip install pymupdf pillow
+   python3 packages/server/scripts/extract_mushaf_pages.py /path/to/mushaf.pdf
+   SUPABASE_URL=https://<ref>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<key> \
+     node packages/server/scripts/upload-mushaf-to-supabase.mjs
+   ```
+
+   The service role key is under Project Settings → API Keys. Keep it off the
+   web site and out of git.
+7. **Phone app builds** use the same API: `mobile/eas.json` →
+   `build.production.env.EXPO_PUBLIC_API_URL` (and
+   `EXPO_PUBLIC_MUSHAF_BASE_URL`), same values as step 4.
+8. **Verify**: open the site, sign in, upload a recording, download a report,
+   then sign in as the same user in the app.
 
 Supabase pauses free projects after a week without activity. Restore a paused
 project from its dashboard; the API cannot reach the database until then.
 
-Neither string is ever committed; set them in the host's environment settings.
+### Rolling back
+
+Re-run *Deploy API to Supabase* on the last good commit (or revert the bad
+commit on `main`). Database rollbacks follow `docs/ROLLBACK.md` §2.
 
 ### Push notifications (phones only)
 
@@ -71,7 +106,7 @@ go through Firebase Admin if `FIREBASE_*` is set. One-time owner setup:
 2. `eas credentials`: upload an **FCM V1 service-account key** (Android) and
    an **APNs key** (iOS) to the EAS project. Expo relays pushes with these.
 3. Optional: if "enhanced push security" is on for the Expo project, set
-   `EXPO_ACCESS_TOKEN` on the API (Render → Environment).
+   `EXPO_ACCESS_TOKEN` as a repository secret (copied to the function on deploy).
 4. Rebuild the app (`eas build`); Expo Go cannot receive this project's pushes.
 
 The web site does not register for push. A token moves to whoever signed in
@@ -91,12 +126,19 @@ the bundle, so use a TURN service that restricts its credentials to this app.
 
 ### Object storage covers every file the database references
 
-`STORAGE_ENABLED=1` (§1) is not optional on an ephemeral host. With it set,
+On Supabase this is automatic (`STORAGE_PROVIDER=supabase`, set by
+`src/edge-env.ts`, uses the function's own service key). On a self-hosted
+server, `STORAGE_ENABLED=1` (§1) is not optional on an ephemeral host. With it set,
 recitation recordings, report PDFs and completion certificates all live in the
 bucket, so they survive a redeploy; rows created before the bucket existed keep
 being served from local disk. Share images are a render cache and stay local by
 design. Without a bucket, use a persistent volume for `uploads/`, `reports/`
 and `certificates/` — the compose file mounts all three.
+
+## Self-hosting instead (Docker)
+
+Everything below is for running the API on your own server rather than on
+Supabase.
 
 ## Production Deployment Checklist
 

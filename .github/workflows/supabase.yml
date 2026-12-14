@@ -1,0 +1,147 @@
+name: Deploy API to Supabase
+
+# Builds the Express API into one file and deploys it as the Supabase Edge
+# Function "api", after applying any new database migrations.
+#
+# Needs these repository secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_ACCESS_TOKEN  a personal access token from supabase.com/dashboard/account/tokens
+#   SUPABASE_PROJECT_REF   the project's reference id (cnqmyqfidoazcgyfkoqt)
+#   DATABASE_URL           pooled connection (port 6543, ?pgbouncer=true&schema=app)
+#   DIRECT_URL             session connection (port 5432, ?schema=app), used for migrations
+# The function's own settings are copied from these repository secrets on
+# every deploy (any that are unset are left as they are in Supabase):
+#   JWT_SECRET, CLIENT_URL, EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS,
+#   EMAIL_FROM, CRON_SECRET, PUBLIC_API_URL, EXPO_ACCESS_TOKEN
+# plus DATABASE_URL above. CRON_SECRET also schedules the weekly jobs with
+# Supabase Cron. See docs/DEPLOYMENT.md.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/server/**"
+      - "packages/shared/**"
+      - "supabase/**"
+      - "package-lock.json"
+      - ".github/workflows/supabase.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-api
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the deploy secrets
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          DB: ${{ secrets.DATABASE_URL }}
+          DIRECT: ${{ secrets.DIRECT_URL }}
+        run: |
+          missing=""
+          [ -n "$TOKEN" ] || missing="$missing SUPABASE_ACCESS_TOKEN"
+          [ -n "$REF" ] || missing="$missing SUPABASE_PROJECT_REF"
+          [ -n "$DB" ] || missing="$missing DATABASE_URL"
+          [ -n "$DIRECT" ] || missing="$missing DIRECT_URL"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing. See the top of .github/workflows/supabase.yml."
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npm exec --workspace=@quran-review/server -- prisma generate
+
+      - name: Apply database migrations
+        run: npm exec --workspace=@quran-review/server -- prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+
+      - name: Build the function bundle
+        run: node packages/server/scripts/build-edge.mjs
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Set the function's settings
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          CLIENT_URL: ${{ secrets.CLIENT_URL }}
+          EMAIL_HOST: ${{ secrets.EMAIL_HOST }}
+          EMAIL_PORT: ${{ secrets.EMAIL_PORT }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          PUBLIC_API_URL: ${{ secrets.PUBLIC_API_URL }}
+          EXPO_ACCESS_TOKEN: ${{ secrets.EXPO_ACCESS_TOKEN }}
+        run: |
+          args=()
+          for name in DATABASE_URL JWT_SECRET CLIENT_URL EMAIL_HOST EMAIL_PORT EMAIL_USER EMAIL_PASS EMAIL_FROM CRON_SECRET PUBLIC_API_URL EXPO_ACCESS_TOKEN; do
+            value="${!name}"
+            if [ -n "$value" ]; then args+=("$name=$value"); fi
+          done
+          if [ "${EMAIL_PORT:-}" = "587" ] || [ "${EMAIL_PORT:-}" = "25" ]; then
+            echo "::warning::Supabase Edge Functions cannot send mail on port $EMAIL_PORT. Use 465 (SSL)."
+          fi
+          supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" "${args[@]}"
+
+      - name: Deploy the "api" function
+        run: supabase functions deploy api --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+
+      - name: Check the deployed API
+        env:
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          url="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/api/health"
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /tmp/health.json -w '%{http_code}' "$url" || true)
+            if [ "$code" = "200" ]; then cat /tmp/health.json; echo; exit 0; fi
+            echo "Health check returned $code, retrying"; sleep 10
+          done
+          cat /tmp/health.json || true
+          echo "::error::The deployed API did not report healthy at $url"
+          exit 1
+
+      - name: Schedule the weekly jobs (Supabase Cron)
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::warning::CRON_SECRET is not set, so the weekly digest, streak reminders and recurring slots are not scheduled."
+            exit 0
+          fi
+          node packages/server/scripts/schedule-cron.mjs

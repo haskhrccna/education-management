@@ -46,6 +46,8 @@ import { gamificationRouter } from './modules/gamification/gamification.module';
 import { analyticsRouter } from './modules/analytics/analytics.module';
 import { parentsRouter } from './modules/parents/parents.module';
 import { halaqaRouter } from './modules/halaqa/halaqa.module';
+import { realtimeRouter } from './modules/realtime/realtime.module';
+import { cronRouter } from './modules/cron/cron.module';
 import { publicRouter } from './modules/public/public.module';
 import { errorResponse } from './lib/response';
 import { getMushafPagesDir } from './lib/mushaf-assets';
@@ -156,6 +158,9 @@ app.use('/api/v1/account', authenticate, standardLimiter, accountRouter);
 app.use('/api/v1/verify', standardLimiter, verifyRoutes);
 app.use('/api/v1/public', standardLimiter, publicRouter);
 app.use('/api/v1/halaqa', authenticate, standardLimiter, halaqaRouter);
+app.use('/api/v1/realtime', authenticate, standardLimiter, realtimeRouter);
+// Supabase Cron calls these with a shared secret (no user session).
+app.use('/api/v1/cron', cronRouter);
 
 // 404 handler
 app.use((_req, res) => {

@@ -45,7 +45,8 @@
         "versionCode": 1
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.<YOUR_DOMAIN>/api/v1"
+        "EXPO_PUBLIC_API_URL": "https://cnqmyqfidoazcgyfkoqt.supabase.co/functions/v1/api/v1",
+        "EXPO_PUBLIC_MUSHAF_BASE_URL": "https://cnqmyqfidoazcgyfkoqt.supabase.co/storage/v1/object/public/mushaf-pages"
       }
     }
   },

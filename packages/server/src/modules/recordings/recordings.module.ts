@@ -8,12 +8,13 @@ import { paginate } from '../../middleware/pagination.middleware';
 import { auditLog } from '../../lib/audit';
 import { defineRoute, buildContractRouter } from '../../lib/contract-router';
 import { uploadLimiter } from '../../middleware/rate-limit.middleware';
+import { workDir } from '../../lib/work-dir';
 
 // Moved verbatim from the legacy recording.routes.ts — a rejected file (bad
 // mime/extension) is silently skipped by multer, surfacing as the pinned
 // 400 'Audio file is required' in the handler.
 const upload = multer({
-  dest: 'uploads/',
+  dest: path.join(workDir(), 'uploads'),
   limits: { fileSize: 100 * 1024 * 1024 }, // 100MB max
   fileFilter: (_req, file, cb) => {
     const allowedMimes = [

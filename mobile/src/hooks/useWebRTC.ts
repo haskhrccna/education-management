@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Socket } from 'socket.io-client';
+import type { LiveSocket } from './useSocket';
 import {
   createPeerConnection,
   getLocalAudio,
@@ -39,7 +39,7 @@ const plainDescription = (d: RTCSessionDescriptionInit | null) => (d ? { type: d
  * description is set are queued. With no microphone (or permission refused)
  * the user still joins and listens.
  */
-export function useWebRTC(socket: Socket | null, roomId: string, userId: string) {
+export function useWebRTC(socket: LiveSocket | null, roomId: string, userId: string) {
   const [state, setState] = useState<WebRTCState>({
     isConnected: false,
     isMuted: false,

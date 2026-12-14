@@ -1,5 +1,4 @@
 import fs from 'fs/promises';
-import { Resvg } from '@resvg/resvg-js';
 import { AppError } from '../middleware/error.middleware';
 import { shareImageStorage } from '../lib/storage';
 import { config } from '../config';
@@ -73,6 +72,16 @@ export async function renderShareImage(token: string): Promise<Buffer> {
 
   const profile = await getActiveDefaultProfile();
   const svg = buildShareSvg(result, profile?.programName ?? result.programName, profile?.displayName ?? null);
+  // Loaded on demand: resvg is a native add-on, which Supabase Edge Functions
+  // can't load. There the share image is unavailable and the endpoint says so.
+  // The name is held in a variable so bundlers leave the import to run time.
+  const resvgModule = '@resvg/resvg-js';
+  let Resvg: typeof import('@resvg/resvg-js').Resvg;
+  try {
+    ({ Resvg } = (await import(resvgModule)) as typeof import('@resvg/resvg-js'));
+  } catch {
+    throw new AppError(503, 'Share images are not available on this server');
+  }
   const png = new Resvg(svg, {
     font: {
       fontFiles: [config.shareImageFontPath],

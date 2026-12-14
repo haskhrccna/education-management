@@ -4,8 +4,12 @@ import { config } from '../config';
 import { validateAccessToken } from '../middleware/auth.middleware';
 import { logger } from '../lib/logger';
 import { recordJoin, recordLeave } from './halaqa.service';
+import { broadcastToUser } from './realtime.service';
 
 let io: SocketIOServer;
+// Leave-recording started by sockets that are going away. Shutdown waits for
+// them so the database is not closed under a query that is still running.
+const pendingLeaves = new Set<Promise<void>>();
 
 export const setupSocketIO = (server: http.Server) => {
   io = new SocketIOServer(server, {
@@ -98,27 +102,38 @@ export const setupSocketIO = (server: http.Server) => {
 
     // 'disconnecting' (not 'disconnect'): socket.rooms is already emptied by the
     // time 'disconnect' fires, so the auto-leave below never ran on the old event.
-    socket.on('disconnecting', async () => {
+    socket.on('disconnecting', () => {
       logger.info({ socketId: socket.id, userId }, 'Socket disconnected');
       // Auto-leave any halaqa rooms this socket was in
       const halaqaRooms = [...socket.rooms].filter((r) => r.startsWith('halaqa:'));
-      for (const room of halaqaRooms) {
-        const roomId = room.replace('halaqa:', '');
-        try {
-          await recordLeave(roomId, userId);
-          socket.to(room).emit('halaqa:participant-left', { roomId, userId });
-        } catch {
-          /* best-effort */
+      if (halaqaRooms.length === 0) return;
+      const work = (async () => {
+        for (const room of halaqaRooms) {
+          const roomId = room.replace('halaqa:', '');
+          try {
+            await recordLeave(roomId, userId);
+            socket.to(room).emit('halaqa:participant-left', { roomId, userId });
+          } catch {
+            /* best-effort */
+          }
         }
-      }
+      })();
+      pendingLeaves.add(work);
+      void work.finally(() => pendingLeaves.delete(work));
     });
   });
 
   return io;
 };
 
-export const sendToUser = (userId: string, event: string, data: unknown) => {
+/**
+ * Send a live event to one user: through Socket.IO when this process runs it
+ * (the Node server), and through Supabase Realtime when that is configured
+ * (the Supabase Edge Function). Either can be off; both are best effort.
+ */
+export const sendToUser = async (userId: string, event: string, data: unknown): Promise<void> => {
   io?.to(userId).emit(event, data);
+  await broadcastToUser(userId, event, data);
 };
 
 /**
@@ -135,17 +150,16 @@ export const closeSocketIO = async (): Promise<void> => {
     await new Promise<void>((resolve) => {
       io.close(() => resolve());
     });
+    await Promise.allSettled([...pendingLeaves]);
     logger.info('Socket.IO server closed');
   }
 };
 
-export const notifyNewMessage = (receiverId: string, messageData: unknown) => {
+export const notifyNewMessage = (receiverId: string, messageData: unknown) =>
   sendToUser(receiverId, 'new_message', messageData);
-};
 
-export const notifyScheduleChange = (userId: string, appointmentUpdate: unknown) => {
+export const notifyScheduleChange = (userId: string, appointmentUpdate: unknown) =>
   sendToUser(userId, 'appointment_update', appointmentUpdate);
-};
 
 // Re-export FCM for push notifications
 export { sendPushNotification } from './fcm.service';
