@@ -126,7 +126,30 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           PUBLIC_API_URL: ${{ secrets.PUBLIC_API_URL }}
           EXPO_ACCESS_TOKEN: ${{ secrets.EXPO_ACCESS_TOKEN }}
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
         run: |
+          # The server must query the schema the migrations created its tables
+          # in (DIRECT_URL's ?schema=, "app" by default). Without ?schema= in
+          # DATABASE_URL it looks in "public" and every query fails with
+          # "The table public.users does not exist". Add it, and pgbouncer=true
+          # on the transaction pooler, when the secret leaves them out.
+          DATABASE_URL=$(node -e '
+            const u = new URL(process.env.DATABASE_URL);
+            let d; try { d = new URL(process.env.DIRECT_URL); } catch {}
+            const want = (d && d.searchParams.get("schema")) || "app";
+            const notes = [];
+            if (u.searchParams.get("schema") !== want) {
+              u.searchParams.set("schema", want);
+              notes.push("schema=" + want);
+            }
+            if (u.port === "6543" && !u.searchParams.has("pgbouncer")) {
+              u.searchParams.set("pgbouncer", "true");
+              notes.push("pgbouncer=true");
+            }
+            if (notes.length) console.error("::notice::Added " + notes.join(" and ") + " to the function's DATABASE_URL.");
+            process.stdout.write(u.toString());
+          ')
+          echo "::add-mask::$DATABASE_URL"
           args=()
           for name in DATABASE_URL JWT_SECRET CLIENT_URL EMAIL_HOST EMAIL_PORT EMAIL_USER EMAIL_PASS EMAIL_FROM CRON_SECRET PUBLIC_API_URL EXPO_ACCESS_TOKEN; do
             value="${!name}"
@@ -162,6 +185,34 @@ jobs:
           cat /tmp/health.json || true
           echo "::error::The deployed API did not report healthy at $url"
           exit 1
+
+      - name: Check sign-in and the website's access
+        # /health only runs SELECT 1, so it passes even when the server looks
+        # for its tables in the wrong schema. A sign-in with an unknown email
+        # must read the users table and answer 401, never 500. The preflight
+        # checks that the server's CORS lets the GitHub Pages site call it.
+        env:
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SITE_ORIGIN: https://${{ github.repository_owner }}.github.io
+        run: |
+          api="https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/api/v1"
+          code=$(curl -s -o /tmp/login.json -w '%{http_code}' -X POST "$api/auth/login" \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"deploy-check@example.invalid","password":"not-a-real-password"}' || true)
+          if [ "$code" != "401" ]; then
+            cat /tmp/login.json || true; echo
+            echo "::error::Sign-in with an unknown email returned $code instead of 401, so the server cannot read its users table. Check DATABASE_URL."
+            exit 1
+          fi
+          allowed=$(curl -s -o /dev/null -D - -X OPTIONS "$api/auth/login" \
+            -H "Origin: $SITE_ORIGIN" -H 'Access-Control-Request-Method: POST' \
+            -H 'Access-Control-Request-Headers: content-type,authorization' \
+            | tr -d '\r' | awk -F': ' 'tolower($1)=="access-control-allow-origin"{print $2}')
+          if [ "$allowed" != "$SITE_ORIGIN" ]; then
+            echo "::warning::The server allows browser calls from '${allowed:-nobody}', not $SITE_ORIGIN, so the GitHub Pages site cannot sign in. Set the CLIENT_URL secret to $SITE_ORIGIN and run this workflow again."
+          else
+            echo "Sign-in answers 401 for an unknown user, and $SITE_ORIGIN may call the API."
+          fi
 
       - name: Schedule the weekly jobs (Supabase Cron)
         env:

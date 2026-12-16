@@ -14,7 +14,7 @@ import { withContentCache } from './middleware/cache.middleware';
 import { sanitizeRequestBody, sanitizeResponse } from './middleware/sanitize.middleware';
 import { standardLimiter, authLimiter, adminLimiter } from './middleware/rate-limit.middleware';
 import { requestLogger } from './lib/logger';
-import { config } from './config';
+import { config, corsOrigin } from './config';
 import { healthRouter } from './modules/health/health.module';
 import { authRouter } from './modules/auth/auth.module';
 import { usersRouter } from './modules/users/users.module';
@@ -85,7 +85,7 @@ app.use(
 );
 app.use(
   cors({
-    origin: config.env === 'production' ? config.clientUrl : '*',
+    origin: config.env === 'production' ? corsOrigin(config.clientUrl) : '*',
     credentials: true,
   })
 );

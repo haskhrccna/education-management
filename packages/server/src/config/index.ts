@@ -117,3 +117,18 @@ if (config.env === 'production' && process.env.STORAGE_ENABLED === '1' && proces
     );
   }
 }
+
+/**
+ * The browser origin CORS should allow for a CLIENT_URL. A browser sends only
+ * scheme, host and port in its Origin header, so a CLIENT_URL with a path or a
+ * trailing slash (https://user.github.io/app/) would never match it and every
+ * call from the website would fail as a "Network Error".
+ */
+export function corsOrigin(clientUrl: string | undefined): string | undefined {
+  if (!clientUrl) return clientUrl;
+  try {
+    return new URL(clientUrl).origin;
+  } catch {
+    return clientUrl;
+  }
+}
