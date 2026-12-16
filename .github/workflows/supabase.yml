@@ -56,6 +56,26 @@ jobs:
             echo "::error::Missing repository secrets:$missing. See the top of .github/workflows/supabase.yml."
             exit 1
           fi
+          # Check that both URLs parse, without printing them. A password with
+          # characters such as @ # : / ? % must be percent-encoded, or the
+          # database tools read part of it as the port.
+          bad=""
+          for name in DB DIRECT; do
+            NAME="$name" node -e '
+              const v = process.env[process.env.NAME];
+              try {
+                const u = new URL(v);
+                if (!/^postgres(ql)?:$/.test(u.protocol) || !u.hostname || !/^\d+$/.test(u.port)) throw 0;
+                if (/[\[\]]/.test(decodeURIComponent(u.password))) throw 0;
+              } catch { process.exit(1); }
+            ' || bad="$bad $name"
+          done
+          bad="${bad/ DB/ DATABASE_URL}"
+          bad="${bad/ DIRECT/ DIRECT_URL}"
+          if [ -n "$bad" ]; then
+            echo "::error::These secrets are not valid Postgres URLs:$bad. Check the port and percent-encode special characters in the password (@ as %40, # as %23, : as %3A, / as %2F, ? as %3F, % as %25). A password left as [YOUR-PASSWORD] also fails here."
+            exit 1
+          fi
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -77,8 +97,9 @@ jobs:
       - name: Apply database migrations
         run: npm exec --workspace=@quran-review/server -- prisma migrate deploy
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+          # Migrations need a session connection: the transaction pooler
+          # (port 6543) can't hold the lock prisma migrate takes.
+          DATABASE_URL: ${{ secrets.DIRECT_URL }}
 
       - name: Build the function bundle
         run: node packages/server/scripts/build-edge.mjs
