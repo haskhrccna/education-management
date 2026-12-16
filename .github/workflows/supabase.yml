@@ -132,6 +132,9 @@ jobs:
             value="${!name}"
             if [ -n "$value" ]; then args+=("$name=$value"); fi
           done
+          # Fixed settings for the function. It can't write its own environment
+          # on Supabase, so these are set here rather than at start-up.
+          args+=("DISABLE_REDIS=true" "NODE_ENV=production" "STORAGE_PROVIDER=supabase" "WORK_DIR=/tmp")
           if [ "${EMAIL_PORT:-}" = "587" ] || [ "${EMAIL_PORT:-}" = "25" ]; then
             echo "::warning::Supabase Edge Functions cannot send mail on port $EMAIL_PORT. Use 465 (SSL)."
           fi
