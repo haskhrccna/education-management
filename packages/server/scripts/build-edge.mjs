@@ -8,7 +8,7 @@
 // supabase/functions/api/index.ts imports. That file is generated, so it is
 // git-ignored and rebuilt by the deploy workflow.
 //
-// Four things are done on top of `deno bundle`:
+// Five things are done on top of `deno bundle`:
 //  1. --minify, which also makes the bundler set NODE_ENV to "production"
 //     (without it the bundle hard-codes "development" and asks pino for a
 //     pretty-print worker that cannot start on the edge).
@@ -20,6 +20,10 @@
 //  4. Reads of process.pid get a fallback. Supabase Edge Functions have no
 //     process id (process.pid is undefined, and Deno won't let it be
 //     redefined), and Prisma calls process.pid.toString(36) when it loads.
+//  5. Node globals that npm packages use without importing them (Buffer,
+//     process, global, setImmediate) are set from Deno's node: modules.
+//     Supabase's runtime doesn't provide Buffer as a global, so pino's file
+//     writer threw "Buffer is not defined" at load.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -79,6 +83,14 @@ if (/env:"development"/.test(code)) {
 }
 
 const banner = [
+  'import { Buffer as __NodeBuffer } from "node:buffer";',
+  'import __nodeProcess from "node:process";',
+  'import { setImmediate as __setImmediate, clearImmediate as __clearImmediate } from "node:timers";',
+  'globalThis.Buffer ??= __NodeBuffer;',
+  'globalThis.process ??= __nodeProcess;',
+  'globalThis.global ??= globalThis;',
+  'globalThis.setImmediate ??= __setImmediate;',
+  'globalThis.clearImmediate ??= __clearImmediate;',
   'const __filename = import.meta.filename ?? new URL(import.meta.url).pathname;',
   'const __dirname = import.meta.dirname ?? __filename.replace(/\\/[^/]*$/, "");',
   `const __PRISMA_QC_WASM__ = ${JSON.stringify(wasm.toString('base64'))};`,
