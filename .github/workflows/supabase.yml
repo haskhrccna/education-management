@@ -107,7 +107,9 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pinned: CLI 3 asks before changing a hosted project, so every
+          # command below passes --yes; a new major version could change that.
+          version: 3.6.0
 
       - name: Set the function's settings
         env:
@@ -133,10 +135,10 @@ jobs:
           if [ "${EMAIL_PORT:-}" = "587" ] || [ "${EMAIL_PORT:-}" = "25" ]; then
             echo "::warning::Supabase Edge Functions cannot send mail on port $EMAIL_PORT. Use 465 (SSL)."
           fi
-          supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" "${args[@]}"
+          supabase secrets set --remote="$SUPABASE_PROJECT_REF" --yes "${args[@]}"
 
       - name: Deploy the "api" function
-        run: supabase functions deploy api --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api
+        run: supabase functions deploy api --remote="$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
