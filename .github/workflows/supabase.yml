@@ -146,7 +146,7 @@ jobs:
               u.searchParams.set("pgbouncer", "true");
               notes.push("pgbouncer=true");
             }
-            if (notes.length) console.error("::notice::Added " + notes.join(" and ") + " to the function's DATABASE_URL.");
+            if (notes.length) console.error("::notice::Added " + notes.join(" and ") + " to DATABASE_URL for the function.");
             process.stdout.write(u.toString());
           ')
           echo "::add-mask::$DATABASE_URL"
