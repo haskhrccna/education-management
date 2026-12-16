@@ -90,13 +90,13 @@ if (config.env === 'production' && !config.publicApiUrl) {
   throw new Error('Missing required environment variable in production: PUBLIC_API_URL');
 }
 
-// SMTP in production: password reset and admin-approval emails silently
-// no-op without EMAIL_HOST, which strands newly-registered students behind
-// the approval gate. A deploy missing mail config must fail loudly at boot.
+// SMTP in production: without EMAIL_HOST, password reset and admin-approval
+// emails don't go out, which strands newly-registered students behind the
+// approval gate. The owner chose to let the server start without mail for
+// now, so this warns loudly at boot instead of refusing to start.
 if (config.env === 'production' && !process.env.EMAIL_HOST) {
-  throw new Error(
-    'Missing required environment variable in production: EMAIL_HOST — ' +
-      'password reset and approval notifications depend on SMTP'
+  console.warn(
+    'EMAIL_HOST is not set: password reset and approval emails will not be sent until the mail settings are added.'
   );
 }
 

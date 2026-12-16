@@ -92,14 +92,20 @@ describe('config boot guards', () => {
     }
   });
 
-  it('refuses to start in production without EMAIL_HOST (approval emails would strand)', () => {
-    expect(() =>
-      loadConfig({
-        NODE_ENV: 'production',
-        CLIENT_URL: 'https://example.github.io',
-        PUBLIC_API_URL: 'https://api.example.com',
-      })
-    ).toThrow(/EMAIL_HOST/);
+  it('starts in production without EMAIL_HOST, with a warning that mail is off', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      expect(() =>
+        loadConfig({
+          NODE_ENV: 'production',
+          CLIENT_URL: 'https://example.github.io',
+          PUBLIC_API_URL: 'https://api.example.com',
+        })
+      ).not.toThrow();
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/EMAIL_HOST/));
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('refuses half-configured object storage in production (STORAGE_ENABLED=1)', () => {
