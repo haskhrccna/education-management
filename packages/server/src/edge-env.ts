@@ -4,7 +4,7 @@
 // process.env.X throws "NotSupported", and the function dies at start-up.
 // So process.env is swapped for a plain copy here. Our defaults and any
 // library that writes process.env (the `debug` package does) then change
-// only that copy. The workflow also sets the four fixed ones as function settings.
+// only that copy. The workflow also sets these four as function settings.
 const defaults: Record<string, string> = {
   // Supabase Edge Functions have no Redis, so queues and the cache run without it.
   DISABLE_REDIS: 'true',
@@ -14,12 +14,6 @@ const defaults: Record<string, string> = {
   // Only /tmp is writable on an Edge Function; PDFs are built there, then stored.
   WORK_DIR: '/tmp',
 };
-
-// The server's public address, used for links and og:image. On Supabase it is
-// the function's own URL unless PUBLIC_API_URL is set.
-if (process.env.SUPABASE_URL) {
-  defaults.PUBLIC_API_URL = `${process.env.SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/api`;
-}
 
 const env: Record<string, string | undefined> = { ...process.env };
 for (const [key, value] of Object.entries(defaults)) {
