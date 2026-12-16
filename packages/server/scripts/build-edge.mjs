@@ -8,7 +8,7 @@
 // supabase/functions/api/index.ts imports. That file is generated, so it is
 // git-ignored and rebuilt by the deploy workflow.
 //
-// Three things are done on top of `deno bundle`:
+// Four things are done on top of `deno bundle`:
 //  1. --minify, which also makes the bundler set NODE_ENV to "production"
 //     (without it the bundle hard-codes "development" and asks pino for a
 //     pretty-print worker that cannot start on the edge).
@@ -17,6 +17,9 @@
 //  3. Prisma's query compiler (a .wasm file it normally reads from disk next
 //     to the generated client) is embedded as base64, because the function
 //     cannot rely on that folder existing.
+//  4. Reads of process.pid get a fallback. Supabase Edge Functions have no
+//     process id (process.pid is undefined, and Deno won't let it be
+//     redefined), and Prisma calls process.pid.toString(36) when it loads.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -65,6 +68,12 @@ code = code.replace(
   loader,
   'getQueryCompilerWasmModule:async()=>new WebAssembly.Module(Uint8Array.from(atob(__PRISMA_QC_WASM__),c=>c.charCodeAt(0)))'
 );
+// process.pid is undefined on Supabase; Prisma only uses it to seed ids.
+const pidReads = code.split('process.pid.').length - 1;
+code = code.replaceAll('process.pid.', '(process.pid??1).');
+if (pidReads === 0) {
+  console.warn('No process.pid reads found to guard; check that the function still starts.');
+}
 if (/env:"development"/.test(code)) {
   throw new Error('The bundle still hard-codes NODE_ENV=development.');
 }
