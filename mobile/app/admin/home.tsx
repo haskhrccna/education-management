@@ -14,7 +14,7 @@ import { useTeacherChange } from '@/src/hooks/useTeacherChange';
 import { Avatar, IconButton, ProgressBar } from '@/src/components/design';
 import { AppText } from '@/src/components/AppText';
 import { SkeletonCard } from '@/src/components/SkeletonCard';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
@@ -228,15 +228,9 @@ export default function AdminHomeScreen() {
     );
   }
 
-  const hour = new Date().getHours();
+  // The academy greets with Salam Alikom at every hour of the day.
   const firstName = me?.firstName?.trim() ?? '';
-  const greeting = firstName
-    ? hour < 12
-      ? t('adminHomeGoodMorning', { name: firstName })
-      : hour < 17
-        ? t('adminHomeGoodAfternoon', { name: firstName })
-        : t('adminHomeGoodEvening', { name: firstName })
-    : t('adminHomeWelcome');
+  const greeting = firstName ? t('salamGreeting', { name: firstName }) : t('adminHomeWelcome');
   let today = '';
   try {
     today = new Intl.DateTimeFormat(i18n.language === 'ar' ? 'ar' : 'en-GB', {
@@ -449,187 +443,198 @@ export default function AdminHomeScreen() {
   const errorText = decideError ?? fetchError ?? (pendingLinkFailed ? t('loadFailed') : null);
 
   return (
-    <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="admin-home.screen">
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: insets.top + SPACING.lg },
-          isDesktopWeb && { maxWidth: DESKTOP_CONTENT_MAX_WIDTH, alignSelf: 'center' as const, width: '100%' as const },
-        ]}
-        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refreshAll} tintColor={COLORS.primary} />}
-      >
-        {/* Header: avatar opens the account page; tools sit in one row. */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={t('adminHomeAccount')}
-            onPress={() => router.push('/account')}
-            testID="admin-home.account"
-          >
-            <Avatar
-              colors={COLORS}
-              label={`${me?.firstName ?? ''} ${me?.lastName ?? ''}`.trim() || 'A'}
-              size={44}
-              tone={COLORS.primary}
-            />
-          </TouchableOpacity>
-          {wide ? greetingBlock : <View style={{ flex: 1 }} />}
-          <View style={styles.headerActions}>
-            <View>
+    <RoleShell role="admin" active="home">
+      <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="admin-home.screen">
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.content,
+            { paddingTop: insets.top + SPACING.lg },
+            isDesktopWeb && {
+              maxWidth: DESKTOP_CONTENT_MAX_WIDTH,
+              alignSelf: 'center' as const,
+              width: '100%' as const,
+            },
+          ]}
+          refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refreshAll} tintColor={COLORS.primary} />}
+        >
+          {/* Header: avatar opens the account page; tools sit in one row. */}
+          <View style={styles.header}>
+            {isDesktopWeb ? null : (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={t('adminHomeAccount')}
+                onPress={() => router.push('/account')}
+                testID="admin-home.account"
+              >
+                <Avatar
+                  colors={COLORS}
+                  label={`${me?.firstName ?? ''} ${me?.lastName ?? ''}`.trim() || 'A'}
+                  size={44}
+                  tone={COLORS.primary}
+                />
+              </TouchableOpacity>
+            )}
+            {wide ? greetingBlock : <View style={{ flex: 1 }} />}
+            <View style={styles.headerActions}>
+              {isDesktopWeb ? null : (
+                <View>
+                  <IconButton
+                    colors={COLORS}
+                    icon="chatbubble-outline"
+                    accessibilityLabel={t('messages')}
+                    onPress={() => router.push('/messages')}
+                    testID="admin-home.messages"
+                  />
+                  {unreadCount > 0 ? (
+                    <View style={styles.badge} pointerEvents="none">
+                      <AppText variant="bodySmall" style={styles.badgeText}>
+                        {unreadCount > 9 ? '9+' : String(unreadCount)}
+                      </AppText>
+                    </View>
+                  ) : null}
+                </View>
+              )}
               <IconButton
                 colors={COLORS}
-                icon="chatbubble-outline"
-                accessibilityLabel={t('messages')}
-                onPress={() => router.push('/messages')}
-                testID="admin-home.messages"
+                icon="notifications-outline"
+                accessibilityLabel={t('notifications')}
+                onPress={() => router.push('/notifications')}
+                testID="admin-home.notifications"
               />
-              {unreadCount > 0 ? (
-                <View style={styles.badge} pointerEvents="none">
-                  <AppText variant="bodySmall" style={styles.badgeText}>
-                    {unreadCount > 9 ? '9+' : String(unreadCount)}
-                  </AppText>
+              <IconButton
+                colors={COLORS}
+                icon="settings-outline"
+                accessibilityLabel={t('settings')}
+                onPress={() => router.push('/admin/settings')}
+                testID="admin-home.settings"
+              />
+              {isDesktopWeb ? null : (
+                <IconButton
+                  colors={COLORS}
+                  icon="log-out-outline"
+                  accessibilityLabel={t('logout')}
+                  onPress={handleLogout}
+                  testID="admin-home.logout"
+                />
+              )}
+            </View>
+          </View>
+          {!wide ? greetingBlock : null}
+
+          {errorText && !isLoading ? (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              onPress={refreshAll}
+              style={styles.errorBanner}
+              testID="admin-home.retry"
+            >
+              <AppText variant="bodyMedium" style={styles.errorText}>
+                {errorText}
+              </AppText>
+            </TouchableOpacity>
+          ) : null}
+
+          {/* The one thing that needs the admin: pending approvals. */}
+          <TouchableOpacity
+            activeOpacity={0.9}
+            accessibilityRole="button"
+            style={[styles.hero, wide && styles.heroWide]}
+            onPress={() => router.push('/admin/change-requests')}
+            testID="admin-home.approvals"
+          >
+            {wide ? (
+              <View style={styles.heroIcon}>
+                <Ionicons name="checkmark-done-outline" size={26} color={COLORS.textOnPrimary} />
+              </View>
+            ) : null}
+            <View style={{ flex: 1, gap: SPACING.sm }}>
+              <AppText variant={wide ? 'headlineSmall' : 'titleLarge'} style={styles.heroTitle}>
+                {t('approvalsPendingCount', { count: totalPending })}
+              </AppText>
+              {totalPending > 0 ? (
+                <View style={styles.chipRow}>
+                  {stats.pending > 0 ? (
+                    <View style={styles.heroChip}>
+                      <AppText variant="bodySmall" style={styles.heroChipText}>
+                        {t('adminHomeChipAccounts', { n: stats.pending })}
+                      </AppText>
+                    </View>
+                  ) : null}
+                  {pendingChanges.length > 0 ? (
+                    <View style={styles.heroChip}>
+                      <AppText variant="bodySmall" style={styles.heroChipText}>
+                        {t('adminHomeChipTeacherChanges', { n: pendingChanges.length })}
+                      </AppText>
+                    </View>
+                  ) : null}
+                  {links.length > 0 ? (
+                    <View style={styles.heroChip}>
+                      <AppText variant="bodySmall" style={styles.heroChipText}>
+                        {t('adminHomeChipParentLinks', { n: links.length })}
+                      </AppText>
+                    </View>
+                  ) : null}
                 </View>
               ) : null}
             </View>
-            <IconButton
-              colors={COLORS}
-              icon="notifications-outline"
-              accessibilityLabel={t('notifications')}
-              onPress={() => router.push('/notifications')}
-              testID="admin-home.notifications"
-            />
-            <IconButton
-              colors={COLORS}
-              icon="settings-outline"
-              accessibilityLabel={t('settings')}
-              onPress={() => router.push('/admin/settings')}
-              testID="admin-home.settings"
-            />
-            <IconButton
-              colors={COLORS}
-              icon="log-out-outline"
-              accessibilityLabel={t('logout')}
-              onPress={handleLogout}
-              testID="admin-home.logout"
-            />
-          </View>
-        </View>
-        {!wide ? greetingBlock : null}
-
-        {errorText && !isLoading ? (
-          <TouchableOpacity
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            onPress={refreshAll}
-            style={styles.errorBanner}
-            testID="admin-home.retry"
-          >
-            <AppText variant="bodyMedium" style={styles.errorText}>
-              {errorText}
-            </AppText>
-          </TouchableOpacity>
-        ) : null}
-
-        {/* The one thing that needs the admin: pending approvals. */}
-        <TouchableOpacity
-          activeOpacity={0.9}
-          accessibilityRole="button"
-          style={[styles.hero, wide && styles.heroWide]}
-          onPress={() => router.push('/admin/change-requests')}
-          testID="admin-home.approvals"
-        >
-          {wide ? (
-            <View style={styles.heroIcon}>
-              <Ionicons name="checkmark-done-outline" size={26} color={COLORS.textOnPrimary} />
-            </View>
-          ) : null}
-          <View style={{ flex: 1, gap: SPACING.sm }}>
-            <AppText variant={wide ? 'headlineSmall' : 'titleLarge'} style={styles.heroTitle}>
-              {t('approvalsPendingCount', { count: totalPending })}
-            </AppText>
-            {totalPending > 0 ? (
-              <View style={styles.chipRow}>
-                {stats.pending > 0 ? (
-                  <View style={styles.heroChip}>
-                    <AppText variant="bodySmall" style={styles.heroChipText}>
-                      {t('adminHomeChipAccounts', { n: stats.pending })}
-                    </AppText>
-                  </View>
-                ) : null}
-                {pendingChanges.length > 0 ? (
-                  <View style={styles.heroChip}>
-                    <AppText variant="bodySmall" style={styles.heroChipText}>
-                      {t('adminHomeChipTeacherChanges', { n: pendingChanges.length })}
-                    </AppText>
-                  </View>
-                ) : null}
-                {links.length > 0 ? (
-                  <View style={styles.heroChip}>
-                    <AppText variant="bodySmall" style={styles.heroChipText}>
-                      {t('adminHomeChipParentLinks', { n: links.length })}
-                    </AppText>
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
-          </View>
-          <View style={styles.heroButton}>
-            <AppText variant="labelLarge" style={{ color: COLORS.primary, fontWeight: '800' }}>
-              {t('approvalsReview')}
-            </AppText>
-            {wide ? <Ionicons name={chevron} size={16} color={COLORS.primary} /> : null}
-          </View>
-        </TouchableOpacity>
-
-        {/* Key figures: four across on wide screens, 2 × 2 on a phone. */}
-        <View style={styles.kpiGrid}>
-          {kpis.map((kpi, index) => (
-            <View
-              key={kpi.label}
-              style={[styles.kpiCard, { flexBasis: wide ? '22%' : '46%' }]}
-              testID={`admin-home.kpi.${index}`}
-            >
-              <View style={styles.kpiTop}>
-                <AppText variant="bodySmall" style={styles.kpiLabel} numberOfLines={1}>
-                  {kpi.label}
-                </AppText>
-                {wide ? (
-                  <View style={styles.kpiIcon}>
-                    <Ionicons name={kpi.icon} size={18} color={COLORS.primary} />
-                  </View>
-                ) : null}
-              </View>
-              <AppText variant="headlineLarge" style={styles.kpiValue}>
-                {isLoading && allUsers.length === 0 ? '–' : kpi.value}
+            <View style={styles.heroButton}>
+              <AppText variant="labelLarge" style={{ color: COLORS.primary, fontWeight: '800' }}>
+                {t('approvalsReview')}
               </AppText>
-              {kpi.sub ? (
-                <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }} numberOfLines={1}>
-                  {kpi.sub}
-                </AppText>
-              ) : null}
+              {wide ? <Ionicons name={chevron} size={16} color={COLORS.primary} /> : null}
             </View>
-          ))}
-        </View>
+          </TouchableOpacity>
 
-        {wide ? (
-          <View style={styles.columns}>
-            <View style={styles.mainColumn}>{queueCard}</View>
-            <View style={styles.sideColumn}>
+          {/* Key figures: four across on wide screens, 2 × 2 on a phone. */}
+          <View style={styles.kpiGrid}>
+            {kpis.map((kpi, index) => (
+              <View
+                key={kpi.label}
+                style={[styles.kpiCard, { flexBasis: wide ? '22%' : '46%' }]}
+                testID={`admin-home.kpi.${index}`}
+              >
+                <View style={styles.kpiTop}>
+                  <AppText variant="bodySmall" style={styles.kpiLabel} numberOfLines={1}>
+                    {kpi.label}
+                  </AppText>
+                  {wide ? (
+                    <View style={styles.kpiIcon}>
+                      <Ionicons name={kpi.icon} size={18} color={COLORS.primary} />
+                    </View>
+                  ) : null}
+                </View>
+                <AppText variant="headlineLarge" style={styles.kpiValue}>
+                  {isLoading && allUsers.length === 0 ? '–' : kpi.value}
+                </AppText>
+                {kpi.sub ? (
+                  <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }} numberOfLines={1}>
+                    {kpi.sub}
+                  </AppText>
+                ) : null}
+              </View>
+            ))}
+          </View>
+
+          {wide ? (
+            <View style={styles.columns}>
+              <View style={styles.mainColumn}>{queueCard}</View>
+              <View style={styles.sideColumn}>
+                {healthCard}
+                {actionsCard}
+              </View>
+            </View>
+          ) : (
+            <>
+              {queueCard}
               {healthCard}
               {actionsCard}
-            </View>
-          </View>
-        ) : (
-          <>
-            {queueCard}
-            {healthCard}
-            {actionsCard}
-          </>
-        )}
-      </ScrollView>
-      <BottomNav role="admin" active="home" />
-    </View>
+            </>
+          )}
+        </ScrollView>
+      </View>
+    </RoleShell>
   );
 }
 

@@ -18,7 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { RADIUS, SHADOWS, SPACING } from '@/constants/theme';
 import { CurriculumPlan, appointmentsApi, memorizationApi } from '@/src/api';
 import { useCurriculumPlans } from '@/src/hooks/useCurriculumPlans';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 
 interface StudentOption {
@@ -210,173 +210,173 @@ export default function TeacherPlansScreen() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="teacher-plans.screen">
-      <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="teacher-plans.back">
-          <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: COLORS.text }]}>{isAr ? 'خطط الحفظ' : 'Curriculum plans'}</Text>
-        <TouchableOpacity
-          style={[styles.addBtn, { backgroundColor: COLORS.primary }]}
-          onPress={() => setShowForm((v) => !v)}
-          testID="teacher-plans.toggle-form"
-        >
-          <Ionicons name={showForm ? 'close' : 'add'} size={20} color="#fff" />
-        </TouchableOpacity>
-      </View>
+    <RoleShell role="teacher" active="plans">
+      <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="teacher-plans.screen">
+        <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="teacher-plans.back">
+            <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={COLORS.text} />
+          </TouchableOpacity>
+          <Text style={[styles.headerTitle, { color: COLORS.text }]}>{isAr ? 'خطط الحفظ' : 'Curriculum plans'}</Text>
+          <TouchableOpacity
+            style={[styles.addBtn, { backgroundColor: COLORS.primary }]}
+            onPress={() => setShowForm((v) => !v)}
+            testID="teacher-plans.toggle-form"
+          >
+            <Ionicons name={showForm ? 'close' : 'add'} size={20} color="#fff" />
+          </TouchableOpacity>
+        </View>
 
-      {showForm && (
-        <ScrollView style={[styles.form, { backgroundColor: COLORS.surface }]} keyboardShouldPersistTaps="handled">
-          <Text style={[styles.formTitle, { color: COLORS.text }]}>{isAr ? 'خطة جديدة' : 'New plan'}</Text>
+        {showForm && (
+          <ScrollView style={[styles.form, { backgroundColor: COLORS.surface }]} keyboardShouldPersistTaps="handled">
+            <Text style={[styles.formTitle, { color: COLORS.text }]}>{isAr ? 'خطة جديدة' : 'New plan'}</Text>
 
-          <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('studentLabel')}</Text>
-          {loadingMeta ? (
-            <ActivityIndicator color={COLORS.primary} />
-          ) : (
+            <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('studentLabel')}</Text>
+            {loadingMeta ? (
+              <ActivityIndicator color={COLORS.primary} />
+            ) : (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
+                {students.map((s, index) => (
+                  <TouchableOpacity
+                    key={s.id}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: selectedStudentId === s.id ? COLORS.primary : COLORS.background,
+                        borderColor: COLORS.primary,
+                      },
+                    ]}
+                    onPress={() => setSelectedStudentId(s.id)}
+                    testID={`teacher-plans.student.${index}`}
+                  >
+                    <Text style={[styles.chipText, { color: selectedStudentId === s.id ? '#fff' : COLORS.primary }]}>
+                      {s.firstName} {s.lastName}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            )}
+
+            <Text style={[styles.label, { color: COLORS.textSecondary }]}>{isAr ? 'اسم الخطة' : 'Plan name'}</Text>
+            <TextInput
+              style={[
+                styles.input,
+                { backgroundColor: COLORS.background, color: COLORS.text, borderColor: COLORS.borderSubtle },
+              ]}
+              placeholder={isAr ? 'مثال: جزء عم في 12 أسبوعاً' : 'e.g. Juz Amma in 12 weeks'}
+              placeholderTextColor={COLORS.textSecondary}
+              value={planName}
+              onChangeText={setPlanName}
+              testID="teacher-plans.name-input"
+            />
+
+            <Text style={[styles.label, { color: COLORS.textSecondary, marginTop: SPACING.md }]}>
+              {isAr ? 'إضافة سورة' : 'Add a surah'}
+            </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
-              {students.map((s, index) => (
+              {surahs.slice(0, 30).map((s, index) => (
                 <TouchableOpacity
                   key={s.id}
                   style={[
                     styles.chip,
                     {
-                      backgroundColor: selectedStudentId === s.id ? COLORS.primary : COLORS.background,
+                      backgroundColor: selectedSurahId === s.id ? COLORS.primary : COLORS.background,
                       borderColor: COLORS.primary,
                     },
                   ]}
-                  onPress={() => setSelectedStudentId(s.id)}
-                  testID={`teacher-plans.student.${index}`}
+                  onPress={() => setSelectedSurahId(s.id)}
+                  testID={`teacher-plans.surah.${index}`}
                 >
-                  <Text style={[styles.chipText, { color: selectedStudentId === s.id ? '#fff' : COLORS.primary }]}>
-                    {s.firstName} {s.lastName}
+                  <Text style={[styles.chipText, { color: selectedSurahId === s.id ? '#fff' : COLORS.primary }]}>
+                    {isAr ? s.nameAr : s.nameEn}
                   </Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
-          )}
-
-          <Text style={[styles.label, { color: COLORS.textSecondary }]}>{isAr ? 'اسم الخطة' : 'Plan name'}</Text>
-          <TextInput
-            style={[
-              styles.input,
-              { backgroundColor: COLORS.background, color: COLORS.text, borderColor: COLORS.borderSubtle },
-            ]}
-            placeholder={isAr ? 'مثال: جزء عم في 12 أسبوعاً' : 'e.g. Juz Amma in 12 weeks'}
-            placeholderTextColor={COLORS.textSecondary}
-            value={planName}
-            onChangeText={setPlanName}
-            testID="teacher-plans.name-input"
-          />
-
-          <Text style={[styles.label, { color: COLORS.textSecondary, marginTop: SPACING.md }]}>
-            {isAr ? 'إضافة سورة' : 'Add a surah'}
-          </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
-            {surahs.slice(0, 30).map((s, index) => (
-              <TouchableOpacity
-                key={s.id}
+            <View style={styles.inputRow}>
+              <TextInput
                 style={[
-                  styles.chip,
-                  {
-                    backgroundColor: selectedSurahId === s.id ? COLORS.primary : COLORS.background,
-                    borderColor: COLORS.primary,
-                  },
+                  styles.input,
+                  { flex: 1, backgroundColor: COLORS.background, color: COLORS.text, borderColor: COLORS.borderSubtle },
                 ]}
-                onPress={() => setSelectedSurahId(s.id)}
-                testID={`teacher-plans.surah.${index}`}
+                placeholder="2024-09-15"
+                placeholderTextColor={COLORS.textSecondary}
+                value={targetDate}
+                onChangeText={setTargetDate}
+                keyboardType="numbers-and-punctuation"
+                testID="teacher-plans.target-date-input"
+              />
+              <TouchableOpacity
+                style={[styles.smallAddBtn, { backgroundColor: COLORS.primary }]}
+                onPress={addStagedItem}
+                testID="teacher-plans.add-item"
               >
-                <Text style={[styles.chipText, { color: selectedSurahId === s.id ? '#fff' : COLORS.primary }]}>
-                  {isAr ? s.nameAr : s.nameEn}
-                </Text>
+                <Ionicons name="add" size={20} color="#fff" />
               </TouchableOpacity>
-            ))}
-          </ScrollView>
-          <View style={styles.inputRow}>
-            <TextInput
-              style={[
-                styles.input,
-                { flex: 1, backgroundColor: COLORS.background, color: COLORS.text, borderColor: COLORS.borderSubtle },
-              ]}
-              placeholder="2024-09-15"
-              placeholderTextColor={COLORS.textSecondary}
-              value={targetDate}
-              onChangeText={setTargetDate}
-              keyboardType="numbers-and-punctuation"
-              testID="teacher-plans.target-date-input"
-            />
+            </View>
+
+            {stagedItems.length > 0 && (
+              <View style={styles.stagedList}>
+                {stagedItems.map((item) => (
+                  <View key={item.surahId} style={[styles.stagedRow, { borderColor: COLORS.borderSubtle }]}>
+                    <Text style={[styles.stagedText, { color: COLORS.text }]}>
+                      {item.surahLabel} · {item.targetDate}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => removeStagedItem(item.surahId)}
+                      testID={`teacher-plans.remove-item.${item.surahId}`}
+                    >
+                      <Ionicons name="close-circle-outline" size={18} color={COLORS.error} />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+            )}
+
             <TouchableOpacity
-              style={[styles.smallAddBtn, { backgroundColor: COLORS.primary }]}
-              onPress={addStagedItem}
-              testID="teacher-plans.add-item"
+              style={[styles.submitBtn, { backgroundColor: COLORS.primary, opacity: isSubmitting ? 0.6 : 1 }]}
+              onPress={handleSubmit}
+              disabled={isSubmitting}
+              testID="teacher-plans.submit"
             >
-              <Ionicons name="add" size={20} color="#fff" />
-            </TouchableOpacity>
-          </View>
-
-          {stagedItems.length > 0 && (
-            <View style={styles.stagedList}>
-              {stagedItems.map((item) => (
-                <View key={item.surahId} style={[styles.stagedRow, { borderColor: COLORS.borderSubtle }]}>
-                  <Text style={[styles.stagedText, { color: COLORS.text }]}>
-                    {item.surahLabel} · {item.targetDate}
-                  </Text>
-                  <TouchableOpacity
-                    onPress={() => removeStagedItem(item.surahId)}
-                    testID={`teacher-plans.remove-item.${item.surahId}`}
-                  >
-                    <Ionicons name="close-circle-outline" size={18} color={COLORS.error} />
-                  </TouchableOpacity>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <TouchableOpacity
-            style={[styles.submitBtn, { backgroundColor: COLORS.primary, opacity: isSubmitting ? 0.6 : 1 }]}
-            onPress={handleSubmit}
-            disabled={isSubmitting}
-            testID="teacher-plans.submit"
-          >
-            <Text style={styles.submitText}>
-              {isSubmitting ? t('submitting') : isAr ? 'إنشاء الخطة' : 'Create plan'}
-            </Text>
-          </TouchableOpacity>
-        </ScrollView>
-      )}
-
-      {isLoading && !plans.length ? (
-        <ActivityIndicator style={{ marginTop: SPACING.xl * 2 }} color={COLORS.primary} />
-      ) : error ? (
-        <TouchableOpacity style={styles.errorBox} onPress={() => refetch()} testID="teacher-plans.retry">
-          <Text style={[styles.errorText, { color: COLORS.error }]}>{t('loadFailed')}</Text>
-        </TouchableOpacity>
-      ) : (
-        <FlatList
-          data={plans}
-          keyExtractor={(item) => item.id}
-          renderItem={renderPlan}
-          contentContainerStyle={[
-            styles.list,
-            { paddingBottom: insets.bottom + 80 },
-            plans.length === 0 && styles.emptyContainer,
-          ]}
-          refreshControl={
-            <RefreshControl refreshing={isLoading} onRefresh={() => refetch()} tintColor={COLORS.primary} />
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyWrap} testID="teacher-plans.empty">
-              <Ionicons name="map-outline" size={48} color={COLORS.textSecondary} />
-              <Text style={[styles.emptyTitle, { color: COLORS.text }]}>{isAr ? 'لا توجد خطط' : 'No plans yet'}</Text>
-              <Text style={[styles.emptyDesc, { color: COLORS.textSecondary }]}>
-                {isAr ? 'اضغط + لإنشاء خطة' : 'Tap + to create one'}
+              <Text style={styles.submitText}>
+                {isSubmitting ? t('submitting') : isAr ? 'إنشاء الخطة' : 'Create plan'}
               </Text>
-            </View>
-          }
-        />
-      )}
+            </TouchableOpacity>
+          </ScrollView>
+        )}
 
-      <BottomNav role="teacher" active="none" />
-    </View>
+        {isLoading && !plans.length ? (
+          <ActivityIndicator style={{ marginTop: SPACING.xl * 2 }} color={COLORS.primary} />
+        ) : error ? (
+          <TouchableOpacity style={styles.errorBox} onPress={() => refetch()} testID="teacher-plans.retry">
+            <Text style={[styles.errorText, { color: COLORS.error }]}>{t('loadFailed')}</Text>
+          </TouchableOpacity>
+        ) : (
+          <FlatList
+            data={plans}
+            keyExtractor={(item) => item.id}
+            renderItem={renderPlan}
+            contentContainerStyle={[
+              styles.list,
+              { paddingBottom: insets.bottom + 80 },
+              plans.length === 0 && styles.emptyContainer,
+            ]}
+            refreshControl={
+              <RefreshControl refreshing={isLoading} onRefresh={() => refetch()} tintColor={COLORS.primary} />
+            }
+            ListEmptyComponent={
+              <View style={styles.emptyWrap} testID="teacher-plans.empty">
+                <Ionicons name="map-outline" size={48} color={COLORS.textSecondary} />
+                <Text style={[styles.emptyTitle, { color: COLORS.text }]}>{isAr ? 'لا توجد خطط' : 'No plans yet'}</Text>
+                <Text style={[styles.emptyDesc, { color: COLORS.textSecondary }]}>
+                  {isAr ? 'اضغط + لإنشاء خطة' : 'Tap + to create one'}
+                </Text>
+              </View>
+            }
+          />
+        )}
+      </View>
+    </RoleShell>
   );
 }
 

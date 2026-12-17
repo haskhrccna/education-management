@@ -16,7 +16,7 @@ import { SPACING } from '@/constants/theme';
 import { useAuthStore } from '@/src/auth/store';
 import { AppCard, Avatar, EmptyState, IconButton } from '@/src/components/design';
 import { useMessages } from '@/src/hooks/useMessages';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { usersApi, UserProfile } from '@/src/api/users';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 
@@ -131,109 +131,115 @@ export default function MessagesScreen() {
   );
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + SPACING.lg }]} testID="messages.screen">
-      <View style={styles.header}>
-        <IconButton
-          colors={COLORS}
-          icon={isAr ? 'arrow-forward-outline' : 'arrow-back-outline'}
-          accessibilityLabel={isAr ? 'رجوع' : 'Back'}
-          onPress={() => router.back()}
-          testID="messages.back"
-        />
-        <View style={styles.headerText}>
-          <Text style={styles.eyebrow}>{isAr ? 'المحادثات' : 'Conversations'}</Text>
-          <Text style={styles.title}>{t('messages')}</Text>
-        </View>
-        {user?.role === 'admin' && (
+    <RoleShell
+      role={user?.role === 'student' ? 'student' : user?.role === 'teacher' ? 'teacher' : 'admin'}
+      active="messages"
+      enabled={user?.role === 'admin' || user?.role === 'student' || user?.role === 'teacher'}
+      showBottomNav={user?.role === 'admin'}
+    >
+      <View style={[styles.screen, { paddingTop: insets.top + SPACING.lg }]} testID="messages.screen">
+        <View style={styles.header}>
           <IconButton
             colors={COLORS}
-            icon="create-outline"
-            accessibilityLabel={isAr ? 'إنشاء محادثة' : 'New conversation'}
-            onPress={openCompose}
+            icon={isAr ? 'arrow-forward-outline' : 'arrow-back-outline'}
+            accessibilityLabel={isAr ? 'رجوع' : 'Back'}
+            onPress={() => router.back()}
+            testID="messages.back"
           />
-        )}
-      </View>
-
-      <Modal
-        visible={composeOpen}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => setComposeOpen(false)}
-      >
-        <View style={[styles.modalContainer, { paddingTop: insets.top + SPACING.lg }]}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{isAr ? 'محادثة جديدة' : 'New Conversation'}</Text>
+          <View style={styles.headerText}>
+            <Text style={styles.eyebrow}>{isAr ? 'المحادثات' : 'Conversations'}</Text>
+            <Text style={styles.title}>{t('messages')}</Text>
+          </View>
+          {user?.role === 'admin' && (
             <IconButton
               colors={COLORS}
-              icon="close-outline"
-              accessibilityLabel={isAr ? 'إغلاق' : 'Close'}
-              onPress={() => setComposeOpen(false)}
-            />
-          </View>
-          {loadingUsers ? (
-            <ActivityIndicator color={COLORS.primary} style={{ marginTop: SPACING.xl }} />
-          ) : (
-            <FlatList
-              data={allUsers}
-              keyExtractor={(u) => u.id}
-              contentContainerStyle={{ gap: SPACING.sm, padding: SPACING.lg }}
-              renderItem={({ item }) => {
-                const name = `${item.firstName} ${item.lastName}`.trim();
-                return (
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={() => {
-                      setComposeOpen(false);
-                      router.push({
-                        pathname: '/messages/conversation',
-                        params: { partnerId: item.id, partnerName: name },
-                      });
-                    }}
-                  >
-                    <AppCard colors={COLORS} style={styles.conversationCard}>
-                      <Avatar colors={COLORS} label={name} size={44} />
-                      <View style={styles.conversationInfo}>
-                        <Text style={styles.name}>{name}</Text>
-                        <Text style={styles.preview}>
-                          {item.role} · {item.status}
-                        </Text>
-                      </View>
-                    </AppCard>
-                  </TouchableOpacity>
-                );
-              }}
+              icon="create-outline"
+              accessibilityLabel={isAr ? 'إنشاء محادثة' : 'New conversation'}
+              onPress={openCompose}
             />
           )}
         </View>
-      </Modal>
 
-      {isLoading && conversations.length === 0 ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={COLORS.primary} />
-        </View>
-      ) : conversations.length === 0 ? (
-        <AppCard colors={COLORS} style={styles.emptyCard}>
-          <EmptyState
-            colors={COLORS}
-            icon="chatbubble-outline"
-            title={t('noConversations')}
-            description={t('noConversationsDesc')}
+        <Modal
+          visible={composeOpen}
+          animationType="slide"
+          presentationStyle="pageSheet"
+          onRequestClose={() => setComposeOpen(false)}
+        >
+          <View style={[styles.modalContainer, { paddingTop: insets.top + SPACING.lg }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{isAr ? 'محادثة جديدة' : 'New Conversation'}</Text>
+              <IconButton
+                colors={COLORS}
+                icon="close-outline"
+                accessibilityLabel={isAr ? 'إغلاق' : 'Close'}
+                onPress={() => setComposeOpen(false)}
+              />
+            </View>
+            {loadingUsers ? (
+              <ActivityIndicator color={COLORS.primary} style={{ marginTop: SPACING.xl }} />
+            ) : (
+              <FlatList
+                data={allUsers}
+                keyExtractor={(u) => u.id}
+                contentContainerStyle={{ gap: SPACING.sm, padding: SPACING.lg }}
+                renderItem={({ item }) => {
+                  const name = `${item.firstName} ${item.lastName}`.trim();
+                  return (
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        setComposeOpen(false);
+                        router.push({
+                          pathname: '/messages/conversation',
+                          params: { partnerId: item.id, partnerName: name },
+                        });
+                      }}
+                    >
+                      <AppCard colors={COLORS} style={styles.conversationCard}>
+                        <Avatar colors={COLORS} label={name} size={44} />
+                        <View style={styles.conversationInfo}>
+                          <Text style={styles.name}>{name}</Text>
+                          <Text style={styles.preview}>
+                            {item.role} · {item.status}
+                          </Text>
+                        </View>
+                      </AppCard>
+                    </TouchableOpacity>
+                  );
+                }}
+              />
+            )}
+          </View>
+        </Modal>
+
+        {isLoading && conversations.length === 0 ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={COLORS.primary} />
+          </View>
+        ) : conversations.length === 0 ? (
+          <AppCard colors={COLORS} style={styles.emptyCard}>
+            <EmptyState
+              colors={COLORS}
+              icon="chatbubble-outline"
+              title={t('noConversations')}
+              description={t('noConversationsDesc')}
+            />
+          </AppCard>
+        ) : (
+          <FlatList
+            data={conversations}
+            keyExtractor={(item) => item.partnerId}
+            renderItem={renderItem}
+            contentContainerStyle={styles.list}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl refreshing={isLoading} onRefresh={fetchMessages} tintColor={COLORS.primary} />
+            }
           />
-        </AppCard>
-      ) : (
-        <FlatList
-          data={conversations}
-          keyExtractor={(item) => item.partnerId}
-          renderItem={renderItem}
-          contentContainerStyle={styles.list}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={isLoading} onRefresh={fetchMessages} tintColor={COLORS.primary} />
-          }
-        />
-      )}
-      {user?.role === 'admin' && <BottomNav role="admin" active="messages" />}
-    </View>
+        )}
+      </View>
+    </RoleShell>
   );
 }
 

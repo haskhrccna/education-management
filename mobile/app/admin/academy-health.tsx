@@ -22,6 +22,7 @@ import { secureStorage } from '@/src/storage/secureStorage';
 import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
+import { RoleShell } from '@/src/components/RoleShell';
 
 interface StatCardProps {
   colors: ThemeColors;
@@ -95,145 +96,147 @@ export default function AcademyHealthScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: COLORS.background }]}
-      edges={['top']}
-      testID="admin-academy-health.screen"
-    >
-      <View style={[styles.header, { backgroundColor: COLORS.surface, borderBottomColor: COLORS.surfaceAlt }]}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.backBtn}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel={t('goBack')}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          testID="admin-academy-health.back"
-        >
-          <Ionicons name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'} size={22} color={COLORS.primary} />
-        </TouchableOpacity>
-        <AppText variant="titleLarge" color={COLORS.textPrimary} style={styles.headerTitle}>
-          {t('academyHealth')}
-        </AppText>
-        <View style={styles.headerSpacer} />
-      </View>
-
-      {isLoading ? (
-        <ActivityIndicator style={{ marginTop: SPACING.xl }} color={COLORS.primary} />
-      ) : error ? (
-        <View style={styles.center}>
-          <AppText variant="bodyMedium" color={COLORS.textSecondary}>
-            {error}
-          </AppText>
+    <RoleShell role="admin" active="academy-health" showBottomNav={false}>
+      <SafeAreaView
+        style={[styles.container, { backgroundColor: COLORS.background }]}
+        edges={['top']}
+        testID="admin-academy-health.screen"
+      >
+        <View style={[styles.header, { backgroundColor: COLORS.surface, borderBottomColor: COLORS.surfaceAlt }]}>
           <TouchableOpacity
+            onPress={() => router.back()}
+            style={styles.backBtn}
+            activeOpacity={0.7}
             accessibilityRole="button"
-            onPress={() => refetch()}
-            style={{ marginTop: SPACING.md }}
-            testID="admin-academy-health.retry"
+            accessibilityLabel={t('goBack')}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            testID="admin-academy-health.back"
           >
-            <AppText variant="bodyMedium" color={COLORS.primary}>
-              {t('retry')}
-            </AppText>
+            <Ionicons name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'} size={22} color={COLORS.primary} />
           </TouchableOpacity>
-        </View>
-      ) : !metrics ? (
-        <View style={styles.center}>
-          <EmptyState colors={COLORS} icon="stats-chart-outline" title={t('noData')} description="" />
-        </View>
-      ) : (
-        <ScrollView
-          contentContainerStyle={[
-            styles.body,
-            isDesktopWeb && {
-              maxWidth: DESKTOP_CONTENT_MAX_WIDTH,
-              alignSelf: 'center' as const,
-              width: '100%' as const,
-            },
-          ]}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={isLoading} onRefresh={() => refetch()} tintColor={COLORS.primary} />
-          }
-        >
-          <AppText
-            variant="bodySmall"
-            color={COLORS.textPrimary}
-            style={[styles.asOf, { textAlign: isRTL ? 'right' : 'left' }]}
-          >
-            {t('academyHealthAsOf', {
-              time: new Date(metrics.generatedAt).toLocaleString(isRTL ? 'ar-SA' : 'en-US', {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              }),
-            })}
+          <AppText variant="titleLarge" color={COLORS.textPrimary} style={styles.headerTitle}>
+            {t('academyHealth')}
           </AppText>
+          <View style={styles.headerSpacer} />
+        </View>
 
-          <View style={styles.grid}>
-            <StatCard colors={COLORS} value={metrics.totalStudents} label={t('students')} />
-            <StatCard
-              colors={COLORS}
-              value={metrics.activeThisWeek}
-              label={t('activeStudents')}
-              sublabel={`${metrics.activeRatePct}% ${t('activeRate')}`}
-            />
-            <StatCard colors={COLORS} value={metrics.pagesMemorizedThisWeek} label={t('pagesMemorizedThisWeek')} />
-            <StatCard colors={COLORS} value={`${metrics.revisionAdherencePct}%`} label={t('revisionAdherence')} />
-            <StatCard
-              colors={COLORS}
-              value={metrics.atRiskCount}
-              label={t('atRiskStudents')}
-              tone={metrics.atRiskCount > 0 ? 'warning' : 'neutral'}
-            />
-            <StatCard colors={COLORS} value={`${metrics.completionRatePct}%`} label={t('completionRate')} />
-          </View>
-
-          <AppText variant="titleLarge" color={COLORS.textPrimary} style={styles.sectionTitle}>
-            {t('teacherLoad')}
-          </AppText>
-          {metrics.teacherLoad.length === 0 ? (
-            <AppCard colors={COLORS}>
-              <AppText variant="bodyMedium" color={COLORS.textSecondary}>
-                {t('noData')}
+        {isLoading ? (
+          <ActivityIndicator style={{ marginTop: SPACING.xl }} color={COLORS.primary} />
+        ) : error ? (
+          <View style={styles.center}>
+            <AppText variant="bodyMedium" color={COLORS.textSecondary}>
+              {error}
+            </AppText>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => refetch()}
+              style={{ marginTop: SPACING.md }}
+              testID="admin-academy-health.retry"
+            >
+              <AppText variant="bodyMedium" color={COLORS.primary}>
+                {t('retry')}
               </AppText>
-            </AppCard>
-          ) : (
-            metrics.teacherLoad.map((row) => (
-              <AppCard key={row.teacherId} colors={COLORS} style={styles.teacherRow}>
-                <AppText
-                  variant="titleMedium"
-                  color={COLORS.textPrimary}
-                  style={{ flex: 1, textAlign: I18nManager.isRTL ? 'right' : 'left' }}
-                >
-                  {fullName(row)}
-                </AppText>
-                <AppText
-                  variant="headlineSmall"
-                  color={COLORS.textPrimary}
-                  style={{ minWidth: 32, textAlign: 'center' }}
-                >
-                  {row.activeStudents}
+            </TouchableOpacity>
+          </View>
+        ) : !metrics ? (
+          <View style={styles.center}>
+            <EmptyState colors={COLORS} icon="stats-chart-outline" title={t('noData')} description="" />
+          </View>
+        ) : (
+          <ScrollView
+            contentContainerStyle={[
+              styles.body,
+              isDesktopWeb && {
+                maxWidth: DESKTOP_CONTENT_MAX_WIDTH,
+                alignSelf: 'center' as const,
+                width: '100%' as const,
+              },
+            ]}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl refreshing={isLoading} onRefresh={() => refetch()} tintColor={COLORS.primary} />
+            }
+          >
+            <AppText
+              variant="bodySmall"
+              color={COLORS.textPrimary}
+              style={[styles.asOf, { textAlign: isRTL ? 'right' : 'left' }]}
+            >
+              {t('academyHealthAsOf', {
+                time: new Date(metrics.generatedAt).toLocaleString(isRTL ? 'ar-SA' : 'en-US', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                }),
+              })}
+            </AppText>
+
+            <View style={styles.grid}>
+              <StatCard colors={COLORS} value={metrics.totalStudents} label={t('students')} />
+              <StatCard
+                colors={COLORS}
+                value={metrics.activeThisWeek}
+                label={t('activeStudents')}
+                sublabel={`${metrics.activeRatePct}% ${t('activeRate')}`}
+              />
+              <StatCard colors={COLORS} value={metrics.pagesMemorizedThisWeek} label={t('pagesMemorizedThisWeek')} />
+              <StatCard colors={COLORS} value={`${metrics.revisionAdherencePct}%`} label={t('revisionAdherence')} />
+              <StatCard
+                colors={COLORS}
+                value={metrics.atRiskCount}
+                label={t('atRiskStudents')}
+                tone={metrics.atRiskCount > 0 ? 'warning' : 'neutral'}
+              />
+              <StatCard colors={COLORS} value={`${metrics.completionRatePct}%`} label={t('completionRate')} />
+            </View>
+
+            <AppText variant="titleLarge" color={COLORS.textPrimary} style={styles.sectionTitle}>
+              {t('teacherLoad')}
+            </AppText>
+            {metrics.teacherLoad.length === 0 ? (
+              <AppCard colors={COLORS}>
+                <AppText variant="bodyMedium" color={COLORS.textSecondary}>
+                  {t('noData')}
                 </AppText>
               </AppCard>
-            ))
-          )}
+            ) : (
+              metrics.teacherLoad.map((row) => (
+                <AppCard key={row.teacherId} colors={COLORS} style={styles.teacherRow}>
+                  <AppText
+                    variant="titleMedium"
+                    color={COLORS.textPrimary}
+                    style={{ flex: 1, textAlign: I18nManager.isRTL ? 'right' : 'left' }}
+                  >
+                    {fullName(row)}
+                  </AppText>
+                  <AppText
+                    variant="headlineSmall"
+                    color={COLORS.textPrimary}
+                    style={{ minWidth: 32, textAlign: 'center' }}
+                  >
+                    {row.activeStudents}
+                  </AppText>
+                </AppCard>
+              ))
+            )}
 
-          <TouchableOpacity
-            style={[styles.exportBtn, { backgroundColor: COLORS.primary }]}
-            onPress={handleExportPdf}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel={t('exportPdf')}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            testID="admin-academy-health.export-pdf"
-          >
-            <Ionicons name="document-text-outline" size={20} color={COLORS.textOnPrimary} />
-            <AppText variant="titleMedium" color={COLORS.textOnPrimary} style={{ marginStart: SPACING.sm }}>
-              {t('exportPdf')}
-            </AppText>
-          </TouchableOpacity>
-        </ScrollView>
-      )}
-    </SafeAreaView>
+            <TouchableOpacity
+              style={[styles.exportBtn, { backgroundColor: COLORS.primary }]}
+              onPress={handleExportPdf}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel={t('exportPdf')}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              testID="admin-academy-health.export-pdf"
+            >
+              <Ionicons name="document-text-outline" size={20} color={COLORS.textOnPrimary} />
+              <AppText variant="titleMedium" color={COLORS.textOnPrimary} style={{ marginStart: SPACING.sm }}>
+                {t('exportPdf')}
+              </AppText>
+            </TouchableOpacity>
+          </ScrollView>
+        )}
+      </SafeAreaView>
+    </RoleShell>
   );
 }
 

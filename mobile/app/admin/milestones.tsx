@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { RADIUS, SHADOWS, SPACING } from '@/constants/theme';
 import { milestonesApi, MilestoneDefinition, MilestoneTriggerType } from '@/src/api/milestones';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
 
@@ -96,136 +96,140 @@ export default function AdminMilestonesScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: COLORS.background }]}
-      edges={['top']}
-      testID="admin-milestones.screen"
-    >
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="admin-milestones.back">
-          <Ionicons name="arrow-back-outline" size={22} color={COLORS.primary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Milestone catalog</Text>
-        <TouchableOpacity
-          style={[styles.addBtn, { backgroundColor: COLORS.primary }]}
-          onPress={() => setShowForm((v) => !v)}
-          testID="admin-milestones.toggle-form"
-        >
-          <Ionicons name={showForm ? 'close' : 'add'} size={20} color="#fff" />
-        </TouchableOpacity>
-      </View>
-
-      {showForm && (
-        <ScrollView style={[styles.form, { backgroundColor: COLORS.surface }]}>
-          <Text style={styles.label}>Name</Text>
-          <TextInput
-            style={[styles.input, { color: COLORS.textPrimary, borderColor: COLORS.borderSubtle }]}
-            placeholder="e.g. Halaqa Regular"
-            placeholderTextColor={COLORS.textSecondary}
-            value={name}
-            onChangeText={setName}
-            testID="admin-milestones.name-input"
-          />
-
-          <Text style={styles.label}>Description</Text>
-          <TextInput
-            style={[styles.input, { color: COLORS.textPrimary, borderColor: COLORS.borderSubtle }]}
-            placeholder="Shown to the student when earned"
-            placeholderTextColor={COLORS.textSecondary}
-            value={description}
-            onChangeText={setDescription}
-            testID="admin-milestones.description-input"
-          />
-
-          <Text style={styles.label}>Icon key</Text>
-          <TextInput
-            style={[styles.input, { color: COLORS.textPrimary, borderColor: COLORS.borderSubtle }]}
-            placeholder="star"
-            placeholderTextColor={COLORS.textSecondary}
-            value={iconKey}
-            onChangeText={setIconKey}
-            testID="admin-milestones.icon-input"
-          />
-
-          <Text style={styles.label}>Trigger</Text>
-          <View style={styles.chipsWrap}>
-            {TRIGGER_TYPES.map((trig) => {
-              const active = triggerType === trig;
-              return (
-                <TouchableOpacity
-                  key={trig}
-                  style={[
-                    styles.chip,
-                    { backgroundColor: active ? COLORS.primary : COLORS.background, borderColor: COLORS.primary },
-                  ]}
-                  onPress={() => setTriggerType(trig)}
-                  testID={`admin-milestones.trigger-chip.${trig}`}
-                >
-                  <Text style={[styles.chipText, { color: active ? '#fff' : COLORS.primary }]}>
-                    {triggerLabel(trig)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          <Text style={styles.label}>Threshold</Text>
-          <TextInput
-            style={[styles.input, { color: COLORS.textPrimary, borderColor: COLORS.borderSubtle }]}
-            keyboardType="number-pad"
-            value={threshold}
-            onChangeText={setThreshold}
-            testID="admin-milestones.threshold-input"
-          />
-
-          <TouchableOpacity
-            style={[styles.submitBtn, { backgroundColor: COLORS.primary, opacity: submitting ? 0.6 : 1 }]}
-            onPress={handleCreate}
-            disabled={submitting}
-            testID="admin-milestones.submit"
-          >
-            {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>Create milestone</Text>}
+    <RoleShell role="admin" active="milestones">
+      <SafeAreaView
+        style={[styles.container, { backgroundColor: COLORS.background }]}
+        edges={['top']}
+        testID="admin-milestones.screen"
+      >
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="admin-milestones.back">
+            <Ionicons name="arrow-back-outline" size={22} color={COLORS.primary} />
           </TouchableOpacity>
-        </ScrollView>
-      )}
+          <Text style={styles.headerTitle}>Milestone catalog</Text>
+          <TouchableOpacity
+            style={[styles.addBtn, { backgroundColor: COLORS.primary }]}
+            onPress={() => setShowForm((v) => !v)}
+            testID="admin-milestones.toggle-form"
+          >
+            <Ionicons name={showForm ? 'close' : 'add'} size={20} color="#fff" />
+          </TouchableOpacity>
+        </View>
 
-      {isLoading ? (
-        <ActivityIndicator style={{ marginTop: SPACING.xl * 2 }} color={COLORS.primary} />
-      ) : (
-        <FlatList
-          data={milestones}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={[
-            styles.list,
-            isDesktopWeb && {
-              maxWidth: DESKTOP_CONTENT_MAX_WIDTH,
-              alignSelf: 'center' as const,
-              width: '100%' as const,
-            },
-          ]}
-          refreshControl={
-            <RefreshControl refreshing={isLoading} onRefresh={fetchMilestones} tintColor={COLORS.primary} />
-          }
-          renderItem={({ item, index }) => (
-            <View style={[styles.card, { backgroundColor: COLORS.surface }]} testID={`admin-milestones.row.${index}`}>
-              <Text style={[styles.cardTitle, { color: COLORS.textPrimary }]}>{item.badge.name}</Text>
-              <Text style={[styles.cardMeta, { color: COLORS.textSecondary }]}>{item.badge.description}</Text>
-              <Text style={[styles.cardMeta, { color: COLORS.textSecondary }]}>
-                {triggerLabel(item.triggerType)} ≥ {item.threshold}
-              </Text>
-            </View>
-          )}
-          ListEmptyComponent={
-            <View style={styles.emptyWrap} testID="admin-milestones.empty">
-              <Ionicons name="trophy-outline" size={40} color={COLORS.textSecondary} />
-              <Text style={[styles.cardMeta, { color: COLORS.textSecondary }]}>No custom milestones yet</Text>
-            </View>
-          }
-        />
-      )}
+        {showForm && (
+          <ScrollView style={[styles.form, { backgroundColor: COLORS.surface }]}>
+            <Text style={styles.label}>Name</Text>
+            <TextInput
+              style={[styles.input, { color: COLORS.textPrimary, borderColor: COLORS.borderSubtle }]}
+              placeholder="e.g. Halaqa Regular"
+              placeholderTextColor={COLORS.textSecondary}
+              value={name}
+              onChangeText={setName}
+              testID="admin-milestones.name-input"
+            />
 
-      <BottomNav role="admin" active="none" />
-    </SafeAreaView>
+            <Text style={styles.label}>Description</Text>
+            <TextInput
+              style={[styles.input, { color: COLORS.textPrimary, borderColor: COLORS.borderSubtle }]}
+              placeholder="Shown to the student when earned"
+              placeholderTextColor={COLORS.textSecondary}
+              value={description}
+              onChangeText={setDescription}
+              testID="admin-milestones.description-input"
+            />
+
+            <Text style={styles.label}>Icon key</Text>
+            <TextInput
+              style={[styles.input, { color: COLORS.textPrimary, borderColor: COLORS.borderSubtle }]}
+              placeholder="star"
+              placeholderTextColor={COLORS.textSecondary}
+              value={iconKey}
+              onChangeText={setIconKey}
+              testID="admin-milestones.icon-input"
+            />
+
+            <Text style={styles.label}>Trigger</Text>
+            <View style={styles.chipsWrap}>
+              {TRIGGER_TYPES.map((trig) => {
+                const active = triggerType === trig;
+                return (
+                  <TouchableOpacity
+                    key={trig}
+                    style={[
+                      styles.chip,
+                      { backgroundColor: active ? COLORS.primary : COLORS.background, borderColor: COLORS.primary },
+                    ]}
+                    onPress={() => setTriggerType(trig)}
+                    testID={`admin-milestones.trigger-chip.${trig}`}
+                  >
+                    <Text style={[styles.chipText, { color: active ? '#fff' : COLORS.primary }]}>
+                      {triggerLabel(trig)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <Text style={styles.label}>Threshold</Text>
+            <TextInput
+              style={[styles.input, { color: COLORS.textPrimary, borderColor: COLORS.borderSubtle }]}
+              keyboardType="number-pad"
+              value={threshold}
+              onChangeText={setThreshold}
+              testID="admin-milestones.threshold-input"
+            />
+
+            <TouchableOpacity
+              style={[styles.submitBtn, { backgroundColor: COLORS.primary, opacity: submitting ? 0.6 : 1 }]}
+              onPress={handleCreate}
+              disabled={submitting}
+              testID="admin-milestones.submit"
+            >
+              {submitting ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.submitText}>Create milestone</Text>
+              )}
+            </TouchableOpacity>
+          </ScrollView>
+        )}
+
+        {isLoading ? (
+          <ActivityIndicator style={{ marginTop: SPACING.xl * 2 }} color={COLORS.primary} />
+        ) : (
+          <FlatList
+            data={milestones}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={[
+              styles.list,
+              isDesktopWeb && {
+                maxWidth: DESKTOP_CONTENT_MAX_WIDTH,
+                alignSelf: 'center' as const,
+                width: '100%' as const,
+              },
+            ]}
+            refreshControl={
+              <RefreshControl refreshing={isLoading} onRefresh={fetchMilestones} tintColor={COLORS.primary} />
+            }
+            renderItem={({ item, index }) => (
+              <View style={[styles.card, { backgroundColor: COLORS.surface }]} testID={`admin-milestones.row.${index}`}>
+                <Text style={[styles.cardTitle, { color: COLORS.textPrimary }]}>{item.badge.name}</Text>
+                <Text style={[styles.cardMeta, { color: COLORS.textSecondary }]}>{item.badge.description}</Text>
+                <Text style={[styles.cardMeta, { color: COLORS.textSecondary }]}>
+                  {triggerLabel(item.triggerType)} ≥ {item.threshold}
+                </Text>
+              </View>
+            )}
+            ListEmptyComponent={
+              <View style={styles.emptyWrap} testID="admin-milestones.empty">
+                <Ionicons name="trophy-outline" size={40} color={COLORS.textSecondary} />
+                <Text style={[styles.cardMeta, { color: COLORS.textSecondary }]}>No custom milestones yet</Text>
+              </View>
+            }
+          />
+        )}
+      </SafeAreaView>
+    </RoleShell>
   );
 }
 

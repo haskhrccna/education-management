@@ -7,9 +7,9 @@ import { useSettingsStore, ThemeColor, FontSize } from '@/src/settings/store';
 import { FONT_SCALE, SPACING_SCALE } from '@/constants/theme';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useAuthStore } from '@/src/auth/store';
-import { BottomNav } from '@/src/components/BottomNav';
 import { useTheme } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
+import { RoleShell } from '@/src/components/RoleShell';
 
 export default function AdminSettingsScreen() {
   const { isDesktopWeb } = useResponsive();
@@ -50,219 +50,241 @@ export default function AdminSettingsScreen() {
   const dynamicStyles = createStyles(COLORS, fontScale, spacingScale);
 
   return (
-    <SafeAreaView style={dynamicStyles.container} edges={['top']} testID="admin-settings.screen">
-      {/* Header */}
-      <View style={dynamicStyles.header}>
-        <View style={dynamicStyles.headerTop}>
-          <TouchableOpacity onPress={() => router.back()} style={dynamicStyles.backBtn} testID="admin-settings.back">
-            <Ionicons name="arrow-back-outline" size={20} color="#FFFFFF" />
-          </TouchableOpacity>
-          <Text style={[dynamicStyles.headerTitle, { fontSize: 18 * fontScale }]}>
-            {i18n.language === 'ar' ? 'الإعدادات' : 'Settings'}
-          </Text>
-          <View style={dynamicStyles.backBtn} />
+    <RoleShell
+      role={user?.role === 'teacher' ? 'teacher' : 'admin'}
+      active={user?.role === 'teacher' ? 'profile' : 'settings'}
+      enabled={user?.role === 'admin' || user?.role === 'teacher'}
+    >
+      <SafeAreaView style={dynamicStyles.container} edges={['top']} testID="admin-settings.screen">
+        {/* Header */}
+        <View style={dynamicStyles.header}>
+          <View style={dynamicStyles.headerTop}>
+            <TouchableOpacity onPress={() => router.back()} style={dynamicStyles.backBtn} testID="admin-settings.back">
+              <Ionicons name="arrow-back-outline" size={20} color="#FFFFFF" />
+            </TouchableOpacity>
+            <Text style={[dynamicStyles.headerTitle, { fontSize: 18 * fontScale }]}>
+              {i18n.language === 'ar' ? 'الإعدادات' : 'Settings'}
+            </Text>
+            <View style={dynamicStyles.backBtn} />
+          </View>
         </View>
-      </View>
 
-      <ScrollView
-        style={dynamicStyles.content}
-        contentContainerStyle={[
-          dynamicStyles.list,
-          isDesktopWeb && { maxWidth: DESKTOP_CONTENT_MAX_WIDTH, alignSelf: 'center' as const, width: '100%' as const },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Theme Selection */}
-        <Animated.View entering={FadeInUp.duration(400)} style={dynamicStyles.sectionCard}>
-          <View style={dynamicStyles.sectionTitleRow}>
-            <Ionicons name="color-palette-outline" size={20} color={COLORS.primary} />
-            <Text style={[dynamicStyles.sectionTitle, { fontSize: 16 * fontScale }]}>
-              {i18n.language === 'ar' ? 'المظهر والألوان' : 'Theme & Colors'}
+        <ScrollView
+          style={dynamicStyles.content}
+          contentContainerStyle={[
+            dynamicStyles.list,
+            isDesktopWeb && {
+              maxWidth: DESKTOP_CONTENT_MAX_WIDTH,
+              alignSelf: 'center' as const,
+              width: '100%' as const,
+            },
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Theme Selection */}
+          <Animated.View entering={FadeInUp.duration(400)} style={dynamicStyles.sectionCard}>
+            <View style={dynamicStyles.sectionTitleRow}>
+              <Ionicons name="color-palette-outline" size={20} color={COLORS.primary} />
+              <Text style={[dynamicStyles.sectionTitle, { fontSize: 16 * fontScale }]}>
+                {i18n.language === 'ar' ? 'المظهر والألوان' : 'Theme & Colors'}
+              </Text>
+            </View>
+            <Text style={[dynamicStyles.sectionDesc, { fontSize: 13 * fontScale }]}>
+              {i18n.language === 'ar' ? 'اختر لون التطبيق المفضل' : 'Choose your preferred app color'}
             </Text>
-          </View>
-          <Text style={[dynamicStyles.sectionDesc, { fontSize: 13 * fontScale }]}>
-            {i18n.language === 'ar' ? 'اختر لون التطبيق المفضل' : 'Choose your preferred app color'}
-          </Text>
-          <View style={dynamicStyles.themeGrid}>
-            {themes.map((theme) => (
+            <View style={dynamicStyles.themeGrid}>
+              {themes.map((theme) => (
+                <TouchableOpacity
+                  key={theme.key}
+                  style={[
+                    dynamicStyles.themeOption,
+                    settings.theme === theme.key && { borderColor: COLORS.primary, borderWidth: 2 },
+                  ]}
+                  onPress={() => settings.setTheme(theme.key)}
+                  testID={`admin-settings.theme.${theme.key}`}
+                >
+                  <View style={[dynamicStyles.themeColor, { backgroundColor: getThemeColor(theme.key) }]} />
+                  <Text
+                    style={[
+                      dynamicStyles.themeLabel,
+                      settings.theme === theme.key && { color: COLORS.primary, fontWeight: '700' },
+                    ]}
+                  >
+                    {theme.label}
+                  </Text>
+                  {settings.theme === theme.key && (
+                    <View style={[dynamicStyles.themeCheck, { backgroundColor: COLORS.primary }]}>
+                      <Ionicons name="checkmark-outline" size={14} color="#FFFFFF" />
+                    </View>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </View>
+          </Animated.View>
+
+          {/* Font Size */}
+          <Animated.View entering={FadeInUp.duration(400).delay(100)} style={dynamicStyles.sectionCard}>
+            <View style={dynamicStyles.sectionTitleRow}>
+              <Ionicons name="text-outline" size={20} color={COLORS.primary} />
+              <Text style={[dynamicStyles.sectionTitle, { fontSize: 16 * fontScale }]}>
+                {i18n.language === 'ar' ? 'حجم الخط' : 'Font Size'}
+              </Text>
+            </View>
+            <View style={dynamicStyles.fontSizeRow}>
+              {fontSizes.map((fs) => (
+                <TouchableOpacity
+                  key={fs.key}
+                  style={[
+                    dynamicStyles.fontSizeOption,
+                    settings.fontSize === fs.key && { borderColor: COLORS.primary, borderWidth: 2 },
+                  ]}
+                  onPress={() => settings.setFontSize(fs.key)}
+                  testID={`admin-settings.font-size.${fs.key}`}
+                >
+                  <Text
+                    style={[
+                      dynamicStyles.fontSizeSample,
+                      { fontSize: 16 * FONT_SCALE[fs.key] },
+                      settings.fontSize === fs.key && { color: COLORS.primary },
+                    ]}
+                  >
+                    أب
+                  </Text>
+                  <Text
+                    style={[
+                      dynamicStyles.fontSizeLabel,
+                      settings.fontSize === fs.key && { color: COLORS.primary, fontWeight: '700' },
+                    ]}
+                  >
+                    {fs.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </Animated.View>
+
+          {/* Toggle Options */}
+          <Animated.View entering={FadeInUp.duration(400).delay(200)} style={dynamicStyles.sectionCard}>
+            <Text style={[dynamicStyles.sectionTitle, { fontSize: 16 * fontScale }]}>
+              {i18n.language === 'ar' ? 'الخيارات العامة' : 'General Options'}
+            </Text>
+
+            <View style={dynamicStyles.toggleItem}>
+              <View style={dynamicStyles.toggleInfo}>
+                <Text style={[dynamicStyles.toggleLabel, { fontSize: 15 * fontScale }]}>
+                  {i18n.language === 'ar' ? 'الوضع الليلي' : 'Dark Mode'}
+                </Text>
+                <Text style={[dynamicStyles.toggleDesc, { fontSize: 12 * fontScale }]}>
+                  {i18n.language === 'ar' ? 'تفعيل المظهر الداكن' : 'Enable dark theme'}
+                </Text>
+              </View>
+              <Switch
+                value={settings.darkMode}
+                onValueChange={(v) => settings.setDarkMode(v)}
+                trackColor={{ false: '#e7e5e4', true: COLORS.primary }}
+                thumbColor={settings.darkMode ? '#fff' : '#fff'}
+                testID="admin-settings.dark-mode"
+              />
+            </View>
+
+            <View style={dynamicStyles.toggleItem}>
+              <View style={dynamicStyles.toggleInfo}>
+                <Text style={[dynamicStyles.toggleLabel, { fontSize: 15 * fontScale }]}>
+                  {i18n.language === 'ar' ? 'الإشعارات' : 'Notifications'}
+                </Text>
+                <Text style={[dynamicStyles.toggleDesc, { fontSize: 12 * fontScale }]}>
+                  {i18n.language === 'ar' ? 'تلقي إشعارات النظام' : 'Receive system notifications'}
+                </Text>
+              </View>
+              <Switch
+                value={settings.notifications}
+                onValueChange={(v) => settings.setNotifications(v)}
+                trackColor={{ false: '#e7e5e4', true: COLORS.primary }}
+                thumbColor={settings.notifications ? '#fff' : '#fff'}
+                testID="admin-settings.notifications"
+              />
+            </View>
+
+            <View style={dynamicStyles.toggleItem}>
+              <View style={dynamicStyles.toggleInfo}>
+                <Text style={[dynamicStyles.toggleLabel, { fontSize: 15 * fontScale }]}>
+                  {i18n.language === 'ar' ? 'عرض مضغوط' : 'Compact View'}
+                </Text>
+                <Text style={[dynamicStyles.toggleDesc, { fontSize: 12 * fontScale }]}>
+                  {i18n.language === 'ar' ? 'تقليل المسافات في القوائم' : 'Reduce spacing in lists'}
+                </Text>
+              </View>
+              <Switch
+                value={settings.compactView}
+                onValueChange={(v) => settings.setCompactView(v)}
+                trackColor={{ false: '#e7e5e4', true: COLORS.primary }}
+                thumbColor={settings.compactView ? '#fff' : '#fff'}
+                testID="admin-settings.compact-view"
+              />
+            </View>
+          </Animated.View>
+
+          {/* Language */}
+          <Animated.View entering={FadeInUp.duration(400).delay(300)} style={dynamicStyles.sectionCard}>
+            <View style={dynamicStyles.sectionTitleRow}>
+              <Ionicons name="language-outline" size={20} color={COLORS.primary} />
+              <Text style={[dynamicStyles.sectionTitle, { fontSize: 16 * fontScale }]}>
+                {i18n.language === 'ar' ? 'اللغة' : 'Language'}
+              </Text>
+            </View>
+            <View style={dynamicStyles.langRow} testID="admin-settings.language">
               <TouchableOpacity
-                key={theme.key}
                 style={[
-                  dynamicStyles.themeOption,
-                  settings.theme === theme.key && { borderColor: COLORS.primary, borderWidth: 2 },
+                  dynamicStyles.langBtn,
+                  i18n.language === 'ar' && { borderColor: COLORS.primary, borderWidth: 2 },
                 ]}
-                onPress={() => settings.setTheme(theme.key)}
-                testID={`admin-settings.theme.${theme.key}`}
+                onPress={() => i18n.changeLanguage('ar')}
+                testID="admin-settings.language.ar"
               >
-                <View style={[dynamicStyles.themeColor, { backgroundColor: getThemeColor(theme.key) }]} />
                 <Text
                   style={[
-                    dynamicStyles.themeLabel,
-                    settings.theme === theme.key && { color: COLORS.primary, fontWeight: '700' },
+                    dynamicStyles.langText,
+                    i18n.language === 'ar' && { color: COLORS.primary, fontWeight: '700' },
                   ]}
                 >
-                  {theme.label}
+                  العربية
                 </Text>
-                {settings.theme === theme.key && (
-                  <View style={[dynamicStyles.themeCheck, { backgroundColor: COLORS.primary }]}>
-                    <Ionicons name="checkmark-outline" size={14} color="#FFFFFF" />
-                  </View>
-                )}
               </TouchableOpacity>
-            ))}
-          </View>
-        </Animated.View>
-
-        {/* Font Size */}
-        <Animated.View entering={FadeInUp.duration(400).delay(100)} style={dynamicStyles.sectionCard}>
-          <View style={dynamicStyles.sectionTitleRow}>
-            <Ionicons name="text-outline" size={20} color={COLORS.primary} />
-            <Text style={[dynamicStyles.sectionTitle, { fontSize: 16 * fontScale }]}>
-              {i18n.language === 'ar' ? 'حجم الخط' : 'Font Size'}
-            </Text>
-          </View>
-          <View style={dynamicStyles.fontSizeRow}>
-            {fontSizes.map((fs) => (
               <TouchableOpacity
-                key={fs.key}
                 style={[
-                  dynamicStyles.fontSizeOption,
-                  settings.fontSize === fs.key && { borderColor: COLORS.primary, borderWidth: 2 },
+                  dynamicStyles.langBtn,
+                  i18n.language === 'en' && { borderColor: COLORS.primary, borderWidth: 2 },
                 ]}
-                onPress={() => settings.setFontSize(fs.key)}
-                testID={`admin-settings.font-size.${fs.key}`}
+                onPress={() => i18n.changeLanguage('en')}
+                testID="admin-settings.language.en"
               >
                 <Text
                   style={[
-                    dynamicStyles.fontSizeSample,
-                    { fontSize: 16 * FONT_SCALE[fs.key] },
-                    settings.fontSize === fs.key && { color: COLORS.primary },
+                    dynamicStyles.langText,
+                    i18n.language === 'en' && { color: COLORS.primary, fontWeight: '700' },
                   ]}
                 >
-                  أب
-                </Text>
-                <Text
-                  style={[
-                    dynamicStyles.fontSizeLabel,
-                    settings.fontSize === fs.key && { color: COLORS.primary, fontWeight: '700' },
-                  ]}
-                >
-                  {fs.label}
+                  English
                 </Text>
               </TouchableOpacity>
-            ))}
-          </View>
-        </Animated.View>
-
-        {/* Toggle Options */}
-        <Animated.View entering={FadeInUp.duration(400).delay(200)} style={dynamicStyles.sectionCard}>
-          <Text style={[dynamicStyles.sectionTitle, { fontSize: 16 * fontScale }]}>
-            {i18n.language === 'ar' ? 'الخيارات العامة' : 'General Options'}
-          </Text>
-
-          <View style={dynamicStyles.toggleItem}>
-            <View style={dynamicStyles.toggleInfo}>
-              <Text style={[dynamicStyles.toggleLabel, { fontSize: 15 * fontScale }]}>
-                {i18n.language === 'ar' ? 'الوضع الليلي' : 'Dark Mode'}
-              </Text>
-              <Text style={[dynamicStyles.toggleDesc, { fontSize: 12 * fontScale }]}>
-                {i18n.language === 'ar' ? 'تفعيل المظهر الداكن' : 'Enable dark theme'}
-              </Text>
             </View>
-            <Switch
-              value={settings.darkMode}
-              onValueChange={(v) => settings.setDarkMode(v)}
-              trackColor={{ false: '#e7e5e4', true: COLORS.primary }}
-              thumbColor={settings.darkMode ? '#fff' : '#fff'}
-              testID="admin-settings.dark-mode"
-            />
-          </View>
+          </Animated.View>
 
-          <View style={dynamicStyles.toggleItem}>
-            <View style={dynamicStyles.toggleInfo}>
-              <Text style={[dynamicStyles.toggleLabel, { fontSize: 15 * fontScale }]}>
-                {i18n.language === 'ar' ? 'الإشعارات' : 'Notifications'}
-              </Text>
-              <Text style={[dynamicStyles.toggleDesc, { fontSize: 12 * fontScale }]}>
-                {i18n.language === 'ar' ? 'تلقي إشعارات النظام' : 'Receive system notifications'}
-              </Text>
-            </View>
-            <Switch
-              value={settings.notifications}
-              onValueChange={(v) => settings.setNotifications(v)}
-              trackColor={{ false: '#e7e5e4', true: COLORS.primary }}
-              thumbColor={settings.notifications ? '#fff' : '#fff'}
-              testID="admin-settings.notifications"
-            />
-          </View>
-
-          <View style={dynamicStyles.toggleItem}>
-            <View style={dynamicStyles.toggleInfo}>
-              <Text style={[dynamicStyles.toggleLabel, { fontSize: 15 * fontScale }]}>
-                {i18n.language === 'ar' ? 'عرض مضغوط' : 'Compact View'}
-              </Text>
-              <Text style={[dynamicStyles.toggleDesc, { fontSize: 12 * fontScale }]}>
-                {i18n.language === 'ar' ? 'تقليل المسافات في القوائم' : 'Reduce spacing in lists'}
-              </Text>
-            </View>
-            <Switch
-              value={settings.compactView}
-              onValueChange={(v) => settings.setCompactView(v)}
-              trackColor={{ false: '#e7e5e4', true: COLORS.primary }}
-              thumbColor={settings.compactView ? '#fff' : '#fff'}
-              testID="admin-settings.compact-view"
-            />
-          </View>
-        </Animated.View>
-
-        {/* Language */}
-        <Animated.View entering={FadeInUp.duration(400).delay(300)} style={dynamicStyles.sectionCard}>
-          <View style={dynamicStyles.sectionTitleRow}>
-            <Ionicons name="language-outline" size={20} color={COLORS.primary} />
-            <Text style={[dynamicStyles.sectionTitle, { fontSize: 16 * fontScale }]}>
-              {i18n.language === 'ar' ? 'اللغة' : 'Language'}
-            </Text>
-          </View>
-          <View style={dynamicStyles.langRow} testID="admin-settings.language">
+          {/* Save Button */}
+          <Animated.View entering={FadeInUp.duration(400).delay(400)}>
             <TouchableOpacity
-              style={[dynamicStyles.langBtn, i18n.language === 'ar' && { borderColor: COLORS.primary, borderWidth: 2 }]}
-              onPress={() => i18n.changeLanguage('ar')}
-              testID="admin-settings.language.ar"
+              style={[dynamicStyles.saveBtn, { backgroundColor: COLORS.primary }]}
+              onPress={() => router.back()}
+              testID="admin-settings.save"
             >
-              <Text
-                style={[dynamicStyles.langText, i18n.language === 'ar' && { color: COLORS.primary, fontWeight: '700' }]}
-              >
-                العربية
+              <Text style={dynamicStyles.saveBtnText}>
+                {i18n.language === 'ar' ? 'حفظ الإعدادات' : 'Save Settings'}
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={[dynamicStyles.langBtn, i18n.language === 'en' && { borderColor: COLORS.primary, borderWidth: 2 }]}
-              onPress={() => i18n.changeLanguage('en')}
-              testID="admin-settings.language.en"
-            >
-              <Text
-                style={[dynamicStyles.langText, i18n.language === 'en' && { color: COLORS.primary, fontWeight: '700' }]}
-              >
-                English
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </Animated.View>
-
-        {/* Save Button */}
-        <Animated.View entering={FadeInUp.duration(400).delay(400)}>
-          <TouchableOpacity
-            style={[dynamicStyles.saveBtn, { backgroundColor: COLORS.primary }]}
-            onPress={() => router.back()}
-            testID="admin-settings.save"
-          >
-            <Text style={dynamicStyles.saveBtnText}>{i18n.language === 'ar' ? 'حفظ الإعدادات' : 'Save Settings'}</Text>
-          </TouchableOpacity>
-        </Animated.View>
-      </ScrollView>
-      {user?.role === 'admin' && <BottomNav role="admin" active="settings" />}
-      {user?.role === 'teacher' && <BottomNav role="teacher" active="profile" />}
-    </SafeAreaView>
+          </Animated.View>
+        </ScrollView>
+      </SafeAreaView>
+    </RoleShell>
   );
 }
 

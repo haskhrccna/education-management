@@ -24,7 +24,7 @@ import {
   SectionHeader,
   StatusPill,
 } from '@/src/components/design';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import type { Appointment, Grade } from '@/src/api';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 
@@ -209,318 +209,319 @@ export default function StudentHomeScreen() {
   ];
 
   return (
-    <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="student-home.screen">
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + SPACING.lg }]}
-        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
-      >
-        <View style={styles.topRow}>
-          <View>
-            <Text style={styles.eyebrow}>{isAr ? 'لوحة الطالب' : 'Student dashboard'}</Text>
-            <Text style={styles.title}>
-              {isAr ? `مرحباً، ${user?.firstName ?? ''}` : `Hi, ${user?.firstName ?? ''}`}
-            </Text>
-          </View>
-          <View style={styles.headerActions}>
+    <RoleShell role="student" active="home">
+      <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="student-home.screen">
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.content, { paddingTop: insets.top + SPACING.lg }]}
+          refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
+        >
+          <View style={styles.topRow}>
             <View>
-              <TouchableOpacity
-                onPress={() => router.push('/notifications')}
-                style={{ marginEnd: SPACING.md }}
-                testID="student-home.notifications"
-              >
-                <Ionicons name="notifications-outline" size={22} color="#FFFFFF" />
-              </TouchableOpacity>
+              <Text style={styles.eyebrow}>{isAr ? 'لوحة الطالب' : 'Student dashboard'}</Text>
+              <Text style={styles.title}>
+                {user?.firstName ? t('salamGreeting', { name: user.firstName }) : t('adminHomeWelcome')}
+              </Text>
+            </View>
+            <View style={styles.headerActions}>
+              <View>
+                <TouchableOpacity
+                  onPress={() => router.push('/notifications')}
+                  style={{ marginEnd: SPACING.md }}
+                  testID="student-home.notifications"
+                >
+                  <Ionicons name="notifications-outline" size={22} color="#FFFFFF" />
+                </TouchableOpacity>
+                <IconButton
+                  colors={COLORS}
+                  icon="chatbubble-outline"
+                  accessibilityLabel={isAr ? 'الرسائل' : 'Messages'}
+                  onPress={() => router.push('/messages')}
+                  testID="student-home.messages"
+                />
+                {unreadCount > 0 ? (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+                  </View>
+                ) : null}
+              </View>
               <IconButton
                 colors={COLORS}
-                icon="chatbubble-outline"
-                accessibilityLabel={isAr ? 'الرسائل' : 'Messages'}
-                onPress={() => router.push('/messages')}
-                testID="student-home.messages"
+                icon="shield-checkmark-outline"
+                tone="ghost"
+                accessibilityLabel={isAr ? 'الحساب والخصوصية' : 'Account & Privacy'}
+                onPress={() => router.push('/account')}
+                style={styles.logoutButton}
+                testID="student-home.account"
               />
-              {unreadCount > 0 ? (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
-                </View>
-              ) : null}
+              <IconButton
+                colors={COLORS}
+                icon="log-out-outline"
+                tone="ghost"
+                accessibilityLabel={isAr ? 'تسجيل الخروج' : 'Log out'}
+                onPress={handleLogout}
+                style={styles.logoutButton}
+                testID="student-home.logout"
+              />
             </View>
-            <IconButton
-              colors={COLORS}
-              icon="shield-checkmark-outline"
-              tone="ghost"
-              accessibilityLabel={isAr ? 'الحساب والخصوصية' : 'Account & Privacy'}
-              onPress={() => router.push('/account')}
-              style={styles.logoutButton}
-              testID="student-home.account"
-            />
-            <IconButton
-              colors={COLORS}
-              icon="log-out-outline"
-              tone="ghost"
-              accessibilityLabel={isAr ? 'تسجيل الخروج' : 'Log out'}
-              onPress={handleLogout}
-              style={styles.logoutButton}
-              testID="student-home.logout"
-            />
           </View>
-        </View>
 
-        <View style={styles.hero}>
-          <View style={styles.heroText}>
-            <Text style={styles.heroKicker}>{isAr ? 'اليوم' : 'Today'}</Text>
-            <Text style={styles.heroTitle}>
-              {nextSession
-                ? isAr
-                  ? `جلسة المراجعة ${nextSession.requestedTime ?? ''}`
-                  : `Review at ${nextSession.requestedTime ?? ''}`
-                : isAr
-                  ? 'لا توجد جلسة اليوم'
-                  : 'No session booked'}
-            </Text>
-            <Text style={styles.heroSubtitle}>
-              {nextSession
-                ? `${formatDate(nextSession.requestedDate, i18n.language)} - ${nextSession.durationMinutes ?? 30} ${
-                    isAr ? 'دقيقة' : 'min'
-                  }`
-                : isAr
-                  ? 'ابدأ بتسجيل تلاوتك أو احجز موعداً'
-                  : 'Record your recitation or book a session'}
-            </Text>
+          <View style={styles.hero}>
+            <View style={styles.heroText}>
+              <Text style={styles.heroKicker}>{isAr ? 'اليوم' : 'Today'}</Text>
+              <Text style={styles.heroTitle}>
+                {nextSession
+                  ? isAr
+                    ? `جلسة المراجعة ${nextSession.requestedTime ?? ''}`
+                    : `Review at ${nextSession.requestedTime ?? ''}`
+                  : isAr
+                    ? 'لا توجد جلسة اليوم'
+                    : 'No session booked'}
+              </Text>
+              <Text style={styles.heroSubtitle}>
+                {nextSession
+                  ? `${formatDate(nextSession.requestedDate, i18n.language)} - ${nextSession.durationMinutes ?? 30} ${
+                      isAr ? 'دقيقة' : 'min'
+                    }`
+                  : isAr
+                    ? 'ابدأ بتسجيل تلاوتك أو احجز موعداً'
+                    : 'Record your recitation or book a session'}
+              </Text>
+            </View>
+            <View style={styles.progressRing}>
+              <Text style={styles.progressValue}>{pagesProgress.pct}%</Text>
+            </View>
           </View>
-          <View style={styles.progressRing}>
-            <Text style={styles.progressValue}>{pagesProgress.pct}%</Text>
-          </View>
-        </View>
 
-        <AppCard colors={COLORS} style={styles.currentCard}>
-          <View style={styles.currentIcon}>
-            <Ionicons name="book-outline" size={24} color={COLORS.primary} />
-          </View>
-          <View style={styles.currentInfo}>
-            <Text style={styles.cardLabel}>{isAr ? 'الحفظ الحالي' : 'Current memorization'}</Text>
-            <Text style={styles.currentTitle}>{activeLabel}</Text>
-            <Text style={styles.currentMeta}>
-              {activeEntry && activeSurah
-                ? `${activeEntry.memorizedAyahs} / ${activeSurah.ayahCount} ${isAr ? 'آية' : 'ayahs'}`
-                : isAr
-                  ? 'ابدأ أول سورة'
-                  : 'Start your first surah'}
-            </Text>
-            <ProgressBar colors={COLORS} percent={activePercent} />
-          </View>
-        </AppCard>
+          <AppCard colors={COLORS} style={styles.currentCard}>
+            <View style={styles.currentIcon}>
+              <Ionicons name="book-outline" size={24} color={COLORS.primary} />
+            </View>
+            <View style={styles.currentInfo}>
+              <Text style={styles.cardLabel}>{isAr ? 'الحفظ الحالي' : 'Current memorization'}</Text>
+              <Text style={styles.currentTitle}>{activeLabel}</Text>
+              <Text style={styles.currentMeta}>
+                {activeEntry && activeSurah
+                  ? `${activeEntry.memorizedAyahs} / ${activeSurah.ayahCount} ${isAr ? 'آية' : 'ayahs'}`
+                  : isAr
+                    ? 'ابدأ أول سورة'
+                    : 'Start your first surah'}
+              </Text>
+              <ProgressBar colors={COLORS} percent={activePercent} />
+            </View>
+          </AppCard>
 
-        {/* F3: today's self-running revision queue */}
-        <AppCard colors={COLORS} style={{ gap: SPACING.sm }}>
-          <Text style={styles.cardLabel}>{t('todaysRevision')}</Text>
-          {revisionItems.length === 0 ? (
-            <Text style={styles.rowMeta}>{t('revisionAllDone')}</Text>
-          ) : (
-            revisionItems.slice(0, 5).map((item, idx) => (
-              <View
-                key={`${item.page ?? 's' + item.surahId}-${idx}`}
-                style={{ flexDirection: isAr ? 'row-reverse' : 'row', alignItems: 'center', gap: SPACING.sm }}
-              >
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    item.page != null ? `${t('pageNumber')} ${item.page}` : `${t('surah')} ${item.surahId}`
-                  }
-                  style={{ flex: 1 }}
-                  onPress={() =>
-                    item.page != null &&
-                    router.push({ pathname: '/student/mushaf', params: { page: String(item.page) } })
-                  }
-                  testID={`student-home.revision-item.${idx}`}
+          {/* F3: today's self-running revision queue */}
+          <AppCard colors={COLORS} style={{ gap: SPACING.sm }}>
+            <Text style={styles.cardLabel}>{t('todaysRevision')}</Text>
+            {revisionItems.length === 0 ? (
+              <Text style={styles.rowMeta}>{t('revisionAllDone')}</Text>
+            ) : (
+              revisionItems.slice(0, 5).map((item, idx) => (
+                <View
+                  key={`${item.page ?? 's' + item.surahId}-${idx}`}
+                  style={{ flexDirection: isAr ? 'row-reverse' : 'row', alignItems: 'center', gap: SPACING.sm }}
                 >
-                  <Text style={styles.rowTitle}>
-                    {item.page != null ? `${t('pageNumber')} ${item.page}` : `${t('surah')} ${item.surahId}`}
-                    {'  '}
-                    <Text style={[styles.rowMeta, { color: COLORS.primary }]}>{bandLabel(item.band)}</Text>
-                  </Text>
-                </TouchableOpacity>
-                {item.page != null && (
                   <TouchableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel={t('markReviewed')}
-                    onPress={() => markReviewed(item.page!)}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    testID={`student-home.revision-mark.${idx}`}
+                    accessibilityLabel={
+                      item.page != null ? `${t('pageNumber')} ${item.page}` : `${t('surah')} ${item.surahId}`
+                    }
+                    style={{ flex: 1 }}
+                    onPress={() =>
+                      item.page != null &&
+                      router.push({ pathname: '/student/mushaf', params: { page: String(item.page) } })
+                    }
+                    testID={`student-home.revision-item.${idx}`}
                   >
-                    <Ionicons name="checkmark-circle-outline" size={24} color={COLORS.primary} />
+                    <Text style={styles.rowTitle}>
+                      {item.page != null ? `${t('pageNumber')} ${item.page}` : `${t('surah')} ${item.surahId}`}
+                      {'  '}
+                      <Text style={[styles.rowMeta, { color: COLORS.primary }]}>{bandLabel(item.band)}</Text>
+                    </Text>
                   </TouchableOpacity>
-                )}
-              </View>
-            ))
-          )}
-        </AppCard>
-
-        <View style={styles.metricsRow}>
-          <MetricTile
-            colors={COLORS}
-            value={`${pagesProgress.memorized}/604`}
-            label={isAr ? 'صفحة محفوظة' : 'Pages memorized'}
-          />
-          <MetricTile colors={COLORS} value={averageGrade ?? '-'} label={isAr ? 'المتوسط' : 'Average'} tone="gold" />
-          <MetricTile
-            colors={COLORS}
-            value={pendingAppointments.length}
-            label={isAr ? 'بانتظار' : 'Pending'}
-            tone="warning"
-          />
-        </View>
-
-        <View style={styles.quickGrid}>
-          {quickActions.map((action, index) => (
-            <TouchableOpacity
-              key={action.id}
-              activeOpacity={0.85}
-              style={styles.actionTile}
-              onPress={() => router.push(action.route as any)}
-              testID={`student-home.quick-action.${index}`}
-            >
-              <View
-                style={[
-                  styles.actionIcon,
-                  action.tone === 'gold' && styles.actionIconGold,
-                  action.tone === 'info' && styles.actionIconInfo,
-                  action.tone === 'danger' && styles.actionIconDanger,
-                ]}
-              >
-                <Ionicons
-                  name={action.icon}
-                  size={23}
-                  color={
-                    action.tone === 'gold'
-                      ? COLORS.warning
-                      : action.tone === 'info'
-                        ? COLORS.info
-                        : action.tone === 'danger'
-                          ? COLORS.error
-                          : COLORS.primary
-                  }
-                />
-              </View>
-              <Text style={styles.actionTitle}>{action.title}</Text>
-              <Text style={styles.actionSubtitle}>{action.subtitle}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <SectionHeader title={isAr ? 'معلمك' : 'Your teacher'} colors={COLORS} />
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => router.push(teacherName ? '/messages' : '/student/teacher-change')}
-          testID="student-home.teacher-card"
-        >
-          <AppCard colors={COLORS} style={styles.teacherCard}>
-            {teacherName ? <Avatar colors={COLORS} label={teacherName} /> : <View style={styles.emptyAvatar} />}
-            <View style={styles.teacherInfo}>
-              <Text style={styles.teacherName}>
-                {teacherName || (isAr ? 'لم يتم تعيين معلم' : 'No teacher assigned')}
-              </Text>
-              <Text style={styles.teacherMeta}>
-                {teacherName
-                  ? unreadCount > 0
-                    ? isAr
-                      ? `${unreadCount} رسائل غير مقروءة`
-                      : `${unreadCount} unread messages`
-                    : isAr
-                      ? 'جاهز للمراسلة'
-                      : 'Ready to message'
-                  : isAr
-                    ? 'اطلب تعيين معلم'
-                    : 'Request teacher assignment'}
-              </Text>
-            </View>
-            <IconButton
-              colors={COLORS}
-              icon={teacherName ? 'arrow-forward-outline' : 'person-add-outline'}
-              tone="primary"
-              accessibilityLabel={
-                teacherName ? (isAr ? 'فتح الرسائل' : 'Open messages') : isAr ? 'طلب معلم' : 'Request teacher'
-              }
-              onPress={() => router.push(teacherName ? '/messages' : '/student/teacher-change')}
-              size={38}
-              testID="student-home.teacher-action"
-            />
-          </AppCard>
-        </TouchableOpacity>
-
-        <SectionHeader
-          title={isAr ? 'الدرجات الأخيرة' : 'Recent grades'}
-          actionLabel={isAr ? 'عرض الكل' : 'View all'}
-          onActionPress={() => router.push('/student/grades')}
-          colors={COLORS}
-          testID="student-home.grades-view-all"
-        />
-        {recentGrades.length > 0 ? (
-          <View style={styles.listStack}>
-            {recentGrades.map((grade) => (
-              <AppCard key={grade.id} colors={COLORS} style={styles.gradeRow}>
-                <View style={styles.gradeInfo}>
-                  <Text style={styles.rowTitle}>
-                    {grade.surah
-                      ? isAr
-                        ? grade.surah.nameAr
-                        : grade.surah.nameEn
-                      : isAr
-                        ? 'تلاوة عامة'
-                        : 'Overall Recital'}
-                  </Text>
-                  <Text style={styles.rowMeta}>{formatDate(grade.createdAt, i18n.language)}</Text>
+                  {item.page != null && (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={t('markReviewed')}
+                      onPress={() => markReviewed(item.page!)}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      testID={`student-home.revision-mark.${idx}`}
+                    >
+                      <Ionicons name="checkmark-circle-outline" size={24} color={COLORS.primary} />
+                    </TouchableOpacity>
+                  )}
                 </View>
-                <StatusPill
-                  colors={COLORS}
-                  label={grade.grade}
-                  status={gradeNumeric(grade.grade) >= 75 ? 'success' : 'warning'}
-                />
-              </AppCard>
+              ))
+            )}
+          </AppCard>
+
+          <View style={styles.metricsRow}>
+            <MetricTile
+              colors={COLORS}
+              value={`${pagesProgress.memorized}/604`}
+              label={isAr ? 'صفحة محفوظة' : 'Pages memorized'}
+            />
+            <MetricTile colors={COLORS} value={averageGrade ?? '-'} label={isAr ? 'المتوسط' : 'Average'} tone="gold" />
+            <MetricTile
+              colors={COLORS}
+              value={pendingAppointments.length}
+              label={isAr ? 'بانتظار' : 'Pending'}
+              tone="warning"
+            />
+          </View>
+
+          <View style={styles.quickGrid}>
+            {quickActions.map((action, index) => (
+              <TouchableOpacity
+                key={action.id}
+                activeOpacity={0.85}
+                style={styles.actionTile}
+                onPress={() => router.push(action.route as any)}
+                testID={`student-home.quick-action.${index}`}
+              >
+                <View
+                  style={[
+                    styles.actionIcon,
+                    action.tone === 'gold' && styles.actionIconGold,
+                    action.tone === 'info' && styles.actionIconInfo,
+                    action.tone === 'danger' && styles.actionIconDanger,
+                  ]}
+                >
+                  <Ionicons
+                    name={action.icon}
+                    size={23}
+                    color={
+                      action.tone === 'gold'
+                        ? COLORS.warning
+                        : action.tone === 'info'
+                          ? COLORS.info
+                          : action.tone === 'danger'
+                            ? COLORS.error
+                            : COLORS.primary
+                    }
+                  />
+                </View>
+                <Text style={styles.actionTitle}>{action.title}</Text>
+                <Text style={styles.actionSubtitle}>{action.subtitle}</Text>
+              </TouchableOpacity>
             ))}
           </View>
-        ) : (
-          <AppCard colors={COLORS}>
-            <Text style={styles.emptyLine}>{isAr ? 'لا توجد درجات بعد' : 'No grades yet'}</Text>
-          </AppCard>
-        )}
 
-        <SectionHeader title={isAr ? 'المواعيد القادمة' : 'Upcoming sessions'} colors={COLORS} />
-        <AppCard colors={COLORS} style={styles.sessionCard}>
-          <View style={styles.sessionIcon}>
-            <Ionicons name="calendar-outline" size={24} color={COLORS.primary} />
-          </View>
-          <View style={styles.sessionInfo}>
-            <Text style={styles.rowTitle}>
-              {nextSession ? (isAr ? 'جلسة مراجعة' : 'Review session') : isAr ? 'لا توجد جلسات' : 'No sessions'}
-            </Text>
-            <Text style={styles.rowMeta}>
-              {nextSession
-                ? `${formatDate(nextSession.requestedDate, i18n.language)} - ${nextSession.requestedTime ?? ''}`
-                : isAr
-                  ? 'احجز موعدك القادم'
-                  : 'Book your next appointment'}
-            </Text>
-          </View>
-          {nextSession ? (
-            <StatusPill
-              colors={COLORS}
-              label={localizedStatus(nextSession.status, isAr)}
-              status={getStatusTone(nextSession.status)}
-            />
-          ) : null}
-        </AppCard>
-        <SectionHeader colors={COLORS} title={isAr ? 'المصحف' : 'Mushaf'} />
-        <TouchableOpacity
-          style={[styles.quickCard, { backgroundColor: COLORS.surface, alignItems: 'center' }]}
-          onPress={() => router.push('/student/mushaf')}
-          testID="student-home.mushaf-cta"
-        >
-          <Ionicons name="book-outline" size={28} color={COLORS.primary} />
-          <Text style={[styles.rowTitle, { marginTop: SPACING.xs }]}>{isAr ? 'قارئ المصحف' : 'Mushaf reader'}</Text>
-        </TouchableOpacity>
-      </ScrollView>
-      <BottomNav role="student" active="home" />
-    </View>
+          <SectionHeader title={isAr ? 'معلمك' : 'Your teacher'} colors={COLORS} />
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => router.push(teacherName ? '/messages' : '/student/teacher-change')}
+            testID="student-home.teacher-card"
+          >
+            <AppCard colors={COLORS} style={styles.teacherCard}>
+              {teacherName ? <Avatar colors={COLORS} label={teacherName} /> : <View style={styles.emptyAvatar} />}
+              <View style={styles.teacherInfo}>
+                <Text style={styles.teacherName}>
+                  {teacherName || (isAr ? 'لم يتم تعيين معلم' : 'No teacher assigned')}
+                </Text>
+                <Text style={styles.teacherMeta}>
+                  {teacherName
+                    ? unreadCount > 0
+                      ? isAr
+                        ? `${unreadCount} رسائل غير مقروءة`
+                        : `${unreadCount} unread messages`
+                      : isAr
+                        ? 'جاهز للمراسلة'
+                        : 'Ready to message'
+                    : isAr
+                      ? 'اطلب تعيين معلم'
+                      : 'Request teacher assignment'}
+                </Text>
+              </View>
+              <IconButton
+                colors={COLORS}
+                icon={teacherName ? 'arrow-forward-outline' : 'person-add-outline'}
+                tone="primary"
+                accessibilityLabel={
+                  teacherName ? (isAr ? 'فتح الرسائل' : 'Open messages') : isAr ? 'طلب معلم' : 'Request teacher'
+                }
+                onPress={() => router.push(teacherName ? '/messages' : '/student/teacher-change')}
+                size={38}
+                testID="student-home.teacher-action"
+              />
+            </AppCard>
+          </TouchableOpacity>
+
+          <SectionHeader
+            title={isAr ? 'الدرجات الأخيرة' : 'Recent grades'}
+            actionLabel={isAr ? 'عرض الكل' : 'View all'}
+            onActionPress={() => router.push('/student/grades')}
+            colors={COLORS}
+            testID="student-home.grades-view-all"
+          />
+          {recentGrades.length > 0 ? (
+            <View style={styles.listStack}>
+              {recentGrades.map((grade) => (
+                <AppCard key={grade.id} colors={COLORS} style={styles.gradeRow}>
+                  <View style={styles.gradeInfo}>
+                    <Text style={styles.rowTitle}>
+                      {grade.surah
+                        ? isAr
+                          ? grade.surah.nameAr
+                          : grade.surah.nameEn
+                        : isAr
+                          ? 'تلاوة عامة'
+                          : 'Overall Recital'}
+                    </Text>
+                    <Text style={styles.rowMeta}>{formatDate(grade.createdAt, i18n.language)}</Text>
+                  </View>
+                  <StatusPill
+                    colors={COLORS}
+                    label={grade.grade}
+                    status={gradeNumeric(grade.grade) >= 75 ? 'success' : 'warning'}
+                  />
+                </AppCard>
+              ))}
+            </View>
+          ) : (
+            <AppCard colors={COLORS}>
+              <Text style={styles.emptyLine}>{isAr ? 'لا توجد درجات بعد' : 'No grades yet'}</Text>
+            </AppCard>
+          )}
+
+          <SectionHeader title={isAr ? 'المواعيد القادمة' : 'Upcoming sessions'} colors={COLORS} />
+          <AppCard colors={COLORS} style={styles.sessionCard}>
+            <View style={styles.sessionIcon}>
+              <Ionicons name="calendar-outline" size={24} color={COLORS.primary} />
+            </View>
+            <View style={styles.sessionInfo}>
+              <Text style={styles.rowTitle}>
+                {nextSession ? (isAr ? 'جلسة مراجعة' : 'Review session') : isAr ? 'لا توجد جلسات' : 'No sessions'}
+              </Text>
+              <Text style={styles.rowMeta}>
+                {nextSession
+                  ? `${formatDate(nextSession.requestedDate, i18n.language)} - ${nextSession.requestedTime ?? ''}`
+                  : isAr
+                    ? 'احجز موعدك القادم'
+                    : 'Book your next appointment'}
+              </Text>
+            </View>
+            {nextSession ? (
+              <StatusPill
+                colors={COLORS}
+                label={localizedStatus(nextSession.status, isAr)}
+                status={getStatusTone(nextSession.status)}
+              />
+            ) : null}
+          </AppCard>
+          <SectionHeader colors={COLORS} title={isAr ? 'المصحف' : 'Mushaf'} />
+          <TouchableOpacity
+            style={[styles.quickCard, { backgroundColor: COLORS.surface, alignItems: 'center' }]}
+            onPress={() => router.push('/student/mushaf')}
+            testID="student-home.mushaf-cta"
+          >
+            <Ionicons name="book-outline" size={28} color={COLORS.primary} />
+            <Text style={[styles.rowTitle, { marginTop: SPACING.xs }]}>{isAr ? 'قارئ المصحف' : 'Mushaf reader'}</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </View>
+    </RoleShell>
   );
 }
 

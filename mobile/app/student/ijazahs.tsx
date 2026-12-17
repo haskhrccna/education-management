@@ -18,7 +18,7 @@ import { RADIUS, SHADOWS, SPACING } from '@/constants/theme';
 import { Ijazah } from '@/src/api/ijazahs';
 import { useIjazahs } from '@/src/hooks/useIjazahs';
 import { AppCard, AppText, EmptyState, IconButton } from '@/src/components/design';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 
 function formatDate(dateStr: string, lang: string): string {
@@ -142,61 +142,61 @@ export default function StudentIjazahsScreen() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="student-ijazahs.screen">
-      <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
-        <IconButton
-          colors={COLORS}
-          icon={isAr ? 'chevron-forward' : 'chevron-back'}
-          accessibilityLabel={isAr ? 'رجوع' : 'Back'}
-          onPress={() => router.back()}
-          testID="student-ijazahs.back"
-        />
-        <AppText variant="titleLarge" color={COLORS.textPrimary}>
-          {isAr ? 'الإجازات' : 'Ijazahs'}
-        </AppText>
-        <View style={{ width: 40 }} />
-      </View>
-
-      {isLoading ? (
-        <ActivityIndicator style={{ marginTop: SPACING.xl * 2 }} color={COLORS.primary} />
-      ) : error ? (
-        <TouchableOpacity style={styles.errorBox} onPress={() => refetch()} testID="student-ijazahs.retry">
-          <AppText variant="bodyMedium" color={COLORS.error}>
-            {isAr ? 'فشل التحميل' : 'Failed to load'}
+    <RoleShell role="student" active="ijazahs">
+      <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="student-ijazahs.screen">
+        <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
+          <IconButton
+            colors={COLORS}
+            icon={isAr ? 'chevron-forward' : 'chevron-back'}
+            accessibilityLabel={isAr ? 'رجوع' : 'Back'}
+            onPress={() => router.back()}
+            testID="student-ijazahs.back"
+          />
+          <AppText variant="titleLarge" color={COLORS.textPrimary}>
+            {isAr ? 'الإجازات' : 'Ijazahs'}
           </AppText>
-        </TouchableOpacity>
-      ) : (
-        <FlatList
-          data={ijazahs}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={[
-            styles.list,
-            { paddingBottom: insets.bottom + 80 },
-            ijazahs.length === 0 && styles.emptyContainer,
-          ]}
-          refreshControl={
-            <RefreshControl refreshing={isLoading} onRefresh={() => refetch()} tintColor={COLORS.primary} />
-          }
-          ListEmptyComponent={
-            <View testID="student-ijazahs.empty">
-              <EmptyState
-                colors={COLORS}
-                icon="ribbon-outline"
-                title={isAr ? 'لا توجد إجازات بعد' : 'No ijazahs yet'}
-                description={
-                  isAr
-                    ? 'ستظهر هنا عندما يجيزك معلمك على إتمام سورة أو جزء.'
-                    : "They'll appear here once your teacher formally endorses a completed portion."
-                }
-              />
-            </View>
-          }
-        />
-      )}
+          <View style={{ width: 40 }} />
+        </View>
 
-      <BottomNav role="student" active="none" />
-    </View>
+        {isLoading ? (
+          <ActivityIndicator style={{ marginTop: SPACING.xl * 2 }} color={COLORS.primary} />
+        ) : error ? (
+          <TouchableOpacity style={styles.errorBox} onPress={() => refetch()} testID="student-ijazahs.retry">
+            <AppText variant="bodyMedium" color={COLORS.error}>
+              {isAr ? 'فشل التحميل' : 'Failed to load'}
+            </AppText>
+          </TouchableOpacity>
+        ) : (
+          <FlatList
+            data={ijazahs}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            contentContainerStyle={[
+              styles.list,
+              { paddingBottom: insets.bottom + 80 },
+              ijazahs.length === 0 && styles.emptyContainer,
+            ]}
+            refreshControl={
+              <RefreshControl refreshing={isLoading} onRefresh={() => refetch()} tintColor={COLORS.primary} />
+            }
+            ListEmptyComponent={
+              <View testID="student-ijazahs.empty">
+                <EmptyState
+                  colors={COLORS}
+                  icon="ribbon-outline"
+                  title={isAr ? 'لا توجد إجازات بعد' : 'No ijazahs yet'}
+                  description={
+                    isAr
+                      ? 'ستظهر هنا عندما يجيزك معلمك على إتمام سورة أو جزء.'
+                      : "They'll appear here once your teacher formally endorses a completed portion."
+                  }
+                />
+              </View>
+            }
+          />
+        )}
+      </View>
+    </RoleShell>
   );
 }
 

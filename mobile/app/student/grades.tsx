@@ -8,7 +8,7 @@ import { useGrades } from '@/src/hooks/useGrades';
 import { Grade } from '@/src/api';
 import { Ionicons } from '@expo/vector-icons';
 import { SHADOWS, RADIUS, SPACING } from '@/constants/theme';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme } from '@/src/hooks/useTheme';
 
 function avgScore(grades: Grade[]): string {
@@ -97,63 +97,63 @@ export default function StudentGradesScreen() {
   );
 
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: COLORS.background }}
-      edges={['top']}
-      testID="student-grades.screen"
-    >
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          testID="student-grades.back"
-        >
-          <Ionicons
-            name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
-            size={22}
-            color="rgba(255,255,255,0.85)"
-          />
-        </TouchableOpacity>
-        <Text style={styles.title}>{t('myGrades')}</Text>
-        {!isLoading && (
-          <View style={styles.statsRow}>
-            <View style={styles.stat}>
-              <Text style={styles.statVal}>{avgScore(grades)}</Text>
-              <Text style={styles.statLbl}>{t('avgScore')}</Text>
-            </View>
-            <View style={styles.stat}>
-              <Text style={styles.statVal}>{grades.length}</Text>
-              <Text style={styles.statLbl}>{t('totalGrades')}</Text>
-            </View>
-          </View>
-        )}
-      </View>
-
-      {error ? (
-        <View style={styles.center}>
-          <Text style={{ color: COLORS.textSecondary }}>{error}</Text>
-          <TouchableOpacity onPress={fetchGrades} style={{ marginTop: SPACING.md }} testID="student-grades.retry">
-            <Text style={{ color: COLORS.primary, fontWeight: '600' }}>{t('retry')}</Text>
+    <RoleShell role="student" active="grades">
+      <SafeAreaView
+        style={{ flex: 1, backgroundColor: COLORS.background }}
+        edges={['top']}
+        testID="student-grades.screen"
+      >
+        <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            testID="student-grades.back"
+          >
+            <Ionicons
+              name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
+              size={22}
+              color="rgba(255,255,255,0.85)"
+            />
           </TouchableOpacity>
-        </View>
-      ) : (
-        <FlatList
-          data={grades}
-          keyExtractor={(g) => g.id}
-          renderItem={renderGrade}
-          contentContainerStyle={styles.list}
-          refreshControl={<RefreshControl refreshing={isLoading} onRefresh={fetchGrades} />}
-          ListEmptyComponent={
-            <View style={styles.empty}>
-              <Ionicons name="school-outline" size={40} color={COLORS.textMuted} />
-              <Text style={[styles.emptyText, { color: COLORS.textSecondary }]}>{t('noGradesYet')}</Text>
+          <Text style={styles.title}>{t('myGrades')}</Text>
+          {!isLoading && (
+            <View style={styles.statsRow}>
+              <View style={styles.stat}>
+                <Text style={styles.statVal}>{avgScore(grades)}</Text>
+                <Text style={styles.statLbl}>{t('avgScore')}</Text>
+              </View>
+              <View style={styles.stat}>
+                <Text style={styles.statVal}>{grades.length}</Text>
+                <Text style={styles.statLbl}>{t('totalGrades')}</Text>
+              </View>
             </View>
-          }
-        />
-      )}
+          )}
+        </View>
 
-      <BottomNav role="student" active="grades" />
-    </SafeAreaView>
+        {error ? (
+          <View style={styles.center}>
+            <Text style={{ color: COLORS.textSecondary }}>{error}</Text>
+            <TouchableOpacity onPress={fetchGrades} style={{ marginTop: SPACING.md }} testID="student-grades.retry">
+              <Text style={{ color: COLORS.primary, fontWeight: '600' }}>{t('retry')}</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <FlatList
+            data={grades}
+            keyExtractor={(g) => g.id}
+            renderItem={renderGrade}
+            contentContainerStyle={styles.list}
+            refreshControl={<RefreshControl refreshing={isLoading} onRefresh={fetchGrades} />}
+            ListEmptyComponent={
+              <View style={styles.empty}>
+                <Ionicons name="school-outline" size={40} color={COLORS.textMuted} />
+                <Text style={[styles.emptyText, { color: COLORS.textSecondary }]}>{t('noGradesYet')}</Text>
+              </View>
+            }
+          />
+        )}
+      </SafeAreaView>
+    </RoleShell>
   );
 }
 

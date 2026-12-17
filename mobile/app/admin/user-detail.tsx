@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SHADOWS, RADIUS, SPACING } from '@/constants/theme';
 import { useTheme } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
+import { RoleShell } from '@/src/components/RoleShell';
 export default function UserDetailScreen() {
   const { isDesktopWeb } = useResponsive();
   const router = useRouter();
@@ -137,287 +138,297 @@ export default function UserDetailScreen() {
   });
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']} testID="admin-user-detail.screen">
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="admin-user-detail.back">
-            <Ionicons name="arrow-back-outline" size={20} color="#FFFFFF" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>
-            {isEditing
-              ? i18n.language === 'ar'
-                ? 'تعديل المستخدم'
-                : 'Edit User'
-              : user.firstName + ' ' + user.lastName}
-          </Text>
-          <TouchableOpacity
-            onPress={() => setIsEditing(!isEditing)}
-            style={styles.editBtn}
-            testID="admin-user-detail.edit"
-          >
-            <Ionicons name={isEditing ? 'close-outline' : 'create-outline'} size={19} color="#FFFFFF" />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <ScrollView
-        style={styles.content}
-        contentContainerStyle={[
-          styles.list,
-          isDesktopWeb && { maxWidth: DESKTOP_CONTENT_MAX_WIDTH, alignSelf: 'center' as const, width: '100%' as const },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Profile Card */}
-        <Animated.View entering={FadeInUp.duration(400)} style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{user.firstName[0]}</Text>
-          </View>
-          {isEditing ? (
-            <View style={styles.editForm}>
-              <View style={styles.inputRow}>
-                <View style={styles.inputHalf}>
-                  <Text style={styles.inputLabel}>{t('firstName')}</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={formData.firstName}
-                    onChangeText={(text) => setFormData({ ...formData, firstName: text })}
-                    textAlign="right"
-                    testID="admin-user-detail.first-name"
-                  />
-                </View>
-                <View style={styles.inputHalf}>
-                  <Text style={styles.inputLabel}>{t('lastName')}</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={formData.lastName}
-                    onChangeText={(text) => setFormData({ ...formData, lastName: text })}
-                    textAlign="right"
-                    testID="admin-user-detail.last-name"
-                  />
-                </View>
-              </View>
-              <View style={styles.inputFull}>
-                <Text style={styles.inputLabel}>{t('email')}</Text>
-                <TextInput
-                  style={styles.input}
-                  value={formData.email}
-                  onChangeText={(text) => setFormData({ ...formData, email: text })}
-                  textAlign="right"
-                  keyboardType="email-address"
-                  testID="admin-user-detail.email"
-                />
-              </View>
-              <View style={styles.inputRow}>
-                <View style={styles.inputHalf}>
-                  <Text style={styles.inputLabel}>{i18n.language === 'ar' ? 'الحالة' : 'Status'}</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={formData.status}
-                    onChangeText={(text) => setFormData({ ...formData, status: text })}
-                    textAlign="right"
-                    testID="admin-user-detail.status"
-                  />
-                </View>
-                <View style={styles.inputHalf}>
-                  <Text style={styles.inputLabel}>{i18n.language === 'ar' ? 'الدور' : 'Role'}</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={formData.role}
-                    onChangeText={(text) => setFormData({ ...formData, role: text })}
-                    textAlign="right"
-                    testID="admin-user-detail.role"
-                  />
-                </View>
-              </View>
-              <TouchableOpacity
-                style={styles.saveBtn}
-                onPress={handleSave}
-                disabled={isSaving}
-                testID="admin-user-detail.save"
-              >
-                <Text style={styles.saveBtnText}>{isSaving ? t('loading') : t('submit')}</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <View style={styles.profileInfo}>
-              <Text style={styles.profileName}>
-                {user.firstName} {user.lastName}
-              </Text>
-              <Text style={styles.profileEmail}>{user.email}</Text>
-              <View style={styles.profileMeta}>
-                <View style={[styles.roleBadge, user.role === 'ADMIN' && styles.adminBadge]}>
-                  <Text style={[styles.roleText, user.role === 'ADMIN' && styles.adminText]}>{user.role}</Text>
-                </View>
-                <View style={[styles.statusBadge, user.status === 'ACTIVE' && styles.activeBadge]}>
-                  <Text style={[styles.statusText, user.status === 'ACTIVE' && styles.activeText]}>{user.status}</Text>
-                </View>
-              </View>
-              {/* Joining Date */}
-              <View style={styles.joinDateRow}>
-                <Ionicons name="calendar-outline" size={16} color={COLORS.textSecondary} />
-                <Text style={styles.joinDateLabel}>{i18n.language === 'ar' ? 'تاريخ الانضمام:' : 'Join Date:'}</Text>
-                <Text style={styles.joinDateValue}>{joinDate}</Text>
-              </View>
-            </View>
-          )}
-        </Animated.View>
-
-        {/* Student's Teachers */}
-        {isStudent && analytics?.teachers && analytics.teachers.length > 0 && (
-          <Animated.View entering={FadeInUp.duration(400).delay(100)} style={styles.relationsCard}>
-            <Text style={styles.relationsTitle}>{i18n.language === 'ar' ? 'المعلمون' : 'Teachers'}</Text>
-            {analytics.teachers.map((teacher: any) => (
-              <View key={teacher.id} style={styles.relationItem}>
-                <View style={styles.relationAvatar}>
-                  <Text style={styles.relationAvatarText}>{teacher.firstName[0]}</Text>
-                </View>
-                <View style={styles.relationInfo}>
-                  <Text style={styles.relationName}>
-                    {teacher.firstName} {teacher.lastName}
-                  </Text>
-                  <Text style={styles.relationEmail}>{teacher.email}</Text>
-                </View>
-              </View>
-            ))}
-          </Animated.View>
-        )}
-
-        {/* Teacher's Students */}
-        {isTeacher && analytics?.students && analytics.students.length > 0 && (
-          <Animated.View entering={FadeInUp.duration(400).delay(100)} style={styles.relationsCard}>
-            <Text style={styles.relationsTitle}>{i18n.language === 'ar' ? 'الطلاب' : 'Students'}</Text>
-            {analytics.students.map((student: any) => (
-              <View key={student.id} style={styles.relationItem}>
-                <View style={styles.relationAvatar}>
-                  <Text style={styles.relationAvatarText}>{student.firstName[0]}</Text>
-                </View>
-                <View style={styles.relationInfo}>
-                  <Text style={styles.relationName}>
-                    {student.firstName} {student.lastName}
-                  </Text>
-                  <Text style={styles.relationEmail}>{student.email}</Text>
-                  <Text style={styles.relationDate}>
-                    {i18n.language === 'ar' ? 'انضم:' : 'Joined:'}{' '}
-                    {new Date(student.joinedAt).toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US')}
-                  </Text>
-                </View>
-              </View>
-            ))}
-          </Animated.View>
-        )}
-
-        {/* Analytics */}
-        {(isStudent || isTeacher) && analytics && (
-          <Animated.View entering={FadeInUp.duration(400).delay(150)} style={styles.analyticsCard}>
-            <Text style={styles.analyticsTitle}>
-              {i18n.language === 'ar' ? 'التحليلات والإحصائيات' : 'Analytics & Statistics'}
-            </Text>
-            <View style={styles.analyticsGrid}>
-              <View style={styles.analyticsItem}>
-                <Text style={styles.analyticsValue}>{analytics.totalAppointments}</Text>
-                <Text style={styles.analyticsLabel}>{i18n.language === 'ar' ? 'المواعيد' : 'Appointments'}</Text>
-              </View>
-              <View style={styles.analyticsItem}>
-                <Text style={styles.analyticsValue}>{analytics.acceptedAppointments}</Text>
-                <Text style={styles.analyticsLabel}>{i18n.language === 'ar' ? 'مقبولة' : 'Accepted'}</Text>
-              </View>
-              <View style={styles.analyticsItem}>
-                <Text style={styles.analyticsValue}>{analytics.totalGrades}</Text>
-                <Text style={styles.analyticsLabel}>{i18n.language === 'ar' ? 'الدرجات' : 'Grades'}</Text>
-              </View>
-              <View style={styles.analyticsItem}>
-                <Text style={styles.analyticsValue}>{analytics.averageGrade.toFixed(1)}</Text>
-                <Text style={styles.analyticsLabel}>{i18n.language === 'ar' ? 'المتوسط' : 'Average'}</Text>
-              </View>
-            </View>
-            <View style={styles.analyticsRow}>
-              <View style={styles.analyticsRowItem}>
-                <Text style={styles.analyticsRowLabel}>{i18n.language === 'ar' ? 'الرسائل' : 'Messages'}</Text>
-                <Text style={styles.analyticsRowValue}>{analytics.totalMessages}</Text>
-              </View>
-              <View style={styles.analyticsRowItem}>
-                <Text style={styles.analyticsRowLabel}>{i18n.language === 'ar' ? 'آخر نشاط' : 'Last Active'}</Text>
-                <Text style={styles.analyticsRowValue}>
-                  {new Date(analytics.lastActive).toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US')}
-                </Text>
-              </View>
-            </View>
-          </Animated.View>
-        )}
-
-        {/* Activity Summary */}
-        {(isStudent || isTeacher) && (
-          <Animated.View entering={FadeInUp.duration(400).delay(200)} style={styles.activityCard}>
-            <Text style={styles.activityTitle}>{i18n.language === 'ar' ? 'ملخص النشاط' : 'Activity Summary'}</Text>
-            <View style={styles.activityItem}>
-              <Ionicons name="calendar-outline" size={20} color={COLORS.primary} />
-              <View style={styles.activityContent}>
-                <Text style={styles.activityLabel}>{i18n.language === 'ar' ? 'آخر موعد' : 'Last Appointment'}</Text>
-                <Text style={styles.activityValue}>
-                  {analytics?.acceptedAppointments > 0
-                    ? i18n.language === 'ar'
-                      ? 'موجود'
-                      : 'Available'
-                    : i18n.language === 'ar'
-                      ? 'لا يوجد'
-                      : 'None'}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.activityItem}>
-              <Ionicons name="bar-chart-outline" size={20} color={COLORS.primary} />
-              <View style={styles.activityContent}>
-                <Text style={styles.activityLabel}>
-                  {i18n.language === 'ar' ? 'مستوى الأداء' : 'Performance Level'}
-                </Text>
-                <Text style={styles.activityValue}>
-                  {analytics?.averageGrade > 80
-                    ? i18n.language === 'ar'
-                      ? 'ممتاز'
-                      : 'Excellent'
-                    : analytics?.averageGrade > 60
-                      ? i18n.language === 'ar'
-                        ? 'جيد'
-                        : 'Good'
-                      : i18n.language === 'ar'
-                        ? 'يحتاج تحسين'
-                        : 'Needs Improvement'}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.activityItem}>
-              <View style={[styles.activityGlyph, { backgroundColor: COLORS.warningLight }]}>
-                <Ionicons name="flame-outline" size={20} color={COLORS.warning} />
-              </View>
-              <View style={styles.activityContent}>
-                <Text style={styles.activityLabel}>{i18n.language === 'ar' ? 'معدل التفاعل' : 'Engagement Rate'}</Text>
-                <Text style={styles.activityValue}>
-                  {analytics?.totalMessages > 10
-                    ? i18n.language === 'ar'
-                      ? 'عالي'
-                      : 'High'
-                    : i18n.language === 'ar'
-                      ? 'متوسط'
-                      : 'Medium'}
-                </Text>
-              </View>
-            </View>
-          </Animated.View>
-        )}
-
-        {/* Delete Button */}
-        {!isEditing && (
-          <Animated.View entering={FadeInUp.duration(400).delay(250)}>
-            <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete} testID="admin-user-detail.delete">
-              <Ionicons name="trash-outline" size={20} color={COLORS.error} />
-              <Text style={styles.deleteText}>{i18n.language === 'ar' ? 'حذف المستخدم' : 'Delete User'}</Text>
+    <RoleShell role="admin" active="none" showBottomNav={false}>
+      <SafeAreaView style={styles.container} edges={['top']} testID="admin-user-detail.screen">
+        {/* Header */}
+        <View style={styles.header}>
+          <View style={styles.headerTop}>
+            <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="admin-user-detail.back">
+              <Ionicons name="arrow-back-outline" size={20} color="#FFFFFF" />
             </TouchableOpacity>
+            <Text style={styles.headerTitle}>
+              {isEditing
+                ? i18n.language === 'ar'
+                  ? 'تعديل المستخدم'
+                  : 'Edit User'
+                : user.firstName + ' ' + user.lastName}
+            </Text>
+            <TouchableOpacity
+              onPress={() => setIsEditing(!isEditing)}
+              style={styles.editBtn}
+              testID="admin-user-detail.edit"
+            >
+              <Ionicons name={isEditing ? 'close-outline' : 'create-outline'} size={19} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <ScrollView
+          style={styles.content}
+          contentContainerStyle={[
+            styles.list,
+            isDesktopWeb && {
+              maxWidth: DESKTOP_CONTENT_MAX_WIDTH,
+              alignSelf: 'center' as const,
+              width: '100%' as const,
+            },
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Profile Card */}
+          <Animated.View entering={FadeInUp.duration(400)} style={styles.profileCard}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{user.firstName[0]}</Text>
+            </View>
+            {isEditing ? (
+              <View style={styles.editForm}>
+                <View style={styles.inputRow}>
+                  <View style={styles.inputHalf}>
+                    <Text style={styles.inputLabel}>{t('firstName')}</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={formData.firstName}
+                      onChangeText={(text) => setFormData({ ...formData, firstName: text })}
+                      textAlign="right"
+                      testID="admin-user-detail.first-name"
+                    />
+                  </View>
+                  <View style={styles.inputHalf}>
+                    <Text style={styles.inputLabel}>{t('lastName')}</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={formData.lastName}
+                      onChangeText={(text) => setFormData({ ...formData, lastName: text })}
+                      textAlign="right"
+                      testID="admin-user-detail.last-name"
+                    />
+                  </View>
+                </View>
+                <View style={styles.inputFull}>
+                  <Text style={styles.inputLabel}>{t('email')}</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={formData.email}
+                    onChangeText={(text) => setFormData({ ...formData, email: text })}
+                    textAlign="right"
+                    keyboardType="email-address"
+                    testID="admin-user-detail.email"
+                  />
+                </View>
+                <View style={styles.inputRow}>
+                  <View style={styles.inputHalf}>
+                    <Text style={styles.inputLabel}>{i18n.language === 'ar' ? 'الحالة' : 'Status'}</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={formData.status}
+                      onChangeText={(text) => setFormData({ ...formData, status: text })}
+                      textAlign="right"
+                      testID="admin-user-detail.status"
+                    />
+                  </View>
+                  <View style={styles.inputHalf}>
+                    <Text style={styles.inputLabel}>{i18n.language === 'ar' ? 'الدور' : 'Role'}</Text>
+                    <TextInput
+                      style={styles.input}
+                      value={formData.role}
+                      onChangeText={(text) => setFormData({ ...formData, role: text })}
+                      textAlign="right"
+                      testID="admin-user-detail.role"
+                    />
+                  </View>
+                </View>
+                <TouchableOpacity
+                  style={styles.saveBtn}
+                  onPress={handleSave}
+                  disabled={isSaving}
+                  testID="admin-user-detail.save"
+                >
+                  <Text style={styles.saveBtnText}>{isSaving ? t('loading') : t('submit')}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={styles.profileInfo}>
+                <Text style={styles.profileName}>
+                  {user.firstName} {user.lastName}
+                </Text>
+                <Text style={styles.profileEmail}>{user.email}</Text>
+                <View style={styles.profileMeta}>
+                  <View style={[styles.roleBadge, user.role === 'ADMIN' && styles.adminBadge]}>
+                    <Text style={[styles.roleText, user.role === 'ADMIN' && styles.adminText]}>{user.role}</Text>
+                  </View>
+                  <View style={[styles.statusBadge, user.status === 'ACTIVE' && styles.activeBadge]}>
+                    <Text style={[styles.statusText, user.status === 'ACTIVE' && styles.activeText]}>
+                      {user.status}
+                    </Text>
+                  </View>
+                </View>
+                {/* Joining Date */}
+                <View style={styles.joinDateRow}>
+                  <Ionicons name="calendar-outline" size={16} color={COLORS.textSecondary} />
+                  <Text style={styles.joinDateLabel}>{i18n.language === 'ar' ? 'تاريخ الانضمام:' : 'Join Date:'}</Text>
+                  <Text style={styles.joinDateValue}>{joinDate}</Text>
+                </View>
+              </View>
+            )}
           </Animated.View>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+
+          {/* Student's Teachers */}
+          {isStudent && analytics?.teachers && analytics.teachers.length > 0 && (
+            <Animated.View entering={FadeInUp.duration(400).delay(100)} style={styles.relationsCard}>
+              <Text style={styles.relationsTitle}>{i18n.language === 'ar' ? 'المعلمون' : 'Teachers'}</Text>
+              {analytics.teachers.map((teacher: any) => (
+                <View key={teacher.id} style={styles.relationItem}>
+                  <View style={styles.relationAvatar}>
+                    <Text style={styles.relationAvatarText}>{teacher.firstName[0]}</Text>
+                  </View>
+                  <View style={styles.relationInfo}>
+                    <Text style={styles.relationName}>
+                      {teacher.firstName} {teacher.lastName}
+                    </Text>
+                    <Text style={styles.relationEmail}>{teacher.email}</Text>
+                  </View>
+                </View>
+              ))}
+            </Animated.View>
+          )}
+
+          {/* Teacher's Students */}
+          {isTeacher && analytics?.students && analytics.students.length > 0 && (
+            <Animated.View entering={FadeInUp.duration(400).delay(100)} style={styles.relationsCard}>
+              <Text style={styles.relationsTitle}>{i18n.language === 'ar' ? 'الطلاب' : 'Students'}</Text>
+              {analytics.students.map((student: any) => (
+                <View key={student.id} style={styles.relationItem}>
+                  <View style={styles.relationAvatar}>
+                    <Text style={styles.relationAvatarText}>{student.firstName[0]}</Text>
+                  </View>
+                  <View style={styles.relationInfo}>
+                    <Text style={styles.relationName}>
+                      {student.firstName} {student.lastName}
+                    </Text>
+                    <Text style={styles.relationEmail}>{student.email}</Text>
+                    <Text style={styles.relationDate}>
+                      {i18n.language === 'ar' ? 'انضم:' : 'Joined:'}{' '}
+                      {new Date(student.joinedAt).toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US')}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </Animated.View>
+          )}
+
+          {/* Analytics */}
+          {(isStudent || isTeacher) && analytics && (
+            <Animated.View entering={FadeInUp.duration(400).delay(150)} style={styles.analyticsCard}>
+              <Text style={styles.analyticsTitle}>
+                {i18n.language === 'ar' ? 'التحليلات والإحصائيات' : 'Analytics & Statistics'}
+              </Text>
+              <View style={styles.analyticsGrid}>
+                <View style={styles.analyticsItem}>
+                  <Text style={styles.analyticsValue}>{analytics.totalAppointments}</Text>
+                  <Text style={styles.analyticsLabel}>{i18n.language === 'ar' ? 'المواعيد' : 'Appointments'}</Text>
+                </View>
+                <View style={styles.analyticsItem}>
+                  <Text style={styles.analyticsValue}>{analytics.acceptedAppointments}</Text>
+                  <Text style={styles.analyticsLabel}>{i18n.language === 'ar' ? 'مقبولة' : 'Accepted'}</Text>
+                </View>
+                <View style={styles.analyticsItem}>
+                  <Text style={styles.analyticsValue}>{analytics.totalGrades}</Text>
+                  <Text style={styles.analyticsLabel}>{i18n.language === 'ar' ? 'الدرجات' : 'Grades'}</Text>
+                </View>
+                <View style={styles.analyticsItem}>
+                  <Text style={styles.analyticsValue}>{analytics.averageGrade.toFixed(1)}</Text>
+                  <Text style={styles.analyticsLabel}>{i18n.language === 'ar' ? 'المتوسط' : 'Average'}</Text>
+                </View>
+              </View>
+              <View style={styles.analyticsRow}>
+                <View style={styles.analyticsRowItem}>
+                  <Text style={styles.analyticsRowLabel}>{i18n.language === 'ar' ? 'الرسائل' : 'Messages'}</Text>
+                  <Text style={styles.analyticsRowValue}>{analytics.totalMessages}</Text>
+                </View>
+                <View style={styles.analyticsRowItem}>
+                  <Text style={styles.analyticsRowLabel}>{i18n.language === 'ar' ? 'آخر نشاط' : 'Last Active'}</Text>
+                  <Text style={styles.analyticsRowValue}>
+                    {new Date(analytics.lastActive).toLocaleDateString(i18n.language === 'ar' ? 'ar-SA' : 'en-US')}
+                  </Text>
+                </View>
+              </View>
+            </Animated.View>
+          )}
+
+          {/* Activity Summary */}
+          {(isStudent || isTeacher) && (
+            <Animated.View entering={FadeInUp.duration(400).delay(200)} style={styles.activityCard}>
+              <Text style={styles.activityTitle}>{i18n.language === 'ar' ? 'ملخص النشاط' : 'Activity Summary'}</Text>
+              <View style={styles.activityItem}>
+                <Ionicons name="calendar-outline" size={20} color={COLORS.primary} />
+                <View style={styles.activityContent}>
+                  <Text style={styles.activityLabel}>{i18n.language === 'ar' ? 'آخر موعد' : 'Last Appointment'}</Text>
+                  <Text style={styles.activityValue}>
+                    {analytics?.acceptedAppointments > 0
+                      ? i18n.language === 'ar'
+                        ? 'موجود'
+                        : 'Available'
+                      : i18n.language === 'ar'
+                        ? 'لا يوجد'
+                        : 'None'}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.activityItem}>
+                <Ionicons name="bar-chart-outline" size={20} color={COLORS.primary} />
+                <View style={styles.activityContent}>
+                  <Text style={styles.activityLabel}>
+                    {i18n.language === 'ar' ? 'مستوى الأداء' : 'Performance Level'}
+                  </Text>
+                  <Text style={styles.activityValue}>
+                    {analytics?.averageGrade > 80
+                      ? i18n.language === 'ar'
+                        ? 'ممتاز'
+                        : 'Excellent'
+                      : analytics?.averageGrade > 60
+                        ? i18n.language === 'ar'
+                          ? 'جيد'
+                          : 'Good'
+                        : i18n.language === 'ar'
+                          ? 'يحتاج تحسين'
+                          : 'Needs Improvement'}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.activityItem}>
+                <View style={[styles.activityGlyph, { backgroundColor: COLORS.warningLight }]}>
+                  <Ionicons name="flame-outline" size={20} color={COLORS.warning} />
+                </View>
+                <View style={styles.activityContent}>
+                  <Text style={styles.activityLabel}>
+                    {i18n.language === 'ar' ? 'معدل التفاعل' : 'Engagement Rate'}
+                  </Text>
+                  <Text style={styles.activityValue}>
+                    {analytics?.totalMessages > 10
+                      ? i18n.language === 'ar'
+                        ? 'عالي'
+                        : 'High'
+                      : i18n.language === 'ar'
+                        ? 'متوسط'
+                        : 'Medium'}
+                  </Text>
+                </View>
+              </View>
+            </Animated.View>
+          )}
+
+          {/* Delete Button */}
+          {!isEditing && (
+            <Animated.View entering={FadeInUp.duration(400).delay(250)}>
+              <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete} testID="admin-user-detail.delete">
+                <Ionicons name="trash-outline" size={20} color={COLORS.error} />
+                <Text style={styles.deleteText}>{i18n.language === 'ar' ? 'حذف المستخدم' : 'Delete User'}</Text>
+              </TouchableOpacity>
+            </Animated.View>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+    </RoleShell>
   );
 }
 

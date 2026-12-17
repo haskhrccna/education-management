@@ -11,7 +11,7 @@ import { useTeacherChange } from '@/src/hooks/useTeacherChange';
 import { AppText } from '@/src/components/AppText';
 import { AppCard, Avatar, EmptyState, StatusPill } from '@/src/components/design';
 import { SkeletonCard } from '@/src/components/SkeletonCard';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
@@ -191,245 +191,250 @@ export default function ApprovalsScreen() {
   ];
 
   return (
-    <SafeAreaView style={s.screen} edges={['top']} testID="admin-approvals.screen">
-      <View style={s.appBar}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel={t('back')}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          testID="admin-approvals.back"
-        >
-          <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={24} color={COLORS.textPrimary} />
-        </TouchableOpacity>
-        <AppText variant="titleLarge" style={{ color: COLORS.textPrimary, flex: 1 }}>
-          {t('approvalsTitle')}
-        </AppText>
-      </View>
-
-      <View style={s.chips}>
-        {filters.map((f) => (
+    <RoleShell role="admin" active="requests">
+      <SafeAreaView style={s.screen} edges={['top']} testID="admin-approvals.screen">
+        <View style={s.appBar}>
           <TouchableOpacity
-            key={f.key}
-            onPress={() => setFilter(f.key)}
+            onPress={() => router.back()}
             accessibilityRole="button"
-            style={[s.chip, filter === f.key && s.chipActive]}
-            testID={`admin-approvals.filter.${f.key}`}
+            accessibilityLabel={t('back')}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            testID="admin-approvals.back"
           >
-            <AppText
-              variant="labelLarge"
-              style={{ color: filter === f.key ? COLORS.textOnPrimary : COLORS.textPrimary }}
+            <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={24} color={COLORS.textPrimary} />
+          </TouchableOpacity>
+          <AppText variant="titleLarge" style={{ color: COLORS.textPrimary, flex: 1 }}>
+            {t('approvalsTitle')}
+          </AppText>
+        </View>
+
+        <View style={s.chips}>
+          {filters.map((f) => (
+            <TouchableOpacity
+              key={f.key}
+              onPress={() => setFilter(f.key)}
+              accessibilityRole="button"
+              style={[s.chip, filter === f.key && s.chipActive]}
+              testID={`admin-approvals.filter.${f.key}`}
             >
-              {t(f.labelKey)}
-            </AppText>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      <ScrollView
-        contentContainerStyle={[
-          s.list,
-          isDesktopWeb && { maxWidth: DESKTOP_CONTENT_MAX_WIDTH, alignSelf: 'center' as const, width: '100%' as const },
-        ]}
-        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refreshAll} tintColor={COLORS.primary} />}
-      >
-        {combinedError && !isLoading ? (
-          <TouchableOpacity
-            onPress={refreshAll}
-            accessibilityRole="button"
-            style={s.errorBanner}
-            testID="admin-approvals.retry"
-          >
-            <AppText variant="bodyMedium" style={{ color: COLORS.error, textAlign: 'center' }}>
-              {combinedError}
-            </AppText>
-          </TouchableOpacity>
-        ) : null}
-
-        {isLoading ? (
-          <>
-            <SkeletonCard lines={3} />
-            <SkeletonCard lines={3} />
-          </>
-        ) : rows.length === 0 ? (
-          <EmptyState colors={COLORS} icon="checkmark-circle-outline" title={t('approvalsEmpty')} />
-        ) : (
-          rows.map((row, index) => {
-            const expanded = expandedId === `${row.kind}:${row.id}`;
-            return (
-              <TouchableOpacity
-                key={`${row.kind}:${row.id}`}
-                activeOpacity={0.85}
-                accessibilityRole="button"
-                accessible={false}
-                onPress={() => {
-                  setExpandedId(expanded ? null : `${row.kind}:${row.id}`);
-                  setAdminNote('');
-                }}
-                testID={`admin-approvals.row.${index}`}
+              <AppText
+                variant="labelLarge"
+                style={{ color: filter === f.key ? COLORS.textOnPrimary : COLORS.textPrimary }}
               >
-                <AppCard colors={COLORS} style={s.card}>
-                  <View style={s.cardTop}>
-                    <Avatar colors={COLORS} label={row.title} />
-                    <View style={{ flex: 1 }}>
-                      <AppText variant="titleMedium" style={{ color: COLORS.textPrimary }}>
-                        {row.title}
-                      </AppText>
-                      <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }} numberOfLines={2}>
-                        {row.subtitle}
-                      </AppText>
-                    </View>
-                    <StatusPill
-                      colors={COLORS}
-                      label={t(
-                        row.kind === 'TEACHER_CHANGE'
-                          ? 'approvalsFilterTeacherChange'
-                          : row.kind === 'PARENT_LINK'
-                            ? 'approvalsFilterParentLink'
-                            : 'approvalsFilterStudentAccount'
-                      )}
-                      status={row.kind === 'TEACHER_CHANGE' ? 'warning' : 'info'}
-                    />
-                  </View>
+                {t(f.labelKey)}
+              </AppText>
+            </TouchableOpacity>
+          ))}
+        </View>
 
-                  {expanded ? (
-                    <View style={s.expanded}>
-                      {row.reason ? (
-                        <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }}>
-                          {row.reason}
+        <ScrollView
+          contentContainerStyle={[
+            s.list,
+            isDesktopWeb && {
+              maxWidth: DESKTOP_CONTENT_MAX_WIDTH,
+              alignSelf: 'center' as const,
+              width: '100%' as const,
+            },
+          ]}
+          refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refreshAll} tintColor={COLORS.primary} />}
+        >
+          {combinedError && !isLoading ? (
+            <TouchableOpacity
+              onPress={refreshAll}
+              accessibilityRole="button"
+              style={s.errorBanner}
+              testID="admin-approvals.retry"
+            >
+              <AppText variant="bodyMedium" style={{ color: COLORS.error, textAlign: 'center' }}>
+                {combinedError}
+              </AppText>
+            </TouchableOpacity>
+          ) : null}
+
+          {isLoading ? (
+            <>
+              <SkeletonCard lines={3} />
+              <SkeletonCard lines={3} />
+            </>
+          ) : rows.length === 0 ? (
+            <EmptyState colors={COLORS} icon="checkmark-circle-outline" title={t('approvalsEmpty')} />
+          ) : (
+            rows.map((row, index) => {
+              const expanded = expandedId === `${row.kind}:${row.id}`;
+              return (
+                <TouchableOpacity
+                  key={`${row.kind}:${row.id}`}
+                  activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessible={false}
+                  onPress={() => {
+                    setExpandedId(expanded ? null : `${row.kind}:${row.id}`);
+                    setAdminNote('');
+                  }}
+                  testID={`admin-approvals.row.${index}`}
+                >
+                  <AppCard colors={COLORS} style={s.card}>
+                    <View style={s.cardTop}>
+                      <Avatar colors={COLORS} label={row.title} />
+                      <View style={{ flex: 1 }}>
+                        <AppText variant="titleMedium" style={{ color: COLORS.textPrimary }}>
+                          {row.title}
                         </AppText>
-                      ) : null}
-                      {row.kind !== 'STUDENT_ACCOUNT' ? (
-                        <>
-                          <AppText variant="labelLarge" style={{ color: COLORS.textSecondary }}>
-                            {t('approvalsNoteLabel')}
-                          </AppText>
-                          <TextInput
-                            style={s.noteInput}
-                            value={adminNote}
-                            onChangeText={setAdminNote}
-                            placeholder={t('approvalsNotePlaceholder')}
-                            placeholderTextColor={COLORS.textSecondary}
-                            multiline
-                            testID="admin-approvals.note"
-                          />
-                        </>
-                      ) : null}
+                        <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }} numberOfLines={2}>
+                          {row.subtitle}
+                        </AppText>
+                      </View>
+                      <StatusPill
+                        colors={COLORS}
+                        label={t(
+                          row.kind === 'TEACHER_CHANGE'
+                            ? 'approvalsFilterTeacherChange'
+                            : row.kind === 'PARENT_LINK'
+                              ? 'approvalsFilterParentLink'
+                              : 'approvalsFilterStudentAccount'
+                        )}
+                        status={row.kind === 'TEACHER_CHANGE' ? 'warning' : 'info'}
+                      />
+                    </View>
 
-                      {row.kind === 'TEACHER_CHANGE' ? (
-                        // Approving a teacher change REQUIRES choosing the new
-                        // teacher — it reassigns appointments. Never a bare Approve.
-                        <View style={s.btnRow}>
-                          <TouchableOpacity
-                            style={[s.btn, s.primaryBtn, { flex: 2 }, deciding && s.btnDisabled]}
-                            disabled={deciding}
-                            accessibilityRole="button"
-                            onPress={() => openTeacherPicker(row.id)}
-                            testID="admin-approvals.assign-teacher"
-                          >
-                            <AppText variant="labelLarge" style={{ color: COLORS.textOnPrimary }}>
-                              {t('approvalsAssignTeacher')}
+                    {expanded ? (
+                      <View style={s.expanded}>
+                        {row.reason ? (
+                          <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }}>
+                            {row.reason}
+                          </AppText>
+                        ) : null}
+                        {row.kind !== 'STUDENT_ACCOUNT' ? (
+                          <>
+                            <AppText variant="labelLarge" style={{ color: COLORS.textSecondary }}>
+                              {t('approvalsNoteLabel')}
                             </AppText>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            style={[s.btn, s.denyBtn, deciding && s.btnDisabled]}
-                            disabled={deciding}
-                            accessibilityRole="button"
-                            onPress={() => decideTeacherChange(row.id, 'DENY')}
-                            testID="admin-approvals.deny"
-                          >
-                            <AppText variant="labelLarge" style={{ color: COLORS.textOnPrimary }}>
-                              {t('approvalsDeny')}
-                            </AppText>
-                          </TouchableOpacity>
-                        </View>
-                      ) : (
-                        <View style={s.btnRow}>
-                          <TouchableOpacity
-                            style={[s.btn, s.approveBtn, deciding && s.btnDisabled]}
-                            disabled={deciding}
-                            accessibilityRole="button"
-                            onPress={() =>
-                              row.kind === 'PARENT_LINK'
-                                ? decideParentLink(row.id, 'APPROVE')
-                                : approveStudentAccount(row.id)
-                            }
-                            testID="admin-approvals.approve"
-                          >
-                            <AppText variant="labelLarge" style={{ color: COLORS.textOnPrimary }}>
-                              {t('approvalsApprove')}
-                            </AppText>
-                          </TouchableOpacity>
-                          {row.kind === 'PARENT_LINK' ? (
+                            <TextInput
+                              style={s.noteInput}
+                              value={adminNote}
+                              onChangeText={setAdminNote}
+                              placeholder={t('approvalsNotePlaceholder')}
+                              placeholderTextColor={COLORS.textSecondary}
+                              multiline
+                              testID="admin-approvals.note"
+                            />
+                          </>
+                        ) : null}
+
+                        {row.kind === 'TEACHER_CHANGE' ? (
+                          // Approving a teacher change REQUIRES choosing the new
+                          // teacher — it reassigns appointments. Never a bare Approve.
+                          <View style={s.btnRow}>
+                            <TouchableOpacity
+                              style={[s.btn, s.primaryBtn, { flex: 2 }, deciding && s.btnDisabled]}
+                              disabled={deciding}
+                              accessibilityRole="button"
+                              onPress={() => openTeacherPicker(row.id)}
+                              testID="admin-approvals.assign-teacher"
+                            >
+                              <AppText variant="labelLarge" style={{ color: COLORS.textOnPrimary }}>
+                                {t('approvalsAssignTeacher')}
+                              </AppText>
+                            </TouchableOpacity>
                             <TouchableOpacity
                               style={[s.btn, s.denyBtn, deciding && s.btnDisabled]}
                               disabled={deciding}
                               accessibilityRole="button"
-                              onPress={() => decideParentLink(row.id, 'DENY')}
+                              onPress={() => decideTeacherChange(row.id, 'DENY')}
                               testID="admin-approvals.deny"
                             >
                               <AppText variant="labelLarge" style={{ color: COLORS.textOnPrimary }}>
                                 {t('approvalsDeny')}
                               </AppText>
                             </TouchableOpacity>
-                          ) : null}
-                        </View>
-                      )}
-                    </View>
-                  ) : null}
-                </AppCard>
-              </TouchableOpacity>
-            );
-          })
-        )}
-      </ScrollView>
-
-      <Modal
-        visible={showTeacherModal}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowTeacherModal(false)}
-      >
-        <View style={s.modalOverlay}>
-          <View style={s.modalSheet}>
-            <View style={s.modalHeader}>
-              <AppText variant="titleMedium" style={{ flex: 1, color: COLORS.textPrimary }}>
-                {t('approvalsAssignTeacher')}
-              </AppText>
-              <TouchableOpacity
-                onPress={() => setShowTeacherModal(false)}
-                accessibilityRole="button"
-                accessibilityLabel={t('close')}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                testID="admin-approvals.teacher-modal.close"
-              >
-                <Ionicons name="close" size={22} color={COLORS.textSecondary} />
-              </TouchableOpacity>
-            </View>
-            <ScrollView>
-              {teachers.map((tc, index) => (
-                <TouchableOpacity
-                  key={tc.id}
-                  style={s.teacherRow}
-                  accessibilityRole="button"
-                  onPress={() => {
-                    setShowTeacherModal(false);
-                    if (targetRequestId) decideTeacherChange(targetRequestId, 'APPROVE', tc.id);
-                  }}
-                  testID={`admin-approvals.teacher-modal.row.${index}`}
-                >
-                  <Avatar colors={COLORS} label={`${tc.firstName} ${tc.lastName}`} size={38} />
-                  <AppText variant="bodyMedium" style={{ color: COLORS.textPrimary }}>
-                    {`${tc.firstName} ${tc.lastName}`}
-                  </AppText>
+                          </View>
+                        ) : (
+                          <View style={s.btnRow}>
+                            <TouchableOpacity
+                              style={[s.btn, s.approveBtn, deciding && s.btnDisabled]}
+                              disabled={deciding}
+                              accessibilityRole="button"
+                              onPress={() =>
+                                row.kind === 'PARENT_LINK'
+                                  ? decideParentLink(row.id, 'APPROVE')
+                                  : approveStudentAccount(row.id)
+                              }
+                              testID="admin-approvals.approve"
+                            >
+                              <AppText variant="labelLarge" style={{ color: COLORS.textOnPrimary }}>
+                                {t('approvalsApprove')}
+                              </AppText>
+                            </TouchableOpacity>
+                            {row.kind === 'PARENT_LINK' ? (
+                              <TouchableOpacity
+                                style={[s.btn, s.denyBtn, deciding && s.btnDisabled]}
+                                disabled={deciding}
+                                accessibilityRole="button"
+                                onPress={() => decideParentLink(row.id, 'DENY')}
+                                testID="admin-approvals.deny"
+                              >
+                                <AppText variant="labelLarge" style={{ color: COLORS.textOnPrimary }}>
+                                  {t('approvalsDeny')}
+                                </AppText>
+                              </TouchableOpacity>
+                            ) : null}
+                          </View>
+                        )}
+                      </View>
+                    ) : null}
+                  </AppCard>
                 </TouchableOpacity>
-              ))}
-            </ScrollView>
+              );
+            })
+          )}
+        </ScrollView>
+
+        <Modal
+          visible={showTeacherModal}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setShowTeacherModal(false)}
+        >
+          <View style={s.modalOverlay}>
+            <View style={s.modalSheet}>
+              <View style={s.modalHeader}>
+                <AppText variant="titleMedium" style={{ flex: 1, color: COLORS.textPrimary }}>
+                  {t('approvalsAssignTeacher')}
+                </AppText>
+                <TouchableOpacity
+                  onPress={() => setShowTeacherModal(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('close')}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  testID="admin-approvals.teacher-modal.close"
+                >
+                  <Ionicons name="close" size={22} color={COLORS.textSecondary} />
+                </TouchableOpacity>
+              </View>
+              <ScrollView>
+                {teachers.map((tc, index) => (
+                  <TouchableOpacity
+                    key={tc.id}
+                    style={s.teacherRow}
+                    accessibilityRole="button"
+                    onPress={() => {
+                      setShowTeacherModal(false);
+                      if (targetRequestId) decideTeacherChange(targetRequestId, 'APPROVE', tc.id);
+                    }}
+                    testID={`admin-approvals.teacher-modal.row.${index}`}
+                  >
+                    <Avatar colors={COLORS} label={`${tc.firstName} ${tc.lastName}`} size={38} />
+                    <AppText variant="bodyMedium" style={{ color: COLORS.textPrimary }}>
+                      {`${tc.firstName} ${tc.lastName}`}
+                    </AppText>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
           </View>
-        </View>
-      </Modal>
-      <BottomNav role="admin" active="requests" />
-    </SafeAreaView>
+        </Modal>
+      </SafeAreaView>
+    </RoleShell>
   );
 }
 

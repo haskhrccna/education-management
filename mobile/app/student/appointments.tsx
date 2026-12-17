@@ -21,7 +21,7 @@ import { appointmentsApi, Appointment } from '@/src/api';
 import { useAuthStore } from '@/src/auth/store';
 import { useRecurringSlots } from '@/src/hooks/useRecurringSlots';
 import { AppCard, Avatar, EmptyState, IconButton, SectionHeader, StatusPill } from '@/src/components/design';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 
 function fullName(person?: { firstName?: string; lastName?: string } | null): string {
@@ -231,371 +231,381 @@ export default function StudentAppointmentsScreen() {
   };
 
   return (
-    <View style={styles.screen} testID="student-appointments.screen">
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + SPACING.lg }]}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
-      >
-        <View style={styles.header}>
-          <IconButton
-            colors={COLORS}
-            icon={isAr ? 'arrow-forward-outline' : 'arrow-back-outline'}
-            accessibilityLabel={isAr ? 'رجوع' : 'Back'}
-            onPress={() => router.back()}
-            testID="student-appointments.back"
-          />
-          <View style={styles.headerText}>
-            <Text style={styles.eyebrow}>{isAr ? 'جلسات المراجعة' : 'Review sessions'}</Text>
-            <Text style={styles.title}>{t('myAppointments')}</Text>
-          </View>
-        </View>
-
-        <View style={styles.hero}>
-          <View style={styles.heroIcon}>
-            <Ionicons name="calendar-outline" size={28} color={COLORS.textOnPrimary} />
-          </View>
-          <View style={styles.heroText}>
-            <Text style={styles.heroTitle}>{isAr ? 'احجز موعدك القادم' : 'Book your next session'}</Text>
-            <Text style={styles.heroSubtitle}>
-              {isAr
-                ? 'اختر المعلم والوقت بوضوح قبل إرسال الطلب.'
-                : 'Choose the teacher, time, and duration before sending.'}
-            </Text>
-          </View>
-        </View>
-
-        <TouchableOpacity
-          activeOpacity={0.85}
-          style={[styles.primaryButton, showForm && styles.secondaryButton]}
-          onPress={() => setShowForm((current) => !current)}
-          testID="student-appointments.book"
+    <RoleShell role="student" active="sessions">
+      <View style={styles.screen} testID="student-appointments.screen">
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.content, { paddingTop: insets.top + SPACING.lg }]}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
         >
-          <Ionicons
-            name={showForm ? 'close-outline' : 'add-outline'}
-            size={20}
-            color={showForm ? COLORS.primary : '#FFFFFF'}
-          />
-          <Text style={[styles.primaryButtonText, showForm && styles.secondaryButtonText]}>
-            {showForm ? t('cancel') : t('requestSession')}
-          </Text>
-        </TouchableOpacity>
+          <View style={styles.header}>
+            <IconButton
+              colors={COLORS}
+              icon={isAr ? 'arrow-forward-outline' : 'arrow-back-outline'}
+              accessibilityLabel={isAr ? 'رجوع' : 'Back'}
+              onPress={() => router.back()}
+              testID="student-appointments.back"
+            />
+            <View style={styles.headerText}>
+              <Text style={styles.eyebrow}>{isAr ? 'جلسات المراجعة' : 'Review sessions'}</Text>
+              <Text style={styles.title}>{t('myAppointments')}</Text>
+            </View>
+          </View>
 
-        {showForm ? (
-          <AppCard colors={COLORS} style={styles.formCard} testID="student-appointments.book-form">
-            <SectionHeader title={isAr ? 'تفاصيل الجلسة' : 'Session details'} colors={COLORS} />
+          <View style={styles.hero}>
+            <View style={styles.heroIcon}>
+              <Ionicons name="calendar-outline" size={28} color={COLORS.textOnPrimary} />
+            </View>
+            <View style={styles.heroText}>
+              <Text style={styles.heroTitle}>{isAr ? 'احجز موعدك القادم' : 'Book your next session'}</Text>
+              <Text style={styles.heroSubtitle}>
+                {isAr
+                  ? 'اختر المعلم والوقت بوضوح قبل إرسال الطلب.'
+                  : 'Choose the teacher, time, and duration before sending.'}
+              </Text>
+            </View>
+          </View>
 
-            <Text style={styles.label}>{isAr ? 'معلمك' : 'Your teacher'}</Text>
-            {assignedTeacher ? (
-              <View style={styles.assignedTeacherRow}>
-                <Avatar colors={COLORS} label={fullName(assignedTeacher)} size={36} />
-                <Text style={styles.assignedTeacherName} numberOfLines={1}>
-                  {fullName(assignedTeacher)}
-                </Text>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={[styles.primaryButton, showForm && styles.secondaryButton]}
+            onPress={() => setShowForm((current) => !current)}
+            testID="student-appointments.book"
+          >
+            <Ionicons
+              name={showForm ? 'close-outline' : 'add-outline'}
+              size={20}
+              color={showForm ? COLORS.primary : '#FFFFFF'}
+            />
+            <Text style={[styles.primaryButtonText, showForm && styles.secondaryButtonText]}>
+              {showForm ? t('cancel') : t('requestSession')}
+            </Text>
+          </TouchableOpacity>
+
+          {showForm ? (
+            <AppCard colors={COLORS} style={styles.formCard} testID="student-appointments.book-form">
+              <SectionHeader title={isAr ? 'تفاصيل الجلسة' : 'Session details'} colors={COLORS} />
+
+              <Text style={styles.label}>{isAr ? 'معلمك' : 'Your teacher'}</Text>
+              {assignedTeacher ? (
+                <View style={styles.assignedTeacherRow}>
+                  <Avatar colors={COLORS} label={fullName(assignedTeacher)} size={36} />
+                  <Text style={styles.assignedTeacherName} numberOfLines={1}>
+                    {fullName(assignedTeacher)}
+                  </Text>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={() => router.push('/student/teacher-change')}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    testID="student-appointments.change-teacher"
+                  >
+                    <Text style={styles.changeTeacherLink}>{isAr ? 'طلب تغيير' : 'Request change'}</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
                 <TouchableOpacity
                   activeOpacity={0.85}
+                  style={styles.requestTeacherBox}
                   onPress={() => router.push('/student/teacher-change')}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  testID="student-appointments.change-teacher"
+                  testID="student-appointments.request-teacher"
                 >
-                  <Text style={styles.changeTeacherLink}>{isAr ? 'طلب تغيير' : 'Request change'}</Text>
+                  <Ionicons name="person-add-outline" size={20} color={COLORS.primary} />
+                  <Text style={styles.requestTeacherText}>
+                    {isAr
+                      ? 'ليس لديك معلم معيّن بعد. اطلب تعيين معلم من الإدارة.'
+                      : 'You have no assigned teacher yet. Request one from the admin.'}
+                  </Text>
+                  <Ionicons name={isAr ? 'chevron-back' : 'chevron-forward'} size={18} color={COLORS.primary} />
                 </TouchableOpacity>
+              )}
+
+              <View style={styles.inputRow}>
+                <View style={styles.inputHalf}>
+                  <Text style={styles.label}>{t('date')}</Text>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    style={[styles.input, styles.selectBox]}
+                    onPress={() => setShowDatePicker(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('date')}
+                    testID="student-appointments.date-select"
+                  >
+                    <Text style={[styles.selectText, !dateStr && styles.selectPlaceholder]} numberOfLines={1}>
+                      {dateStr ? formatDate(dateStr, i18n.language) : isAr ? 'اختر التاريخ' : 'Select date'}
+                    </Text>
+                    <Ionicons name="chevron-down" size={18} color={COLORS.textMuted} />
+                  </TouchableOpacity>
+                </View>
+                <View style={styles.inputHalf}>
+                  <Text style={styles.label}>{t('time')}</Text>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    style={[styles.input, styles.selectBox]}
+                    onPress={() => setShowTimePicker(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('time')}
+                    testID="student-appointments.time-select"
+                  >
+                    <Text style={[styles.selectText, !timeStr && styles.selectPlaceholder]} numberOfLines={1}>
+                      {timeStr ? timeStr : isAr ? 'اختر الوقت' : 'Select time'}
+                    </Text>
+                    <Ionicons name="chevron-down" size={18} color={COLORS.textMuted} />
+                  </TouchableOpacity>
+                </View>
               </View>
-            ) : (
+
+              <Text style={styles.label}>{t('durationMinutes')}</Text>
+              <View style={styles.durationRow}>
+                {['30', '45', '60'].map((value, index) => {
+                  const selected = duration === value;
+                  return (
+                    <TouchableOpacity
+                      key={value}
+                      activeOpacity={0.85}
+                      onPress={() => setDuration(value)}
+                      style={[styles.durationChip, selected && styles.durationChipActive]}
+                      testID={`student-appointments.duration-chip.${index}`}
+                    >
+                      <Text style={[styles.durationText, selected && styles.durationTextActive]}>
+                        {value} {t('minutes')}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
               <TouchableOpacity
                 activeOpacity={0.85}
-                style={styles.requestTeacherBox}
-                onPress={() => router.push('/student/teacher-change')}
-                testID="student-appointments.request-teacher"
+                style={styles.recurringToggle}
+                onPress={() => setMakeRecurring((current) => !current)}
+                testID="student-appointments.recurring-toggle"
               >
-                <Ionicons name="person-add-outline" size={20} color={COLORS.primary} />
-                <Text style={styles.requestTeacherText}>
-                  {isAr
-                    ? 'ليس لديك معلم معيّن بعد. اطلب تعيين معلم من الإدارة.'
-                    : 'You have no assigned teacher yet. Request one from the admin.'}
-                </Text>
-                <Ionicons name={isAr ? 'chevron-back' : 'chevron-forward'} size={18} color={COLORS.primary} />
-              </TouchableOpacity>
-            )}
-
-            <View style={styles.inputRow}>
-              <View style={styles.inputHalf}>
-                <Text style={styles.label}>{t('date')}</Text>
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  style={[styles.input, styles.selectBox]}
-                  onPress={() => setShowDatePicker(true)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('date')}
-                  testID="student-appointments.date-select"
-                >
-                  <Text style={[styles.selectText, !dateStr && styles.selectPlaceholder]} numberOfLines={1}>
-                    {dateStr ? formatDate(dateStr, i18n.language) : isAr ? 'اختر التاريخ' : 'Select date'}
-                  </Text>
-                  <Ionicons name="chevron-down" size={18} color={COLORS.textMuted} />
-                </TouchableOpacity>
-              </View>
-              <View style={styles.inputHalf}>
-                <Text style={styles.label}>{t('time')}</Text>
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  style={[styles.input, styles.selectBox]}
-                  onPress={() => setShowTimePicker(true)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('time')}
-                  testID="student-appointments.time-select"
-                >
-                  <Text style={[styles.selectText, !timeStr && styles.selectPlaceholder]} numberOfLines={1}>
-                    {timeStr ? timeStr : isAr ? 'اختر الوقت' : 'Select time'}
-                  </Text>
-                  <Ionicons name="chevron-down" size={18} color={COLORS.textMuted} />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <Text style={styles.label}>{t('durationMinutes')}</Text>
-            <View style={styles.durationRow}>
-              {['30', '45', '60'].map((value, index) => {
-                const selected = duration === value;
-                return (
-                  <TouchableOpacity
-                    key={value}
-                    activeOpacity={0.85}
-                    onPress={() => setDuration(value)}
-                    style={[styles.durationChip, selected && styles.durationChipActive]}
-                    testID={`student-appointments.duration-chip.${index}`}
-                  >
-                    <Text style={[styles.durationText, selected && styles.durationTextActive]}>
-                      {value} {t('minutes')}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            <TouchableOpacity
-              activeOpacity={0.85}
-              style={styles.recurringToggle}
-              onPress={() => setMakeRecurring((current) => !current)}
-              testID="student-appointments.recurring-toggle"
-            >
-              <Ionicons
-                name={makeRecurring ? 'checkbox' : 'square-outline'}
-                size={20}
-                color={makeRecurring ? COLORS.primary : COLORS.textMuted}
-              />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.label}>
-                  {isAr ? 'اجعله موعداً أسبوعياً ثابتاً' : 'Make this a standing weekly slot'}
-                </Text>
-                <Text style={styles.rowMeta}>
-                  {isAr
-                    ? 'سيتكرر هذا الموعد كل أسبوع في نفس اليوم والوقت.'
-                    : 'Repeats every week on the same day and time.'}
-                </Text>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.85}
-              style={[styles.submitButton, (submitting || !assignedTeacher) && styles.disabled]}
-              onPress={handleSubmit}
-              disabled={submitting || !assignedTeacher}
-              testID="student-appointments.submit"
-            >
-              {submitting ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.submitText}>{t('submitRequest')}</Text>
-              )}
-            </TouchableOpacity>
-          </AppCard>
-        ) : null}
-
-        {recurringSlots.length > 0 ? (
-          <>
-            <SectionHeader title={isAr ? 'المواعيد الأسبوعية الثابتة' : 'Standing weekly slots'} colors={COLORS} />
-            <View style={styles.listStack}>
-              {recurringSlots.map((slot, index) => (
-                <AppCard
-                  key={slot.id}
-                  colors={COLORS}
-                  style={styles.appointmentCard}
-                  testID={`student-appointments.recurring-slot.${index}`}
-                >
-                  <View style={styles.appointmentInfo}>
-                    <Text style={styles.rowTitle}>{dayName(slot.dayOfWeek, isAr)}</Text>
-                    <Text style={styles.rowMeta}>
-                      {slot.time} - {slot.durationMinutes} {t('minutes')}
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    onPress={() =>
-                      Alert.alert(
-                        isAr ? 'إلغاء الموعد الأسبوعي' : 'Cancel weekly slot',
-                        isAr
-                          ? 'لن يتم إنشاء مواعيد جديدة من هذا الموعد الثابت. الجلسات الحالية تبقى كما هي.'
-                          : 'No new sessions will be generated from this slot. Already-booked sessions stay as they are.',
-                        [
-                          { text: t('cancel'), style: 'cancel' },
-                          { text: isAr ? 'نعم، إلغاء' : 'Yes, cancel', onPress: () => cancelSlot(slot.id) },
-                        ]
-                      )
-                    }
-                    testID={`student-appointments.recurring-slot-cancel.${index}`}
-                  >
-                    <Ionicons name="close-circle-outline" size={22} color={COLORS.error} />
-                  </TouchableOpacity>
-                </AppCard>
-              ))}
-            </View>
-          </>
-        ) : null}
-
-        {isLoading && !refreshing ? (
-          <ActivityIndicator color={COLORS.primary} style={styles.loader} />
-        ) : (
-          <>
-            <SectionHeader title={t('pendingAppointments')} colors={COLORS} />
-            {pending.length > 0 ? (
-              <View style={styles.listStack}>{pending.map(({ item, index }) => renderAppointment(item, index))}</View>
-            ) : (
-              <AppCard colors={COLORS}>
-                <EmptyState
-                  colors={COLORS}
-                  icon="time-outline"
-                  title={isAr ? 'لا توجد مواعيد معلقة' : 'No pending sessions'}
-                  description={isAr ? 'أي طلب جديد سيظهر هنا.' : 'New requests will appear here.'}
+                <Ionicons
+                  name={makeRecurring ? 'checkbox' : 'square-outline'}
+                  size={20}
+                  color={makeRecurring ? COLORS.primary : COLORS.textMuted}
                 />
-              </AppCard>
-            )}
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.label}>
+                    {isAr ? 'اجعله موعداً أسبوعياً ثابتاً' : 'Make this a standing weekly slot'}
+                  </Text>
+                  <Text style={styles.rowMeta}>
+                    {isAr
+                      ? 'سيتكرر هذا الموعد كل أسبوع في نفس اليوم والوقت.'
+                      : 'Repeats every week on the same day and time.'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
 
-            <SectionHeader title={t('history')} colors={COLORS} />
-            {decided.length > 0 ? (
-              <View style={styles.listStack}>{decided.map(({ item, index }) => renderAppointment(item, index))}</View>
-            ) : (
-              <AppCard colors={COLORS}>
-                <Text style={styles.emptyLine}>{t('noAppointments')}</Text>
-              </AppCard>
-            )}
-          </>
-        )}
-      </ScrollView>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                style={[styles.submitButton, (submitting || !assignedTeacher) && styles.disabled]}
+                onPress={handleSubmit}
+                disabled={submitting || !assignedTeacher}
+                testID="student-appointments.submit"
+              >
+                {submitting ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.submitText}>{t('submitRequest')}</Text>
+                )}
+              </TouchableOpacity>
+            </AppCard>
+          ) : null}
 
-      <Modal visible={showDatePicker} transparent animationType="slide" onRequestClose={() => setShowDatePicker(false)}>
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setShowDatePicker(false)}
-          testID="student-appointments.date-modal-backdrop"
+          {recurringSlots.length > 0 ? (
+            <>
+              <SectionHeader title={isAr ? 'المواعيد الأسبوعية الثابتة' : 'Standing weekly slots'} colors={COLORS} />
+              <View style={styles.listStack}>
+                {recurringSlots.map((slot, index) => (
+                  <AppCard
+                    key={slot.id}
+                    colors={COLORS}
+                    style={styles.appointmentCard}
+                    testID={`student-appointments.recurring-slot.${index}`}
+                  >
+                    <View style={styles.appointmentInfo}>
+                      <Text style={styles.rowTitle}>{dayName(slot.dayOfWeek, isAr)}</Text>
+                      <Text style={styles.rowMeta}>
+                        {slot.time} - {slot.durationMinutes} {t('minutes')}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() =>
+                        Alert.alert(
+                          isAr ? 'إلغاء الموعد الأسبوعي' : 'Cancel weekly slot',
+                          isAr
+                            ? 'لن يتم إنشاء مواعيد جديدة من هذا الموعد الثابت. الجلسات الحالية تبقى كما هي.'
+                            : 'No new sessions will be generated from this slot. Already-booked sessions stay as they are.',
+                          [
+                            { text: t('cancel'), style: 'cancel' },
+                            { text: isAr ? 'نعم، إلغاء' : 'Yes, cancel', onPress: () => cancelSlot(slot.id) },
+                          ]
+                        )
+                      }
+                      testID={`student-appointments.recurring-slot-cancel.${index}`}
+                    >
+                      <Ionicons name="close-circle-outline" size={22} color={COLORS.error} />
+                    </TouchableOpacity>
+                  </AppCard>
+                ))}
+              </View>
+            </>
+          ) : null}
+
+          {isLoading && !refreshing ? (
+            <ActivityIndicator color={COLORS.primary} style={styles.loader} />
+          ) : (
+            <>
+              <SectionHeader title={t('pendingAppointments')} colors={COLORS} />
+              {pending.length > 0 ? (
+                <View style={styles.listStack}>{pending.map(({ item, index }) => renderAppointment(item, index))}</View>
+              ) : (
+                <AppCard colors={COLORS}>
+                  <EmptyState
+                    colors={COLORS}
+                    icon="time-outline"
+                    title={isAr ? 'لا توجد مواعيد معلقة' : 'No pending sessions'}
+                    description={isAr ? 'أي طلب جديد سيظهر هنا.' : 'New requests will appear here.'}
+                  />
+                </AppCard>
+              )}
+
+              <SectionHeader title={t('history')} colors={COLORS} />
+              {decided.length > 0 ? (
+                <View style={styles.listStack}>{decided.map(({ item, index }) => renderAppointment(item, index))}</View>
+              ) : (
+                <AppCard colors={COLORS}>
+                  <Text style={styles.emptyLine}>{t('noAppointments')}</Text>
+                </AppCard>
+              )}
+            </>
+          )}
+        </ScrollView>
+
+        <Modal
+          visible={showDatePicker}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setShowDatePicker(false)}
         >
           <Pressable
-            style={styles.modalSheet}
-            onPress={() => {}}
-            accessible={false}
-            testID="student-appointments.date-modal-sheet"
+            style={styles.modalBackdrop}
+            onPress={() => setShowDatePicker(false)}
+            testID="student-appointments.date-modal-backdrop"
           >
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{isAr ? 'اختر التاريخ' : 'Select date'}</Text>
-              <TouchableOpacity
-                onPress={() => setShowDatePicker(false)}
-                accessibilityRole="button"
-                accessibilityLabel={t('close')}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                testID="student-appointments.date-modal-close"
-              >
-                <Ionicons name="close" size={22} color={COLORS.textSecondary} />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={dateOptions}
-              keyExtractor={(value) => value}
-              style={styles.dateList}
-              initialNumToRender={14}
-              renderItem={({ item, index }) => {
-                const selected = item === dateStr;
-                return (
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={() => {
-                      setDateStr(item);
-                      setShowDatePicker(false);
-                    }}
-                    style={[
-                      styles.dateRow,
-                      { flexDirection: isAr ? 'row-reverse' : 'row' },
-                      selected && styles.dateRowActive,
-                    ]}
-                    testID={`student-appointments.date-option.${index}`}
-                  >
-                    <Text style={[styles.dateRowText, selected && styles.dateRowTextActive]}>
-                      {formatDate(item, i18n.language)}
-                    </Text>
-                    {selected ? <Ionicons name="checkmark" size={18} color={COLORS.primary} /> : null}
-                  </TouchableOpacity>
-                );
-              }}
-            />
+            <Pressable
+              style={styles.modalSheet}
+              onPress={() => {}}
+              accessible={false}
+              testID="student-appointments.date-modal-sheet"
+            >
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>{isAr ? 'اختر التاريخ' : 'Select date'}</Text>
+                <TouchableOpacity
+                  onPress={() => setShowDatePicker(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('close')}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  testID="student-appointments.date-modal-close"
+                >
+                  <Ionicons name="close" size={22} color={COLORS.textSecondary} />
+                </TouchableOpacity>
+              </View>
+              <FlatList
+                data={dateOptions}
+                keyExtractor={(value) => value}
+                style={styles.dateList}
+                initialNumToRender={14}
+                renderItem={({ item, index }) => {
+                  const selected = item === dateStr;
+                  return (
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        setDateStr(item);
+                        setShowDatePicker(false);
+                      }}
+                      style={[
+                        styles.dateRow,
+                        { flexDirection: isAr ? 'row-reverse' : 'row' },
+                        selected && styles.dateRowActive,
+                      ]}
+                      testID={`student-appointments.date-option.${index}`}
+                    >
+                      <Text style={[styles.dateRowText, selected && styles.dateRowTextActive]}>
+                        {formatDate(item, i18n.language)}
+                      </Text>
+                      {selected ? <Ionicons name="checkmark" size={18} color={COLORS.primary} /> : null}
+                    </TouchableOpacity>
+                  );
+                }}
+              />
+            </Pressable>
           </Pressable>
-        </Pressable>
-      </Modal>
+        </Modal>
 
-      <Modal visible={showTimePicker} transparent animationType="slide" onRequestClose={() => setShowTimePicker(false)}>
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setShowTimePicker(false)}
-          testID="student-appointments.time-modal-backdrop"
+        <Modal
+          visible={showTimePicker}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setShowTimePicker(false)}
         >
           <Pressable
-            style={styles.modalSheet}
-            onPress={() => {}}
-            accessible={false}
-            testID="student-appointments.time-modal-sheet"
+            style={styles.modalBackdrop}
+            onPress={() => setShowTimePicker(false)}
+            testID="student-appointments.time-modal-backdrop"
           >
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{isAr ? 'اختر الوقت' : 'Select time'}</Text>
-              <TouchableOpacity
-                onPress={() => setShowTimePicker(false)}
-                accessibilityRole="button"
-                accessibilityLabel={t('close')}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                testID="student-appointments.time-modal-close"
-              >
-                <Ionicons name="close" size={22} color={COLORS.textSecondary} />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={timeOptions}
-              keyExtractor={(value) => value}
-              style={styles.dateList}
-              initialNumToRender={16}
-              renderItem={({ item, index }) => {
-                const selected = item === timeStr;
-                return (
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={() => {
-                      setTimeStr(item);
-                      setShowTimePicker(false);
-                    }}
-                    style={[
-                      styles.dateRow,
-                      { flexDirection: isAr ? 'row-reverse' : 'row' },
-                      selected && styles.dateRowActive,
-                    ]}
-                    testID={`student-appointments.time-option.${index}`}
-                  >
-                    <Text style={[styles.dateRowText, selected && styles.dateRowTextActive]}>{item}</Text>
-                    {selected ? <Ionicons name="checkmark" size={18} color={COLORS.primary} /> : null}
-                  </TouchableOpacity>
-                );
-              }}
-            />
+            <Pressable
+              style={styles.modalSheet}
+              onPress={() => {}}
+              accessible={false}
+              testID="student-appointments.time-modal-sheet"
+            >
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>{isAr ? 'اختر الوقت' : 'Select time'}</Text>
+                <TouchableOpacity
+                  onPress={() => setShowTimePicker(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('close')}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  testID="student-appointments.time-modal-close"
+                >
+                  <Ionicons name="close" size={22} color={COLORS.textSecondary} />
+                </TouchableOpacity>
+              </View>
+              <FlatList
+                data={timeOptions}
+                keyExtractor={(value) => value}
+                style={styles.dateList}
+                initialNumToRender={16}
+                renderItem={({ item, index }) => {
+                  const selected = item === timeStr;
+                  return (
+                    <TouchableOpacity
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        setTimeStr(item);
+                        setShowTimePicker(false);
+                      }}
+                      style={[
+                        styles.dateRow,
+                        { flexDirection: isAr ? 'row-reverse' : 'row' },
+                        selected && styles.dateRowActive,
+                      ]}
+                      testID={`student-appointments.time-option.${index}`}
+                    >
+                      <Text style={[styles.dateRowText, selected && styles.dateRowTextActive]}>{item}</Text>
+                      {selected ? <Ionicons name="checkmark" size={18} color={COLORS.primary} /> : null}
+                    </TouchableOpacity>
+                  );
+                }}
+              />
+            </Pressable>
           </Pressable>
-        </Pressable>
-      </Modal>
-
-      <BottomNav role="student" active="sessions" />
-    </View>
+        </Modal>
+      </View>
+    </RoleShell>
   );
 }
 
