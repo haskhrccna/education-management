@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { RADIUS, SHADOWS, SPACING } from '@/constants/theme';
 import { milestonesApi, MilestoneDefinition, MilestoneTriggerType } from '@/src/api/milestones';
-import { AdminShell } from '@/src/components/AdminShell';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
 
@@ -96,7 +96,7 @@ export default function AdminMilestonesScreen() {
   };
 
   return (
-    <AdminShell active="milestones">
+    <RoleShell role="admin" active="milestones">
       <SafeAreaView
         style={[styles.container, { backgroundColor: COLORS.background }]}
         edges={['top']}
@@ -229,7 +229,7 @@ export default function AdminMilestonesScreen() {
           />
         )}
       </SafeAreaView>
-    </AdminShell>
+    </RoleShell>
   );
 }
 

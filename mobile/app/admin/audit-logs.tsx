@@ -9,7 +9,7 @@ import { apiClient } from '@/src/api';
 import { AppText } from '@/src/components/AppText';
 import { AppCard, Avatar, EmptyState, StatusPill } from '@/src/components/design';
 import { SkeletonCard } from '@/src/components/SkeletonCard';
-import { AdminShell } from '@/src/components/AdminShell';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useAuditLogs } from '@/src/hooks/useAuditLogs';
 import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
@@ -90,7 +90,7 @@ export default function AuditLogsScreen() {
     row.user ? `${row.user.firstName} ${row.user.lastName}`.trim() : t('auditLogUnknownActor');
 
   return (
-    <AdminShell active="audit-logs">
+    <RoleShell role="admin" active="audit-logs">
       <SafeAreaView style={s.screen} edges={['top']} testID="admin-audit-logs.screen">
         <View style={s.appBar}>
           <TouchableOpacity
@@ -343,7 +343,7 @@ export default function AuditLogsScreen() {
           ) : null}
         </ScrollView>
       </SafeAreaView>
-    </AdminShell>
+    </RoleShell>
   );
 }
 

@@ -27,7 +27,7 @@ import {
   SectionHeader,
   StatusPill,
 } from '@/src/components/design';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import type { Appointment } from '@/src/api';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 import { isTodayDate } from '@/src/utils/date';
@@ -90,6 +90,7 @@ export default function TeacherHomeScreen() {
   const { t, i18n } = useTranslation();
   const isAr = i18n.language === 'ar';
   const logout = useAuthStore((s) => s.logout);
+  const user = useAuthStore((s) => s.user);
   const { colors: COLORS, darkMode } = useTheme();
   const styles = createStyles(COLORS);
 
@@ -270,372 +271,381 @@ export default function TeacherHomeScreen() {
   ];
 
   return (
-    <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="teacher-home.screen">
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + SPACING.lg }]}
-        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refreshAll} tintColor={COLORS.primary} />}
-      >
-        <View style={styles.topCard}>
-          <View>
-            <Text style={styles.eyebrow}>{isAr ? 'مساحة المعلم' : 'Teacher workspace'}</Text>
-            <Text style={styles.title}>{isAr ? 'التدريس' : 'Teaching'}</Text>
-            <Text style={styles.subtitle}>
-              {isAr
-                ? `${pendingAppointments.length + pendingChanges.length + pendingRecordings.length} عناصر تحتاج قراراً`
-                : `${pendingAppointments.length + pendingChanges.length + pendingRecordings.length} items need attention`}
-            </Text>
-          </View>
-          <View style={styles.headerActions}>
-            <View>
-              <TouchableOpacity
-                onPress={() => router.push('/notifications')}
-                style={{ marginEnd: SPACING.md }}
-                testID="teacher-home.notifications"
-              >
-                <Ionicons name="notifications-outline" size={22} color="#FFFFFF" />
-              </TouchableOpacity>
-              <IconButton
-                colors={COLORS}
-                icon="chatbubble-outline"
-                accessibilityLabel={isAr ? 'الرسائل' : 'Messages'}
-                onPress={() => router.push('/messages')}
-                testID="teacher-home.messages"
-              />
-              {unreadCount > 0 ? (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
-                </View>
-              ) : null}
-            </View>
-            <IconButton
-              colors={COLORS}
-              icon="shield-checkmark-outline"
-              tone="primary"
-              accessibilityLabel={isAr ? 'الحساب والخصوصية' : 'Account & Privacy'}
-              onPress={() => router.push('/account')}
-              testID="teacher-home.account"
-            />
-            <IconButton
-              colors={COLORS}
-              icon="log-out-outline"
-              tone="primary"
-              accessibilityLabel={isAr ? 'تسجيل الخروج' : 'Log out'}
-              onPress={handleLogout}
-              testID="teacher-home.logout"
-            />
-          </View>
-        </View>
-
-        {/* F6 Today-first cockpit: what needs doing NOW (S1-AC1). */}
-        <SectionHeader title={t('todaySection')} colors={COLORS} />
-        {todaysSessions.length === 0 ? (
-          <AppCard colors={COLORS}>
-            <Text style={styles.rowMeta}>{t('noSessionsToday')}</Text>
-          </AppCard>
-        ) : (
-          <View style={styles.listStack}>
-            {todaysSessions.map((session, index) => {
-              const name = fullName(session.student);
-              return (
-                <AppCard key={session.id} colors={COLORS} style={styles.studentCard}>
-                  <View style={styles.studentInfo}>
-                    <Text style={styles.rowTitle}>
-                      {session.requestedTime ?? '—'} · {name}
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel={t('gradeAction')}
-                    onPress={() =>
-                      router.push(
-                        `/teacher/grade-form?studentId=${session.student?.id ?? ''}&name=${encodeURIComponent(name)}`
-                      )
-                    }
-                    style={[styles.todayChip, { backgroundColor: COLORS.primary }]}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    testID={`teacher-home.today-grade.${index}`}
-                  >
-                    <Text style={styles.todayChipText}>{t('gradeAction')}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel={t('reviewAction')}
-                    onPress={() => router.push('/teacher/recordings')}
-                    style={[styles.todayChip, { backgroundColor: COLORS.primaryMuted }]}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    testID={`teacher-home.today-review.${index}`}
-                  >
-                    <Text style={[styles.todayChipText, { color: COLORS.primary }]}>{t('reviewAction')}</Text>
-                  </TouchableOpacity>
-                </AppCard>
-              );
-            })}
-          </View>
-        )}
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={t('pendingReviews')}
-          onPress={() => router.push('/teacher/recordings')}
-          activeOpacity={0.85}
-          testID="teacher-home.pending-reviews"
+    <RoleShell role="teacher" active="home">
+      <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="teacher-home.screen">
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.content, { paddingTop: insets.top + SPACING.lg }]}
+          refreshControl={
+            <RefreshControl refreshing={isRefreshing} onRefresh={refreshAll} tintColor={COLORS.primary} />
+          }
         >
-          <AppCard colors={COLORS} style={styles.studentCard}>
-            <Ionicons name="mic-outline" size={22} color={COLORS.primary} />
-            <View style={styles.studentInfo}>
-              <Text style={styles.rowTitle}>
-                {pendingRecordings.length} {t('pendingReviews')}
+          <View style={styles.topCard}>
+            <View>
+              <Text style={styles.eyebrow}>{isAr ? 'مساحة المعلم' : 'Teacher workspace'}</Text>
+              <Text style={styles.title}>
+                {user?.firstName ? t('salamGreeting', { name: user.firstName }) : t('adminHomeWelcome')}
+              </Text>
+              <Text style={styles.subtitle}>
+                {isAr
+                  ? `${pendingAppointments.length + pendingChanges.length + pendingRecordings.length} عناصر تحتاج قراراً`
+                  : `${pendingAppointments.length + pendingChanges.length + pendingRecordings.length} items need attention`}
               </Text>
             </View>
-            <Ionicons name={isAr ? 'chevron-back' : 'chevron-forward'} size={18} color={COLORS.textSecondary} />
-          </AppCard>
-        </TouchableOpacity>
-
-        <View style={styles.metricsRow}>
-          <MetricTile colors={COLORS} value={students.length} label={isAr ? 'طلاب' : 'Students'} />
-          <MetricTile
-            colors={COLORS}
-            value={pendingAppointments.length + pendingChanges.length}
-            label={isAr ? 'طلبات' : 'Pending'}
-            tone="gold"
-          />
-          <MetricTile
-            colors={COLORS}
-            value={pendingRecordings.length}
-            label={isAr ? 'تسجيلات' : 'Reviews'}
-            tone="info"
-          />
-        </View>
-
-        <View style={styles.quickGrid}>
-          {actionTiles.map((action) => (
-            <TouchableOpacity
-              key={action.id}
-              activeOpacity={0.85}
-              style={styles.actionTile}
-              onPress={() => router.push(action.route as any)}
-              testID={action.testID}
-            >
-              <View
-                style={[
-                  styles.actionIcon,
-                  action.tone === 'gold' && styles.actionIconGold,
-                  action.tone === 'info' && styles.actionIconInfo,
-                  action.tone === 'danger' && styles.actionIconDanger,
-                ]}
-              >
-                <Ionicons
-                  name={action.icon}
-                  size={22}
-                  color={
-                    action.tone === 'gold'
-                      ? COLORS.warning
-                      : action.tone === 'info'
-                        ? COLORS.info
-                        : action.tone === 'danger'
-                          ? COLORS.error
-                          : COLORS.primary
-                  }
+            <View style={styles.headerActions}>
+              <View>
+                <TouchableOpacity
+                  onPress={() => router.push('/notifications')}
+                  style={{ marginEnd: SPACING.md }}
+                  testID="teacher-home.notifications"
+                >
+                  <Ionicons name="notifications-outline" size={22} color="#FFFFFF" />
+                </TouchableOpacity>
+                <IconButton
+                  colors={COLORS}
+                  icon="chatbubble-outline"
+                  accessibilityLabel={isAr ? 'الرسائل' : 'Messages'}
+                  onPress={() => router.push('/messages')}
+                  testID="teacher-home.messages"
                 />
+                {unreadCount > 0 ? (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+                  </View>
+                ) : null}
               </View>
-              <Text style={styles.actionTitle}>{action.title}</Text>
-              <Text style={styles.actionSubtitle}>{action.subtitle}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+              <IconButton
+                colors={COLORS}
+                icon="shield-checkmark-outline"
+                tone="primary"
+                accessibilityLabel={isAr ? 'الحساب والخصوصية' : 'Account & Privacy'}
+                onPress={() => router.push('/account')}
+                testID="teacher-home.account"
+              />
+              <IconButton
+                colors={COLORS}
+                icon="log-out-outline"
+                tone="primary"
+                accessibilityLabel={isAr ? 'تسجيل الخروج' : 'Log out'}
+                onPress={handleLogout}
+                testID="teacher-home.logout"
+              />
+            </View>
+          </View>
 
-        <SectionHeader title={isAr ? 'قائمة الأولويات' : 'Priority queue'} colors={COLORS} />
-        {priorityAppointments.length === 0 && priorityRecordings.length === 0 && pendingChanges.length === 0 ? (
-          <AppCard colors={COLORS}>
-            <EmptyState
+          {/* F6 Today-first cockpit: what needs doing NOW (S1-AC1). */}
+          <SectionHeader title={t('todaySection')} colors={COLORS} />
+          {todaysSessions.length === 0 ? (
+            <AppCard colors={COLORS}>
+              <Text style={styles.rowMeta}>{t('noSessionsToday')}</Text>
+            </AppCard>
+          ) : (
+            <View style={styles.listStack}>
+              {todaysSessions.map((session, index) => {
+                const name = fullName(session.student);
+                return (
+                  <AppCard key={session.id} colors={COLORS} style={styles.studentCard}>
+                    <View style={styles.studentInfo}>
+                      <Text style={styles.rowTitle}>
+                        {session.requestedTime ?? '—'} · {name}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={t('gradeAction')}
+                      onPress={() =>
+                        router.push(
+                          `/teacher/grade-form?studentId=${session.student?.id ?? ''}&name=${encodeURIComponent(name)}`
+                        )
+                      }
+                      style={[styles.todayChip, { backgroundColor: COLORS.primary }]}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      testID={`teacher-home.today-grade.${index}`}
+                    >
+                      <Text style={styles.todayChipText}>{t('gradeAction')}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={t('reviewAction')}
+                      onPress={() => router.push('/teacher/recordings')}
+                      style={[styles.todayChip, { backgroundColor: COLORS.primaryMuted }]}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      testID={`teacher-home.today-review.${index}`}
+                    >
+                      <Text style={[styles.todayChipText, { color: COLORS.primary }]}>{t('reviewAction')}</Text>
+                    </TouchableOpacity>
+                  </AppCard>
+                );
+              })}
+            </View>
+          )}
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t('pendingReviews')}
+            onPress={() => router.push('/teacher/recordings')}
+            activeOpacity={0.85}
+            testID="teacher-home.pending-reviews"
+          >
+            <AppCard colors={COLORS} style={styles.studentCard}>
+              <Ionicons name="mic-outline" size={22} color={COLORS.primary} />
+              <View style={styles.studentInfo}>
+                <Text style={styles.rowTitle}>
+                  {pendingRecordings.length} {t('pendingReviews')}
+                </Text>
+              </View>
+              <Ionicons name={isAr ? 'chevron-back' : 'chevron-forward'} size={18} color={COLORS.textSecondary} />
+            </AppCard>
+          </TouchableOpacity>
+
+          <View style={styles.metricsRow}>
+            <MetricTile colors={COLORS} value={students.length} label={isAr ? 'طلاب' : 'Students'} />
+            <MetricTile
               colors={COLORS}
-              icon="checkmark-circle-outline"
-              title={isAr ? 'لا توجد عناصر عاجلة' : 'No urgent items'}
-              description={isAr ? 'كل شيء مستقر حالياً.' : 'Everything is clear for now.'}
+              value={pendingAppointments.length + pendingChanges.length}
+              label={isAr ? 'طلبات' : 'Pending'}
+              tone="gold"
             />
-          </AppCard>
-        ) : (
-          <View style={styles.listStack}>
-            {priorityAppointments.map((appointment, index) => {
-              const name = fullName(appointment.student);
-              return (
-                <TouchableOpacity
-                  key={appointment.id}
-                  activeOpacity={0.85}
-                  onPress={() => router.push('/teacher/appointments')}
-                  testID={`teacher-home.priority-appointment.${index}`}
-                >
-                  <AppCard colors={COLORS} style={styles.queueCard}>
-                    <Avatar colors={COLORS} label={name} />
-                    <View style={styles.queueInfo}>
-                      <Text style={styles.rowTitle}>{isAr ? `${name} طلب موعداً` : `${name} requested a session`}</Text>
-                      <Text style={styles.rowMeta}>
-                        {formatDate(appointment.requestedDate, i18n.language)} - {appointment.requestedTime ?? ''}
-                      </Text>
-                      <View style={styles.pillRow}>
-                        <StatusPill colors={COLORS} label={isAr ? 'مراجعة' : 'Review'} status="warning" />
-                      </View>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
-                  </AppCard>
-                </TouchableOpacity>
-              );
-            })}
-
-            {priorityRecordings.map((recording, index) => {
-              const name = fullName(recording.student);
-              return (
-                <TouchableOpacity
-                  key={recording.id}
-                  activeOpacity={0.85}
-                  onPress={() => router.push('/teacher/recordings')}
-                  testID={`teacher-home.priority-recording.${index}`}
-                >
-                  <AppCard colors={COLORS} style={styles.queueCard}>
-                    <View style={styles.recordingIcon}>
-                      <Ionicons name="mic-outline" size={22} color={COLORS.info} />
-                    </View>
-                    <View style={styles.queueInfo}>
-                      <Text style={styles.rowTitle}>{isAr ? 'تسجيل جديد للمراجعة' : 'New recitation to review'}</Text>
-                      <Text style={styles.rowMeta}>
-                        {name} - {recording.fileName}
-                      </Text>
-                      <StatusPill colors={COLORS} label={isAr ? 'مراجعة الآن' : 'Review now'} status="info" />
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
-                  </AppCard>
-                </TouchableOpacity>
-              );
-            })}
-
-            {pendingChanges.slice(0, 1).map((request: any, index) => {
-              const name = fullName(request.student);
-              return (
-                <TouchableOpacity
-                  key={request.id}
-                  activeOpacity={0.85}
-                  onPress={() => router.push('/teacher/appointments')}
-                  testID={`teacher-home.priority-change.${index}`}
-                >
-                  <AppCard colors={COLORS} style={styles.queueCard}>
-                    <View style={styles.changeIcon}>
-                      <Ionicons name="swap-horizontal-outline" size={22} color={COLORS.warning} />
-                    </View>
-                    <View style={styles.queueInfo}>
-                      <Text style={styles.rowTitle}>{name}</Text>
-                      <Text style={styles.rowMeta}>{isAr ? 'طلب تغيير معلم' : 'Teacher change request'}</Text>
-                    </View>
-                    <StatusPill colors={COLORS} label={isAr ? 'بانتظار' : 'Pending'} status="warning" />
-                  </AppCard>
-                </TouchableOpacity>
-              );
-            })}
+            <MetricTile
+              colors={COLORS}
+              value={pendingRecordings.length}
+              label={isAr ? 'تسجيلات' : 'Reviews'}
+              tone="info"
+            />
           </View>
-        )}
 
-        <SectionHeader
-          title={isAr ? 'طلاب يحتاجون متابعة' : 'Students needing attention'}
-          actionLabel={isAr ? 'عرض الكل' : 'View all'}
-          onActionPress={() => router.push('/teacher/appointments')}
-          colors={COLORS}
-          testID="teacher-home.students-view-all"
-        />
-        {atRiskStudents.length > 0 ? (
-          <View style={styles.listStack}>
-            {atRiskStudents.slice(0, 3).map((row, index) => {
-              const name = `${row.firstName} ${row.lastName}`.trim();
-              return (
-                <TouchableOpacity
-                  key={row.studentId}
-                  activeOpacity={0.85}
-                  onPress={() =>
-                    router.push(`/teacher/student-detail?id=${row.studentId}&name=${encodeURIComponent(name)}`)
-                  }
-                  testID={`teacher-home.student-card.${index}`}
+          <View style={styles.quickGrid}>
+            {actionTiles.map((action) => (
+              <TouchableOpacity
+                key={action.id}
+                activeOpacity={0.85}
+                style={styles.actionTile}
+                onPress={() => router.push(action.route as any)}
+                testID={action.testID}
+              >
+                <View
+                  style={[
+                    styles.actionIcon,
+                    action.tone === 'gold' && styles.actionIconGold,
+                    action.tone === 'info' && styles.actionIconInfo,
+                    action.tone === 'danger' && styles.actionIconDanger,
+                  ]}
                 >
-                  <AppCard colors={COLORS} style={styles.studentCard}>
-                    <Avatar colors={COLORS} label={name} size={38} />
-                    <View style={styles.studentInfo}>
-                      <Text style={styles.rowTitle}>{name}</Text>
-                      <View style={styles.pillRow}>
-                        {row.reasons.map((reason) => (
-                          <StatusPill
-                            key={reason}
-                            colors={COLORS}
-                            label={atRiskReasonLabel(reason, isAr)}
-                            status="warning"
-                          />
-                        ))}
-                      </View>
-                    </View>
-                  </AppCard>
-                </TouchableOpacity>
-              );
-            })}
+                  <Ionicons
+                    name={action.icon}
+                    size={22}
+                    color={
+                      action.tone === 'gold'
+                        ? COLORS.warning
+                        : action.tone === 'info'
+                          ? COLORS.info
+                          : action.tone === 'danger'
+                            ? COLORS.error
+                            : COLORS.primary
+                    }
+                  />
+                </View>
+                <Text style={styles.actionTitle}>{action.title}</Text>
+                <Text style={styles.actionSubtitle}>{action.subtitle}</Text>
+              </TouchableOpacity>
+            ))}
           </View>
-        ) : students.length > 0 ? (
-          <View style={styles.listStack}>
-            {students.slice(0, 5).map((student, index) => {
-              const name = fullName(student);
-              const progress = progressByStudent[student.id];
-              const tone = index % 2 === 0 ? 'primary' : 'gold';
-              return (
-                <TouchableOpacity
-                  key={student.id}
-                  activeOpacity={0.85}
-                  onPress={() =>
-                    router.push(`/teacher/student-detail?id=${student.id}&name=${encodeURIComponent(name)}`)
-                  }
-                  testID={`teacher-home.student-card.${index}`}
-                >
-                  <AppCard colors={COLORS} style={styles.studentCard}>
-                    <Avatar colors={COLORS} label={name} size={38} />
-                    <View style={styles.studentInfo}>
-                      <View style={styles.studentTop}>
-                        <Text style={styles.rowTitle}>{name}</Text>
-                        {progress?.percent != null ? <Text style={styles.percentText}>{progress.percent}%</Text> : null}
-                      </View>
-                      <Text style={styles.rowMeta}>
-                        {progress?.failed
-                          ? t('progressUnavailable')
-                          : (progress?.label ?? (isAr ? 'جار تحميل التقدم' : 'Loading progress'))}
-                      </Text>
-                      {progress &&
-                      !progress.failed &&
-                      (progress.pagesMemorized != null || progress.dueToday != null) ? (
-                        <Text style={styles.rowMeta}>
-                          {progress.pagesMemorized ?? '—'}/604 {t('pagesMemorized')} · {progress.dueToday ?? '—'}{' '}
-                          {t('dueToday')}
+
+          <SectionHeader title={isAr ? 'قائمة الأولويات' : 'Priority queue'} colors={COLORS} />
+          {priorityAppointments.length === 0 && priorityRecordings.length === 0 && pendingChanges.length === 0 ? (
+            <AppCard colors={COLORS}>
+              <EmptyState
+                colors={COLORS}
+                icon="checkmark-circle-outline"
+                title={isAr ? 'لا توجد عناصر عاجلة' : 'No urgent items'}
+                description={isAr ? 'كل شيء مستقر حالياً.' : 'Everything is clear for now.'}
+              />
+            </AppCard>
+          ) : (
+            <View style={styles.listStack}>
+              {priorityAppointments.map((appointment, index) => {
+                const name = fullName(appointment.student);
+                return (
+                  <TouchableOpacity
+                    key={appointment.id}
+                    activeOpacity={0.85}
+                    onPress={() => router.push('/teacher/appointments')}
+                    testID={`teacher-home.priority-appointment.${index}`}
+                  >
+                    <AppCard colors={COLORS} style={styles.queueCard}>
+                      <Avatar colors={COLORS} label={name} />
+                      <View style={styles.queueInfo}>
+                        <Text style={styles.rowTitle}>
+                          {isAr ? `${name} طلب موعداً` : `${name} requested a session`}
                         </Text>
-                      ) : null}
-                      {progress?.percent != null ? (
-                        <ProgressBar
-                          colors={COLORS}
-                          percent={progress.percent}
-                          tone={tone === 'gold' ? 'gold' : 'primary'}
-                        />
-                      ) : null}
-                    </View>
-                  </AppCard>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        ) : (
-          <AppCard colors={COLORS}>
-            <EmptyState
-              colors={COLORS}
-              icon="people-outline"
-              title={isAr ? 'لا يوجد طلاب بعد' : 'No students yet'}
-              description={
-                isAr ? 'سيظهر الطلاب بعد قبول المواعيد.' : 'Students appear here after sessions are accepted.'
-              }
-            />
-          </AppCard>
-        )}
-      </ScrollView>
-      <BottomNav role="teacher" active="home" />
-    </View>
+                        <Text style={styles.rowMeta}>
+                          {formatDate(appointment.requestedDate, i18n.language)} - {appointment.requestedTime ?? ''}
+                        </Text>
+                        <View style={styles.pillRow}>
+                          <StatusPill colors={COLORS} label={isAr ? 'مراجعة' : 'Review'} status="warning" />
+                        </View>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
+                    </AppCard>
+                  </TouchableOpacity>
+                );
+              })}
+
+              {priorityRecordings.map((recording, index) => {
+                const name = fullName(recording.student);
+                return (
+                  <TouchableOpacity
+                    key={recording.id}
+                    activeOpacity={0.85}
+                    onPress={() => router.push('/teacher/recordings')}
+                    testID={`teacher-home.priority-recording.${index}`}
+                  >
+                    <AppCard colors={COLORS} style={styles.queueCard}>
+                      <View style={styles.recordingIcon}>
+                        <Ionicons name="mic-outline" size={22} color={COLORS.info} />
+                      </View>
+                      <View style={styles.queueInfo}>
+                        <Text style={styles.rowTitle}>{isAr ? 'تسجيل جديد للمراجعة' : 'New recitation to review'}</Text>
+                        <Text style={styles.rowMeta}>
+                          {name} - {recording.fileName}
+                        </Text>
+                        <StatusPill colors={COLORS} label={isAr ? 'مراجعة الآن' : 'Review now'} status="info" />
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
+                    </AppCard>
+                  </TouchableOpacity>
+                );
+              })}
+
+              {pendingChanges.slice(0, 1).map((request: any, index) => {
+                const name = fullName(request.student);
+                return (
+                  <TouchableOpacity
+                    key={request.id}
+                    activeOpacity={0.85}
+                    onPress={() => router.push('/teacher/appointments')}
+                    testID={`teacher-home.priority-change.${index}`}
+                  >
+                    <AppCard colors={COLORS} style={styles.queueCard}>
+                      <View style={styles.changeIcon}>
+                        <Ionicons name="swap-horizontal-outline" size={22} color={COLORS.warning} />
+                      </View>
+                      <View style={styles.queueInfo}>
+                        <Text style={styles.rowTitle}>{name}</Text>
+                        <Text style={styles.rowMeta}>{isAr ? 'طلب تغيير معلم' : 'Teacher change request'}</Text>
+                      </View>
+                      <StatusPill colors={COLORS} label={isAr ? 'بانتظار' : 'Pending'} status="warning" />
+                    </AppCard>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
+
+          <SectionHeader
+            title={isAr ? 'طلاب يحتاجون متابعة' : 'Students needing attention'}
+            actionLabel={isAr ? 'عرض الكل' : 'View all'}
+            onActionPress={() => router.push('/teacher/appointments')}
+            colors={COLORS}
+            testID="teacher-home.students-view-all"
+          />
+          {atRiskStudents.length > 0 ? (
+            <View style={styles.listStack}>
+              {atRiskStudents.slice(0, 3).map((row, index) => {
+                const name = `${row.firstName} ${row.lastName}`.trim();
+                return (
+                  <TouchableOpacity
+                    key={row.studentId}
+                    activeOpacity={0.85}
+                    onPress={() =>
+                      router.push(`/teacher/student-detail?id=${row.studentId}&name=${encodeURIComponent(name)}`)
+                    }
+                    testID={`teacher-home.student-card.${index}`}
+                  >
+                    <AppCard colors={COLORS} style={styles.studentCard}>
+                      <Avatar colors={COLORS} label={name} size={38} />
+                      <View style={styles.studentInfo}>
+                        <Text style={styles.rowTitle}>{name}</Text>
+                        <View style={styles.pillRow}>
+                          {row.reasons.map((reason) => (
+                            <StatusPill
+                              key={reason}
+                              colors={COLORS}
+                              label={atRiskReasonLabel(reason, isAr)}
+                              status="warning"
+                            />
+                          ))}
+                        </View>
+                      </View>
+                    </AppCard>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ) : students.length > 0 ? (
+            <View style={styles.listStack}>
+              {students.slice(0, 5).map((student, index) => {
+                const name = fullName(student);
+                const progress = progressByStudent[student.id];
+                const tone = index % 2 === 0 ? 'primary' : 'gold';
+                return (
+                  <TouchableOpacity
+                    key={student.id}
+                    activeOpacity={0.85}
+                    onPress={() =>
+                      router.push(`/teacher/student-detail?id=${student.id}&name=${encodeURIComponent(name)}`)
+                    }
+                    testID={`teacher-home.student-card.${index}`}
+                  >
+                    <AppCard colors={COLORS} style={styles.studentCard}>
+                      <Avatar colors={COLORS} label={name} size={38} />
+                      <View style={styles.studentInfo}>
+                        <View style={styles.studentTop}>
+                          <Text style={styles.rowTitle}>{name}</Text>
+                          {progress?.percent != null ? (
+                            <Text style={styles.percentText}>{progress.percent}%</Text>
+                          ) : null}
+                        </View>
+                        <Text style={styles.rowMeta}>
+                          {progress?.failed
+                            ? t('progressUnavailable')
+                            : (progress?.label ?? (isAr ? 'جار تحميل التقدم' : 'Loading progress'))}
+                        </Text>
+                        {progress &&
+                        !progress.failed &&
+                        (progress.pagesMemorized != null || progress.dueToday != null) ? (
+                          <Text style={styles.rowMeta}>
+                            {progress.pagesMemorized ?? '—'}/604 {t('pagesMemorized')} · {progress.dueToday ?? '—'}{' '}
+                            {t('dueToday')}
+                          </Text>
+                        ) : null}
+                        {progress?.percent != null ? (
+                          <ProgressBar
+                            colors={COLORS}
+                            percent={progress.percent}
+                            tone={tone === 'gold' ? 'gold' : 'primary'}
+                          />
+                        ) : null}
+                      </View>
+                    </AppCard>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ) : (
+            <AppCard colors={COLORS}>
+              <EmptyState
+                colors={COLORS}
+                icon="people-outline"
+                title={isAr ? 'لا يوجد طلاب بعد' : 'No students yet'}
+                description={
+                  isAr ? 'سيظهر الطلاب بعد قبول المواعيد.' : 'Students appear here after sessions are accepted.'
+                }
+              />
+            </AppCard>
+          )}
+        </ScrollView>
+      </View>
+    </RoleShell>
   );
 }
 

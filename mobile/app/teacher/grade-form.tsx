@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { appointmentsApi, gradesApi, memorizationApi, Surah } from '@/src/api';
 import { SHADOWS, RADIUS, SPACING } from '@/constants/theme';
 import { useTheme } from '@/src/hooks/useTheme';
+import { RoleShell } from '@/src/components/RoleShell';
 const GRADE_TYPES = ['QUIZ', 'ASSIGNMENT', 'EXAM', 'ORAL', 'PARTICIPATION'] as const;
 type GradeType = (typeof GRADE_TYPES)[number];
 
@@ -102,175 +103,179 @@ export default function GradeFormScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }} edges={['top']} testID="grade-form.screen">
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        {/* Header */}
-        <View style={[styles.header, { backgroundColor: COLORS.primary }]} testID="grade-form.header">
-          <TouchableOpacity onPress={() => router.back()} testID="grade-form.back">
-            <Ionicons
-              name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
-              size={22}
-              color="rgba(255,255,255,0.85)"
-              style={styles.backText}
-            />
-          </TouchableOpacity>
-          <Text style={styles.title}>{t('addGrade')}</Text>
-          <Text style={styles.subtitle}>{t('assessRecitation')}</Text>
-        </View>
-
-        {/* Form */}
-        <View style={styles.form}>
-          {/* Student picker */}
-          <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('studentLabel')}</Text>
-          {isLoadingStudents ? (
-            <ActivityIndicator color={COLORS.primary} />
-          ) : students.length === 0 ? (
-            <Text style={{ color: COLORS.textSecondary, fontSize: 14 }}>{t('noAcceptedStudents')}</Text>
-          ) : (
-            <View style={styles.chipRow}>
-              {students.map((s, index) => (
-                <TouchableOpacity
-                  key={s.id}
-                  style={[
-                    styles.chip,
-                    { borderColor: COLORS.primary },
-                    selectedStudentId === s.id && { backgroundColor: COLORS.primary },
-                  ]}
-                  onPress={() => setSelectedStudentId(s.id)}
-                  testID={`grade-form.student-select.${index}`}
-                >
-                  <Text style={[styles.chipText, { color: selectedStudentId === s.id ? '#fff' : COLORS.textPrimary }]}>
-                    {s.firstName} {s.lastName}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
-
-          {/* Surah picker */}
-          <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('surahLabel')}</Text>
-          {isLoadingSurahs ? (
-            <ActivityIndicator color={COLORS.primary} />
-          ) : (
-            <View style={styles.chipRow}>
-              <TouchableOpacity
-                style={[
-                  styles.chip,
-                  { borderColor: COLORS.primary },
-                  selectedSurahId === null && { backgroundColor: COLORS.primary },
-                ]}
-                onPress={() => setSelectedSurahId(null)}
-                testID="grade-form.surah-select.overall"
-              >
-                <Text style={[styles.chipText, { color: selectedSurahId === null ? '#fff' : COLORS.textPrimary }]}>
-                  {t('overallRecital')}
-                </Text>
-              </TouchableOpacity>
-              {surahs.map((s, index) => (
-                <TouchableOpacity
-                  key={s.id}
-                  style={[
-                    styles.chip,
-                    { borderColor: COLORS.primary },
-                    selectedSurahId === s.id && { backgroundColor: COLORS.primary },
-                  ]}
-                  onPress={() => setSelectedSurahId(s.id)}
-                  testID={`grade-form.surah-select.${index}`}
-                >
-                  <Text style={[styles.chipText, { color: selectedSurahId === s.id ? '#fff' : COLORS.textPrimary }]}>
-                    {isRTL ? `${s.number}. ${s.nameAr}` : `${s.number}. ${s.nameEn}`}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
-
-          {/* Score */}
-          <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('scoreLabel')}</Text>
-          <TextInput
-            style={[styles.input, { backgroundColor: COLORS.surface, color: COLORS.textPrimary }]}
-            placeholder={t('scorePlaceholder')}
-            placeholderTextColor={COLORS.textMuted}
-            value={score}
-            onChangeText={setScore}
-            keyboardType="numeric"
-            testID="grade-form.grade-input"
-          />
-
-          {/* Type */}
-          <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('typeLabel')}</Text>
-          <View style={styles.chipRow}>
-            {GRADE_TYPES.map((gradeType, index) => (
-              <TouchableOpacity
-                key={gradeType}
-                style={[
-                  styles.chip,
-                  { borderColor: COLORS.primary },
-                  type === gradeType && { backgroundColor: COLORS.primary },
-                ]}
-                onPress={() => setType(gradeType)}
-                testID={`grade-form.type-chip.${index}`}
-              >
-                <Text style={[styles.chipText, { color: type === gradeType ? '#fff' : COLORS.textPrimary }]}>
-                  {TYPE_LABELS[gradeType] ?? gradeType}
-                </Text>
-              </TouchableOpacity>
-            ))}
+    <RoleShell role="teacher" active="none" showBottomNav={false}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }} edges={['top']} testID="grade-form.screen">
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+          {/* Header */}
+          <View style={[styles.header, { backgroundColor: COLORS.primary }]} testID="grade-form.header">
+            <TouchableOpacity onPress={() => router.back()} testID="grade-form.back">
+              <Ionicons
+                name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
+                size={22}
+                color="rgba(255,255,255,0.85)"
+                style={styles.backText}
+              />
+            </TouchableOpacity>
+            <Text style={styles.title}>{t('addGrade')}</Text>
+            <Text style={styles.subtitle}>{t('assessRecitation')}</Text>
           </View>
 
-          {/* Notes */}
-          <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('notesOptional')}</Text>
-          <TextInput
-            style={[
-              styles.input,
-              styles.notesInput,
-              {
-                backgroundColor: COLORS.surface,
-                color: COLORS.textPrimary,
-                textAlign: isRTL ? 'right' : 'left',
-                writingDirection: isRTL ? 'rtl' : 'ltr',
-              },
-            ]}
-            placeholder={t('notesPlaceholder')}
-            placeholderTextColor={COLORS.textMuted}
-            value={notes}
-            onChangeText={setNotes}
-            multiline
-            numberOfLines={3}
-            testID="grade-form.notes-input"
-          />
-
-          {/* Submit */}
-          <TouchableOpacity
-            style={[
-              styles.submitBtn,
-              {
-                backgroundColor: canSubmit ? COLORS.primary : (COLORS.textMuted ?? '#9ca3af'),
-              },
-            ]}
-            onPress={handleSubmit}
-            disabled={!canSubmit}
-            activeOpacity={0.8}
-            testID="grade-form.submit"
-          >
-            {isSubmitting ? (
-              <ActivityIndicator color="#fff" />
+          {/* Form */}
+          <View style={styles.form}>
+            {/* Student picker */}
+            <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('studentLabel')}</Text>
+            {isLoadingStudents ? (
+              <ActivityIndicator color={COLORS.primary} />
+            ) : students.length === 0 ? (
+              <Text style={{ color: COLORS.textSecondary, fontSize: 14 }}>{t('noAcceptedStudents')}</Text>
             ) : (
-              <Text style={styles.submitText}>{t('submitGrade')}</Text>
+              <View style={styles.chipRow}>
+                {students.map((s, index) => (
+                  <TouchableOpacity
+                    key={s.id}
+                    style={[
+                      styles.chip,
+                      { borderColor: COLORS.primary },
+                      selectedStudentId === s.id && { backgroundColor: COLORS.primary },
+                    ]}
+                    onPress={() => setSelectedStudentId(s.id)}
+                    testID={`grade-form.student-select.${index}`}
+                  >
+                    <Text
+                      style={[styles.chipText, { color: selectedStudentId === s.id ? '#fff' : COLORS.textPrimary }]}
+                    >
+                      {s.firstName} {s.lastName}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
             )}
-          </TouchableOpacity>
 
-          {/* Cancel */}
-          <TouchableOpacity
-            style={[styles.cancelBtn, { backgroundColor: COLORS.surface }]}
-            onPress={() => router.back()}
-            testID="grade-form.cancel"
-          >
-            <Text style={[styles.cancelText, { color: COLORS.textSecondary }]}>{t('cancel')}</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+            {/* Surah picker */}
+            <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('surahLabel')}</Text>
+            {isLoadingSurahs ? (
+              <ActivityIndicator color={COLORS.primary} />
+            ) : (
+              <View style={styles.chipRow}>
+                <TouchableOpacity
+                  style={[
+                    styles.chip,
+                    { borderColor: COLORS.primary },
+                    selectedSurahId === null && { backgroundColor: COLORS.primary },
+                  ]}
+                  onPress={() => setSelectedSurahId(null)}
+                  testID="grade-form.surah-select.overall"
+                >
+                  <Text style={[styles.chipText, { color: selectedSurahId === null ? '#fff' : COLORS.textPrimary }]}>
+                    {t('overallRecital')}
+                  </Text>
+                </TouchableOpacity>
+                {surahs.map((s, index) => (
+                  <TouchableOpacity
+                    key={s.id}
+                    style={[
+                      styles.chip,
+                      { borderColor: COLORS.primary },
+                      selectedSurahId === s.id && { backgroundColor: COLORS.primary },
+                    ]}
+                    onPress={() => setSelectedSurahId(s.id)}
+                    testID={`grade-form.surah-select.${index}`}
+                  >
+                    <Text style={[styles.chipText, { color: selectedSurahId === s.id ? '#fff' : COLORS.textPrimary }]}>
+                      {isRTL ? `${s.number}. ${s.nameAr}` : `${s.number}. ${s.nameEn}`}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+
+            {/* Score */}
+            <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('scoreLabel')}</Text>
+            <TextInput
+              style={[styles.input, { backgroundColor: COLORS.surface, color: COLORS.textPrimary }]}
+              placeholder={t('scorePlaceholder')}
+              placeholderTextColor={COLORS.textMuted}
+              value={score}
+              onChangeText={setScore}
+              keyboardType="numeric"
+              testID="grade-form.grade-input"
+            />
+
+            {/* Type */}
+            <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('typeLabel')}</Text>
+            <View style={styles.chipRow}>
+              {GRADE_TYPES.map((gradeType, index) => (
+                <TouchableOpacity
+                  key={gradeType}
+                  style={[
+                    styles.chip,
+                    { borderColor: COLORS.primary },
+                    type === gradeType && { backgroundColor: COLORS.primary },
+                  ]}
+                  onPress={() => setType(gradeType)}
+                  testID={`grade-form.type-chip.${index}`}
+                >
+                  <Text style={[styles.chipText, { color: type === gradeType ? '#fff' : COLORS.textPrimary }]}>
+                    {TYPE_LABELS[gradeType] ?? gradeType}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            {/* Notes */}
+            <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('notesOptional')}</Text>
+            <TextInput
+              style={[
+                styles.input,
+                styles.notesInput,
+                {
+                  backgroundColor: COLORS.surface,
+                  color: COLORS.textPrimary,
+                  textAlign: isRTL ? 'right' : 'left',
+                  writingDirection: isRTL ? 'rtl' : 'ltr',
+                },
+              ]}
+              placeholder={t('notesPlaceholder')}
+              placeholderTextColor={COLORS.textMuted}
+              value={notes}
+              onChangeText={setNotes}
+              multiline
+              numberOfLines={3}
+              testID="grade-form.notes-input"
+            />
+
+            {/* Submit */}
+            <TouchableOpacity
+              style={[
+                styles.submitBtn,
+                {
+                  backgroundColor: canSubmit ? COLORS.primary : (COLORS.textMuted ?? '#9ca3af'),
+                },
+              ]}
+              onPress={handleSubmit}
+              disabled={!canSubmit}
+              activeOpacity={0.8}
+              testID="grade-form.submit"
+            >
+              {isSubmitting ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.submitText}>{t('submitGrade')}</Text>
+              )}
+            </TouchableOpacity>
+
+            {/* Cancel */}
+            <TouchableOpacity
+              style={[styles.cancelBtn, { backgroundColor: COLORS.surface }]}
+              onPress={() => router.back()}
+              testID="grade-form.cancel"
+            >
+              <Text style={[styles.cancelText, { color: COLORS.textSecondary }]}>{t('cancel')}</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </RoleShell>
   );
 }
 

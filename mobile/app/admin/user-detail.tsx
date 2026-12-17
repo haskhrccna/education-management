@@ -19,7 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SHADOWS, RADIUS, SPACING } from '@/constants/theme';
 import { useTheme } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
-import { AdminShell } from '@/src/components/AdminShell';
+import { RoleShell } from '@/src/components/RoleShell';
 export default function UserDetailScreen() {
   const { isDesktopWeb } = useResponsive();
   const router = useRouter();
@@ -138,7 +138,7 @@ export default function UserDetailScreen() {
   });
 
   return (
-    <AdminShell active="none" showBottomNav={false}>
+    <RoleShell role="admin" active="none" showBottomNav={false}>
       <SafeAreaView style={styles.container} edges={['top']} testID="admin-user-detail.screen">
         {/* Header */}
         <View style={styles.header}>
@@ -428,7 +428,7 @@ export default function UserDetailScreen() {
           )}
         </ScrollView>
       </SafeAreaView>
-    </AdminShell>
+    </RoleShell>
   );
 }
 

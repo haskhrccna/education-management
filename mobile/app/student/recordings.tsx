@@ -18,7 +18,7 @@ import { Recording, getRecordingStatus } from '@/src/api';
 import { appendAudioFile, resolveAudioUpload } from '@/src/api/recordings';
 import { Ionicons } from '@expo/vector-icons';
 import { SHADOWS, RADIUS, SPACING } from '@/constants/theme';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 type AudioModule = typeof import('expo-av');
 
@@ -211,133 +211,134 @@ export default function StudentRecordingsScreen() {
   const isRecording = recording !== null;
 
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: COLORS.background }}
-      edges={['top']}
-      testID="student-recordings.screen"
-    >
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" testID="student-recordings.back">
-          <Ionicons
-            name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
-            size={22}
-            color="rgba(255,255,255,0.85)"
-            style={styles.backIcon}
-          />
-        </TouchableOpacity>
-        <Text style={styles.title}>{t('recordings')}</Text>
-        <Text style={styles.subtitle}>
-          {recordings.length} {t('recordingsCount')}
-        </Text>
-      </View>
+    <RoleShell role="student" active="recordings">
+      <SafeAreaView
+        style={{ flex: 1, backgroundColor: COLORS.background }}
+        edges={['top']}
+        testID="student-recordings.screen"
+      >
+        <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+          <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" testID="student-recordings.back">
+            <Ionicons
+              name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
+              size={22}
+              color="rgba(255,255,255,0.85)"
+              style={styles.backIcon}
+            />
+          </TouchableOpacity>
+          <Text style={styles.title}>{t('recordings')}</Text>
+          <Text style={styles.subtitle}>
+            {recordings.length} {t('recordingsCount')}
+          </Text>
+        </View>
 
-      {/* Action area */}
-      <View style={styles.actionWrap}>
-        {isRecording ? (
-          <View
-            style={[styles.recordingBanner, { backgroundColor: COLORS.errorLight, borderColor: COLORS.error }]}
-            testID="student-recordings.recording-banner"
-          >
-            <View style={[styles.pulseDot, { backgroundColor: COLORS.error }]} />
-            <View style={{ flex: 1, marginHorizontal: SPACING.md }}>
-              <Text style={[styles.recordingLabel, { color: COLORS.error }]}>{t('recordingInProgress')}</Text>
-              <Text style={[styles.recordingTime, { color: COLORS.textPrimary }]}>
-                {formatDuration(recordingMillis)}
-              </Text>
+        {/* Action area */}
+        <View style={styles.actionWrap}>
+          {isRecording ? (
+            <View
+              style={[styles.recordingBanner, { backgroundColor: COLORS.errorLight, borderColor: COLORS.error }]}
+              testID="student-recordings.recording-banner"
+            >
+              <View style={[styles.pulseDot, { backgroundColor: COLORS.error }]} />
+              <View style={{ flex: 1, marginHorizontal: SPACING.md }}>
+                <Text style={[styles.recordingLabel, { color: COLORS.error }]}>{t('recordingInProgress')}</Text>
+                <Text style={[styles.recordingTime, { color: COLORS.textPrimary }]}>
+                  {formatDuration(recordingMillis)}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={cancelRecording}
+                style={[styles.smallBtn, { backgroundColor: COLORS.surface, borderColor: COLORS.error }]}
+                accessibilityLabel={t('cancel')}
+                testID="student-recordings.cancel-recording"
+              >
+                <Ionicons name="close-outline" size={22} color={COLORS.error} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={stopAndUploadRecording}
+                style={[
+                  styles.smallBtn,
+                  { backgroundColor: COLORS.error, marginStart: SPACING.sm, borderColor: COLORS.error },
+                ]}
+                accessibilityLabel={t('stopRecording')}
+                testID="student-recordings.stop-recording"
+              >
+                <Ionicons name="stop-outline" size={22} color="#FFFFFF" />
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity
-              onPress={cancelRecording}
-              style={[styles.smallBtn, { backgroundColor: COLORS.surface, borderColor: COLORS.error }]}
-              accessibilityLabel={t('cancel')}
-              testID="student-recordings.cancel-recording"
-            >
-              <Ionicons name="close-outline" size={22} color={COLORS.error} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={stopAndUploadRecording}
-              style={[
-                styles.smallBtn,
-                { backgroundColor: COLORS.error, marginStart: SPACING.sm, borderColor: COLORS.error },
-              ]}
-              accessibilityLabel={t('stopRecording')}
-              testID="student-recordings.stop-recording"
-            >
-              <Ionicons name="stop-outline" size={22} color="#FFFFFF" />
+          ) : (
+            <View style={styles.actionRow}>
+              <TouchableOpacity
+                onPress={startRecording}
+                disabled={uploading}
+                activeOpacity={0.85}
+                style={[styles.actionBtn, { backgroundColor: COLORS.primary, opacity: uploading ? 0.5 : 1 }]}
+                testID="student-recordings.record"
+              >
+                <Ionicons name="radio-button-on-outline" size={24} color="#FFFFFF" style={styles.actionIcon} />
+                <Text style={styles.actionLabel}>{t('recordAudio')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={pickAudio}
+                disabled={uploading}
+                activeOpacity={0.85}
+                style={[
+                  styles.actionBtn,
+                  styles.actionBtnAlt,
+                  { backgroundColor: COLORS.surface, borderColor: COLORS.primary, opacity: uploading ? 0.5 : 1 },
+                ]}
+                testID="student-recordings.pick-audio"
+              >
+                <Ionicons name="musical-note-outline" size={24} color={COLORS.primary} style={styles.actionIcon} />
+                <Text style={[styles.actionLabel, { color: COLORS.primary }]}>{t('pickAudioFile')}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {uploading && (
+            <View style={[styles.uploadingBar, { backgroundColor: COLORS.primaryMuted }]}>
+              <ActivityIndicator color={COLORS.primary} size="small" />
+              <Text style={[styles.uploadingText, { color: COLORS.primary }]}>{t('uploadInProgress')}</Text>
+            </View>
+          )}
+        </View>
+
+        {error ? (
+          <View style={styles.center}>
+            <Text style={{ color: COLORS.error, marginBottom: SPACING.md, textAlign: 'center' }}>{error}</Text>
+            <TouchableOpacity onPress={refresh} testID="student-recordings.retry">
+              <Text style={{ color: COLORS.primary, fontWeight: '700' }}>{t('retry')}</Text>
             </TouchableOpacity>
           </View>
         ) : (
-          <View style={styles.actionRow}>
-            <TouchableOpacity
-              onPress={startRecording}
-              disabled={uploading}
-              activeOpacity={0.85}
-              style={[styles.actionBtn, { backgroundColor: COLORS.primary, opacity: uploading ? 0.5 : 1 }]}
-              testID="student-recordings.record"
-            >
-              <Ionicons name="radio-button-on-outline" size={24} color="#FFFFFF" style={styles.actionIcon} />
-              <Text style={styles.actionLabel}>{t('recordAudio')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={pickAudio}
-              disabled={uploading}
-              activeOpacity={0.85}
-              style={[
-                styles.actionBtn,
-                styles.actionBtnAlt,
-                { backgroundColor: COLORS.surface, borderColor: COLORS.primary, opacity: uploading ? 0.5 : 1 },
-              ]}
-              testID="student-recordings.pick-audio"
-            >
-              <Ionicons name="musical-note-outline" size={24} color={COLORS.primary} style={styles.actionIcon} />
-              <Text style={[styles.actionLabel, { color: COLORS.primary }]}>{t('pickAudioFile')}</Text>
-            </TouchableOpacity>
-          </View>
+          <FlatList
+            data={recordings}
+            keyExtractor={(r) => r.id}
+            renderItem={renderItem}
+            contentContainerStyle={styles.list}
+            refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor={COLORS.primary} />}
+            ListEmptyComponent={
+              loading ? (
+                <ActivityIndicator style={{ marginTop: 40 }} color={COLORS.primary} />
+              ) : (
+                <View style={styles.center} testID="student-recordings.empty">
+                  <Ionicons
+                    name="mic-outline"
+                    size={48}
+                    color={COLORS.textSecondary}
+                    style={{ marginBottom: SPACING.md }}
+                  />
+                  <Text style={[styles.emptyTitle, { color: COLORS.textPrimary }]}>{t('noRecordings')}</Text>
+                  <Text style={{ color: COLORS.textSecondary, textAlign: 'center', lineHeight: 20 }}>
+                    {t('noRecordingsDesc')}
+                  </Text>
+                </View>
+              )
+            }
+          />
         )}
-
-        {uploading && (
-          <View style={[styles.uploadingBar, { backgroundColor: COLORS.primaryMuted }]}>
-            <ActivityIndicator color={COLORS.primary} size="small" />
-            <Text style={[styles.uploadingText, { color: COLORS.primary }]}>{t('uploadInProgress')}</Text>
-          </View>
-        )}
-      </View>
-
-      {error ? (
-        <View style={styles.center}>
-          <Text style={{ color: COLORS.error, marginBottom: SPACING.md, textAlign: 'center' }}>{error}</Text>
-          <TouchableOpacity onPress={refresh} testID="student-recordings.retry">
-            <Text style={{ color: COLORS.primary, fontWeight: '700' }}>{t('retry')}</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <FlatList
-          data={recordings}
-          keyExtractor={(r) => r.id}
-          renderItem={renderItem}
-          contentContainerStyle={styles.list}
-          refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor={COLORS.primary} />}
-          ListEmptyComponent={
-            loading ? (
-              <ActivityIndicator style={{ marginTop: 40 }} color={COLORS.primary} />
-            ) : (
-              <View style={styles.center} testID="student-recordings.empty">
-                <Ionicons
-                  name="mic-outline"
-                  size={48}
-                  color={COLORS.textSecondary}
-                  style={{ marginBottom: SPACING.md }}
-                />
-                <Text style={[styles.emptyTitle, { color: COLORS.textPrimary }]}>{t('noRecordings')}</Text>
-                <Text style={{ color: COLORS.textSecondary, textAlign: 'center', lineHeight: 20 }}>
-                  {t('noRecordingsDesc')}
-                </Text>
-              </View>
-            )
-          }
-        />
-      )}
-      <BottomNav role="student" active="recordings" />
-    </SafeAreaView>
+      </SafeAreaView>
+    </RoleShell>
   );
 }
 

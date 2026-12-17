@@ -16,7 +16,7 @@ import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { Ionicons } from '@expo/vector-icons';
 import { appointmentsApi, Appointment } from '@/src/api';
 import { SHADOWS, RADIUS, SPACING } from '@/constants/theme';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme } from '@/src/hooks/useTheme';
 
 function statusStyle(status: string, COLORS: any) {
@@ -91,103 +91,104 @@ export default function TeacherAppointmentsScreen() {
   const decided = appointments.filter((a) => !isPending(a.status));
 
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: COLORS.background }}
-      edges={['top']}
-      testID="teacher-appointments.screen"
-    >
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <TouchableOpacity onPress={() => router.back()} testID="teacher-appointments.back">
-          <Ionicons
-            name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
-            size={22}
-            color="rgba(255,255,255,0.85)"
-            style={styles.backText}
-          />
-        </TouchableOpacity>
-        <Text style={styles.title}>{t('appointments')}</Text>
-        <View style={styles.statsRow}>
-          <View style={styles.stat}>
-            <Text style={styles.statVal}>{pending.length}</Text>
-            <Text style={styles.statLbl}>{t('pendingAppointments')}</Text>
-          </View>
-          <View style={styles.stat}>
-            <Text style={styles.statVal}>{appointments.length}</Text>
-            <Text style={styles.statLbl}>{t('appointments')}</Text>
+    <RoleShell role="teacher" active="sessions">
+      <SafeAreaView
+        style={{ flex: 1, backgroundColor: COLORS.background }}
+        edges={['top']}
+        testID="teacher-appointments.screen"
+      >
+        <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+          <TouchableOpacity onPress={() => router.back()} testID="teacher-appointments.back">
+            <Ionicons
+              name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
+              size={22}
+              color="rgba(255,255,255,0.85)"
+              style={styles.backText}
+            />
+          </TouchableOpacity>
+          <Text style={styles.title}>{t('appointments')}</Text>
+          <View style={styles.statsRow}>
+            <View style={styles.stat}>
+              <Text style={styles.statVal}>{pending.length}</Text>
+              <Text style={styles.statLbl}>{t('pendingAppointments')}</Text>
+            </View>
+            <View style={styles.stat}>
+              <Text style={styles.statVal}>{appointments.length}</Text>
+              <Text style={styles.statLbl}>{t('appointments')}</Text>
+            </View>
           </View>
         </View>
-      </View>
 
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
-      >
-        {isLoading ? (
-          <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} />
-        ) : error ? (
-          <View style={styles.center}>
-            <Text style={{ color: COLORS.error, marginBottom: SPACING.md }}>{error}</Text>
-            <TouchableOpacity onPress={onRefresh} testID="teacher-appointments.retry">
-              <Text style={{ color: COLORS.primary, fontWeight: '700' }}>{t('retry')}</Text>
-            </TouchableOpacity>
-          </View>
-        ) : appointments.length === 0 ? (
-          <View style={styles.center}>
-            <Text style={{ fontSize: 40, marginBottom: SPACING.md }}>📆</Text>
-            <Text style={[styles.emptyTitle, { color: COLORS.textPrimary }]}>{t('noAppointments')}</Text>
-            <Text style={[styles.emptyDesc, { color: COLORS.textSecondary }]}>{t('noAppointmentsDesc')}</Text>
-          </View>
-        ) : (
-          <>
-            {pending.length > 0 && (
-              <Text style={[styles.sectionTitle, { color: COLORS.primaryDark }]}>
-                {t('pendingAppointments')} · {pending.length}
-              </Text>
-            )}
-            {pending.map((a, index) => (
-              <AppointmentCard
-                key={a.id}
-                appt={a}
-                COLORS={COLORS}
-                styles={styles}
-                dateLocale={dateLocale}
-                t={t}
-                isActing={actingId === a.id}
-                onAccept={() => handleAction(a.id, 'ACCEPTED')}
-                onReject={() => handleAction(a.id, 'REJECTED')}
-                showActions
-                testIDPrefix={`teacher-appointments.row.${index}`}
-                acceptTestID={`teacher-appointments.accept.${index}`}
-                declineTestID={`teacher-appointments.decline.${index}`}
-                statusTestID={`teacher-appointments.status.${index}`}
-              />
-            ))}
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
+        >
+          {isLoading ? (
+            <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} />
+          ) : error ? (
+            <View style={styles.center}>
+              <Text style={{ color: COLORS.error, marginBottom: SPACING.md }}>{error}</Text>
+              <TouchableOpacity onPress={onRefresh} testID="teacher-appointments.retry">
+                <Text style={{ color: COLORS.primary, fontWeight: '700' }}>{t('retry')}</Text>
+              </TouchableOpacity>
+            </View>
+          ) : appointments.length === 0 ? (
+            <View style={styles.center}>
+              <Text style={{ fontSize: 40, marginBottom: SPACING.md }}>📆</Text>
+              <Text style={[styles.emptyTitle, { color: COLORS.textPrimary }]}>{t('noAppointments')}</Text>
+              <Text style={[styles.emptyDesc, { color: COLORS.textSecondary }]}>{t('noAppointmentsDesc')}</Text>
+            </View>
+          ) : (
+            <>
+              {pending.length > 0 && (
+                <Text style={[styles.sectionTitle, { color: COLORS.primaryDark }]}>
+                  {t('pendingAppointments')} · {pending.length}
+                </Text>
+              )}
+              {pending.map((a, index) => (
+                <AppointmentCard
+                  key={a.id}
+                  appt={a}
+                  COLORS={COLORS}
+                  styles={styles}
+                  dateLocale={dateLocale}
+                  t={t}
+                  isActing={actingId === a.id}
+                  onAccept={() => handleAction(a.id, 'ACCEPTED')}
+                  onReject={() => handleAction(a.id, 'REJECTED')}
+                  showActions
+                  testIDPrefix={`teacher-appointments.row.${index}`}
+                  acceptTestID={`teacher-appointments.accept.${index}`}
+                  declineTestID={`teacher-appointments.decline.${index}`}
+                  statusTestID={`teacher-appointments.status.${index}`}
+                />
+              ))}
 
-            {decided.length > 0 && (
-              <Text style={[styles.sectionTitle, { color: COLORS.primaryDark, marginTop: SPACING.lg }]}>
-                {i18n.language === 'ar' ? 'السجل' : 'History'} · {decided.length}
-              </Text>
-            )}
-            {decided.map((a, index) => (
-              <AppointmentCard
-                key={a.id}
-                appt={a}
-                COLORS={COLORS}
-                styles={styles}
-                dateLocale={dateLocale}
-                t={t}
-                isActing={false}
-                onAccept={() => {}}
-                onReject={() => {}}
-                showActions={false}
-                testIDPrefix={`teacher-appointments.decided-row.${index}`}
-              />
-            ))}
-          </>
-        )}
-      </ScrollView>
-      <BottomNav role="teacher" active="sessions" />
-    </SafeAreaView>
+              {decided.length > 0 && (
+                <Text style={[styles.sectionTitle, { color: COLORS.primaryDark, marginTop: SPACING.lg }]}>
+                  {i18n.language === 'ar' ? 'السجل' : 'History'} · {decided.length}
+                </Text>
+              )}
+              {decided.map((a, index) => (
+                <AppointmentCard
+                  key={a.id}
+                  appt={a}
+                  COLORS={COLORS}
+                  styles={styles}
+                  dateLocale={dateLocale}
+                  t={t}
+                  isActing={false}
+                  onAccept={() => {}}
+                  onReject={() => {}}
+                  showActions={false}
+                  testIDPrefix={`teacher-appointments.decided-row.${index}`}
+                />
+              ))}
+            </>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+    </RoleShell>
   );
 }
 

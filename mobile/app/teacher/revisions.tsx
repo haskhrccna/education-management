@@ -20,7 +20,7 @@ import { Revision, appointmentsApi, memorizationApi, weakAyahsApi } from '@/src/
 import { mushafApi } from '@/src/api/mushaf';
 import type { AyahDTO } from '@quran-review/shared';
 import { useRevisions } from '@/src/hooks/useRevisions';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 
 interface StudentOption {
@@ -297,205 +297,213 @@ export default function TeacherRevisionsScreen() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="teacher-revisions.screen">
-      <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="teacher-revisions.back">
-          <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: COLORS.text }]}>{t('revisionScheduleTitle')}</Text>
-        <TouchableOpacity
-          style={[styles.addBtn, { backgroundColor: COLORS.primary }]}
-          onPress={() => setShowForm((v) => !v)}
-          testID="teacher-revisions.toggle-form"
-        >
-          <Ionicons name={showForm ? 'close' : 'add'} size={20} color="#fff" />
-        </TouchableOpacity>
-      </View>
+    <RoleShell role="teacher" active="revisions">
+      <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="teacher-revisions.screen">
+        <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="teacher-revisions.back">
+            <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={COLORS.text} />
+          </TouchableOpacity>
+          <Text style={[styles.headerTitle, { color: COLORS.text }]}>{t('revisionScheduleTitle')}</Text>
+          <TouchableOpacity
+            style={[styles.addBtn, { backgroundColor: COLORS.primary }]}
+            onPress={() => setShowForm((v) => !v)}
+            testID="teacher-revisions.toggle-form"
+          >
+            <Ionicons name={showForm ? 'close' : 'add'} size={20} color="#fff" />
+          </TouchableOpacity>
+        </View>
 
-      {showForm && (
-        <View style={[styles.form, { backgroundColor: COLORS.surface }]}>
-          <Text style={[styles.formTitle, { color: COLORS.text }]}>{t('addRevision')}</Text>
+        {showForm && (
+          <View style={[styles.form, { backgroundColor: COLORS.surface }]}>
+            <Text style={[styles.formTitle, { color: COLORS.text }]}>{t('addRevision')}</Text>
 
-          <View style={styles.modeToggle}>
+            <View style={styles.modeToggle}>
+              <TouchableOpacity
+                style={[
+                  styles.modeBtn,
+                  {
+                    backgroundColor: mode === 'SURAH' ? COLORS.primary : COLORS.background,
+                    borderColor: COLORS.primary,
+                  },
+                ]}
+                onPress={() => setMode('SURAH')}
+                testID="teacher-revisions.mode.SURAH"
+              >
+                <Text style={[styles.modeBtnText, { color: mode === 'SURAH' ? '#fff' : COLORS.primary }]}>
+                  {isAr ? 'مراجعة سورة كاملة' : 'Whole-surah review'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.modeBtn,
+                  {
+                    backgroundColor: mode === 'DRILL' ? COLORS.primary : COLORS.background,
+                    borderColor: COLORS.primary,
+                  },
+                ]}
+                onPress={() => setMode('DRILL')}
+                testID="teacher-revisions.mode.DRILL"
+              >
+                <Text style={[styles.modeBtnText, { color: mode === 'DRILL' ? '#fff' : COLORS.primary }]}>
+                  {isAr ? 'تحديد آية ضعيفة' : 'Flag a weak ayah'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('studentLabel')}</Text>
+            {loadingMeta ? (
+              <ActivityIndicator color={COLORS.primary} />
+            ) : students.length === 0 ? (
+              <Text style={[styles.noData, { color: COLORS.textSecondary }]}>{t('noAcceptedStudents')}</Text>
+            ) : (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
+                {students.map((s, index) => (
+                  <TouchableOpacity
+                    key={s.id}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: selectedStudentId === s.id ? COLORS.primary : COLORS.background,
+                        borderColor: COLORS.primary,
+                      },
+                    ]}
+                    onPress={() => setSelectedStudentId(s.id)}
+                    testID={`teacher-revisions.student.${index}`}
+                  >
+                    <Text style={[styles.chipText, { color: selectedStudentId === s.id ? '#fff' : COLORS.primary }]}>
+                      {s.firstName} {s.lastName}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            )}
+
+            <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('selectSurah')}</Text>
+            {surahs.length === 0 && loadingMeta ? (
+              <ActivityIndicator color={COLORS.primary} />
+            ) : (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
+                {surahs.slice(0, 30).map((s, index) => (
+                  <TouchableOpacity
+                    key={s.id}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: selectedSurahId === s.id ? COLORS.primary : COLORS.background,
+                        borderColor: COLORS.primary,
+                      },
+                    ]}
+                    onPress={() => setSelectedSurahId(s.id)}
+                    testID={`teacher-revisions.surah.${index}`}
+                  >
+                    <Text style={[styles.chipText, { color: selectedSurahId === s.id ? '#fff' : COLORS.primary }]}>
+                      {isAr ? s.nameAr : s.nameEn}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            )}
+
+            {mode === 'SURAH' ? (
+              <>
+                <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('scheduledDate')}</Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: COLORS.background,
+                      color: COLORS.text,
+                      borderColor: COLORS.borderSubtle,
+                    },
+                  ]}
+                  placeholder="2024-06-15"
+                  placeholderTextColor={COLORS.textSecondary}
+                  value={scheduledDate}
+                  onChangeText={setScheduledDate}
+                  keyboardType="numbers-and-punctuation"
+                  testID="teacher-revisions.date-input"
+                />
+              </>
+            ) : (
+              <>
+                <Text style={[styles.label, { color: COLORS.textSecondary }]}>
+                  {isAr ? 'رقم الآية' : 'Ayah number'}
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: COLORS.background,
+                      color: COLORS.text,
+                      borderColor: COLORS.borderSubtle,
+                    },
+                  ]}
+                  placeholder={isAr ? 'مثال: 12' : 'e.g. 12'}
+                  placeholderTextColor={COLORS.textSecondary}
+                  value={ayahNumberStr}
+                  onChangeText={setAyahNumberStr}
+                  keyboardType="number-pad"
+                  testID="teacher-revisions.ayah-input"
+                />
+                <Text style={[styles.noData, { color: COLORS.textSecondary }]}>
+                  {isAr
+                    ? 'يبدأ التدريب المتكرر فوراً عبر جدول المراجعة الحالي.'
+                    : "Starts a spaced-repetition drill right away, through the student's existing revision schedule."}
+                </Text>
+              </>
+            )}
+
             <TouchableOpacity
-              style={[
-                styles.modeBtn,
-                { backgroundColor: mode === 'SURAH' ? COLORS.primary : COLORS.background, borderColor: COLORS.primary },
-              ]}
-              onPress={() => setMode('SURAH')}
-              testID="teacher-revisions.mode.SURAH"
+              style={[styles.submitBtn, { backgroundColor: COLORS.primary, opacity: isSubmitting ? 0.6 : 1 }]}
+              onPress={handleAdd}
+              disabled={isSubmitting}
+              testID="teacher-revisions.submit"
             >
-              <Text style={[styles.modeBtnText, { color: mode === 'SURAH' ? '#fff' : COLORS.primary }]}>
-                {isAr ? 'مراجعة سورة كاملة' : 'Whole-surah review'}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.modeBtn,
-                { backgroundColor: mode === 'DRILL' ? COLORS.primary : COLORS.background, borderColor: COLORS.primary },
-              ]}
-              onPress={() => setMode('DRILL')}
-              testID="teacher-revisions.mode.DRILL"
-            >
-              <Text style={[styles.modeBtnText, { color: mode === 'DRILL' ? '#fff' : COLORS.primary }]}>
-                {isAr ? 'تحديد آية ضعيفة' : 'Flag a weak ayah'}
+              <Text style={styles.submitText}>
+                {isSubmitting
+                  ? t('submitting')
+                  : mode === 'DRILL'
+                    ? isAr
+                      ? 'تحديد كضعيفة'
+                      : 'Flag as weak'
+                    : t('addRevision')}
               </Text>
             </TouchableOpacity>
           </View>
+        )}
 
-          <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('studentLabel')}</Text>
-          {loadingMeta ? (
-            <ActivityIndicator color={COLORS.primary} />
-          ) : students.length === 0 ? (
-            <Text style={[styles.noData, { color: COLORS.textSecondary }]}>{t('noAcceptedStudents')}</Text>
-          ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
-              {students.map((s, index) => (
-                <TouchableOpacity
-                  key={s.id}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor: selectedStudentId === s.id ? COLORS.primary : COLORS.background,
-                      borderColor: COLORS.primary,
-                    },
-                  ]}
-                  onPress={() => setSelectedStudentId(s.id)}
-                  testID={`teacher-revisions.student.${index}`}
-                >
-                  <Text style={[styles.chipText, { color: selectedStudentId === s.id ? '#fff' : COLORS.primary }]}>
-                    {s.firstName} {s.lastName}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          )}
-
-          <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('selectSurah')}</Text>
-          {surahs.length === 0 && loadingMeta ? (
-            <ActivityIndicator color={COLORS.primary} />
-          ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
-              {surahs.slice(0, 30).map((s, index) => (
-                <TouchableOpacity
-                  key={s.id}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor: selectedSurahId === s.id ? COLORS.primary : COLORS.background,
-                      borderColor: COLORS.primary,
-                    },
-                  ]}
-                  onPress={() => setSelectedSurahId(s.id)}
-                  testID={`teacher-revisions.surah.${index}`}
-                >
-                  <Text style={[styles.chipText, { color: selectedSurahId === s.id ? '#fff' : COLORS.primary }]}>
-                    {isAr ? s.nameAr : s.nameEn}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          )}
-
-          {mode === 'SURAH' ? (
-            <>
-              <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('scheduledDate')}</Text>
-              <TextInput
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: COLORS.background,
-                    color: COLORS.text,
-                    borderColor: COLORS.borderSubtle,
-                  },
-                ]}
-                placeholder="2024-06-15"
-                placeholderTextColor={COLORS.textSecondary}
-                value={scheduledDate}
-                onChangeText={setScheduledDate}
-                keyboardType="numbers-and-punctuation"
-                testID="teacher-revisions.date-input"
-              />
-            </>
-          ) : (
-            <>
-              <Text style={[styles.label, { color: COLORS.textSecondary }]}>{isAr ? 'رقم الآية' : 'Ayah number'}</Text>
-              <TextInput
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: COLORS.background,
-                    color: COLORS.text,
-                    borderColor: COLORS.borderSubtle,
-                  },
-                ]}
-                placeholder={isAr ? 'مثال: 12' : 'e.g. 12'}
-                placeholderTextColor={COLORS.textSecondary}
-                value={ayahNumberStr}
-                onChangeText={setAyahNumberStr}
-                keyboardType="number-pad"
-                testID="teacher-revisions.ayah-input"
-              />
-              <Text style={[styles.noData, { color: COLORS.textSecondary }]}>
-                {isAr
-                  ? 'يبدأ التدريب المتكرر فوراً عبر جدول المراجعة الحالي.'
-                  : "Starts a spaced-repetition drill right away, through the student's existing revision schedule."}
-              </Text>
-            </>
-          )}
-
-          <TouchableOpacity
-            style={[styles.submitBtn, { backgroundColor: COLORS.primary, opacity: isSubmitting ? 0.6 : 1 }]}
-            onPress={handleAdd}
-            disabled={isSubmitting}
-            testID="teacher-revisions.submit"
-          >
-            <Text style={styles.submitText}>
-              {isSubmitting
-                ? t('submitting')
-                : mode === 'DRILL'
-                  ? isAr
-                    ? 'تحديد كضعيفة'
-                    : 'Flag as weak'
-                  : t('addRevision')}
-            </Text>
+        {isLoading && !revisions.length ? (
+          <ActivityIndicator style={{ marginTop: SPACING.xl * 2 }} color={COLORS.primary} />
+        ) : error ? (
+          <TouchableOpacity style={styles.errorBox} onPress={fetchRevisions} testID="teacher-revisions.retry">
+            <Text style={[styles.errorText, { color: COLORS.error }]}>{t('loadFailed')}</Text>
           </TouchableOpacity>
-        </View>
-      )}
-
-      {isLoading && !revisions.length ? (
-        <ActivityIndicator style={{ marginTop: SPACING.xl * 2 }} color={COLORS.primary} />
-      ) : error ? (
-        <TouchableOpacity style={styles.errorBox} onPress={fetchRevisions} testID="teacher-revisions.retry">
-          <Text style={[styles.errorText, { color: COLORS.error }]}>{t('loadFailed')}</Text>
-        </TouchableOpacity>
-      ) : (
-        <FlatList
-          data={revisions}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={[
-            styles.list,
-            { paddingBottom: insets.bottom + 80 },
-            revisions.length === 0 && styles.emptyContainer,
-          ]}
-          refreshControl={
-            <RefreshControl refreshing={isLoading} onRefresh={fetchRevisions} tintColor={COLORS.primary} />
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyWrap}>
-              <Ionicons name="book-outline" size={48} color={COLORS.textSecondary} />
-              <Text style={[styles.emptyTitle, { color: COLORS.text }]}>{t('noRevisions')}</Text>
-              <Text style={[styles.emptyDesc, { color: COLORS.textSecondary }]}>
-                {isAr ? 'أضف مراجعة بالضغط على +' : 'Tap + to schedule a revision'}
-              </Text>
-            </View>
-          }
-        />
-      )}
-
-      <BottomNav role="teacher" active="none" />
-    </View>
+        ) : (
+          <FlatList
+            data={revisions}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            contentContainerStyle={[
+              styles.list,
+              { paddingBottom: insets.bottom + 80 },
+              revisions.length === 0 && styles.emptyContainer,
+            ]}
+            refreshControl={
+              <RefreshControl refreshing={isLoading} onRefresh={fetchRevisions} tintColor={COLORS.primary} />
+            }
+            ListEmptyComponent={
+              <View style={styles.emptyWrap}>
+                <Ionicons name="book-outline" size={48} color={COLORS.textSecondary} />
+                <Text style={[styles.emptyTitle, { color: COLORS.text }]}>{t('noRevisions')}</Text>
+                <Text style={[styles.emptyDesc, { color: COLORS.textSecondary }]}>
+                  {isAr ? 'أضف مراجعة بالضغط على +' : 'Tap + to schedule a revision'}
+                </Text>
+              </View>
+            }
+          />
+        )}
+      </View>
+    </RoleShell>
   );
 }
 

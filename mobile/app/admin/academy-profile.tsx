@@ -18,7 +18,7 @@ import { AppCard, AppText } from '@/src/components/design';
 import { useAcademyProfile } from '@/src/hooks/useAcademyProfile';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
-import { AdminShell } from '@/src/components/AdminShell';
+import { RoleShell } from '@/src/components/RoleShell';
 
 export default function AcademyProfileScreen() {
   const { isDesktopWeb } = useResponsive();
@@ -62,7 +62,7 @@ export default function AcademyProfileScreen() {
   };
 
   return (
-    <AdminShell active="academy-profile" showBottomNav={false}>
+    <RoleShell role="admin" active="academy-profile" showBottomNav={false}>
       <SafeAreaView style={styles.container} edges={['top']} testID="admin-academy-profile.screen">
         <View style={styles.header}>
           <TouchableOpacity
@@ -201,7 +201,7 @@ export default function AcademyProfileScreen() {
           </ScrollView>
         )}
       </SafeAreaView>
-    </AdminShell>
+    </RoleShell>
   );
 }
 

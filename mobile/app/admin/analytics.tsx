@@ -8,7 +8,7 @@ import { useAnalytics } from '@/src/hooks/useAnalytics';
 import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { RADIUS, SPACING } from '@/constants/theme';
 import { AppCard, AppText, EmptyState, MetricTile, ProgressBar, SectionHeader } from '@/src/components/design';
-import { AdminShell } from '@/src/components/AdminShell';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
 
@@ -30,7 +30,7 @@ export default function AdminAnalyticsScreen() {
   const { analytics, isLoading, error, fetchAnalytics } = useAnalytics();
 
   return (
-    <AdminShell active="analytics">
+    <RoleShell role="admin" active="analytics">
       <SafeAreaView
         style={{ flex: 1, backgroundColor: COLORS.background }}
         edges={['top']}
@@ -207,7 +207,7 @@ export default function AdminAnalyticsScreen() {
           )}
         </ScrollView>
       </SafeAreaView>
-    </AdminShell>
+    </RoleShell>
   );
 }
 

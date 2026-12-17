@@ -17,7 +17,7 @@ import { SPACING, RADIUS } from '@/constants/theme';
 import { useTeacherChange } from '@/src/hooks/useTeacherChange';
 import { useAppointments } from '@/src/hooks/useAppointments';
 import { useIsRTL } from '@/src/i18n/useIsRTL';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme } from '@/src/hooks/useTheme';
 
 export default function TeacherChangeScreen() {
@@ -101,65 +101,66 @@ export default function TeacherChangeScreen() {
   });
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']} testID="student-teacher-change.screen">
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} testID="student-teacher-change.back">
-          <Ionicons name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'} size={22} color={COLORS.primary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {isAssignmentRequest ? t('requestTeacherAssignment') : t('requestTeacherChange')}
-        </Text>
-      </View>
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        {isLoading ? (
-          <ActivityIndicator color={COLORS.primary} />
-        ) : pendingRequest ? (
-          <View style={styles.statusCard}>
-            <Text style={styles.statusTitle}>{t('pendingRequest')}</Text>
-            <Text style={styles.statusDesc}>{pendingRequest.reason}</Text>
-          </View>
-        ) : decidedRequest ? (
-          <View style={styles.statusCard}>
-            <Text style={styles.statusTitle}>
-              {decidedRequest.status === 'APPROVED' ? t('requestApproved') : t('requestDenied')}
-            </Text>
-            <Text style={styles.statusDesc}>{decidedRequest.reason}</Text>
-            {decidedRequest.adminNote && <Text style={styles.adminNote}>{decidedRequest.adminNote}</Text>}
-          </View>
-        ) : (
-          <>
-            <View>
-              <Text style={styles.label}>{t('changeReason')}</Text>
-              <TextInput
-                style={styles.textInput}
-                value={reason}
-                onChangeText={setReason}
-                placeholder={isAssignmentRequest ? t('assignmentReasonPlaceholder') : t('changeReasonPlaceholder')}
-                placeholderTextColor={COLORS.textSecondary}
-                multiline
-                testID="student-teacher-change.reason"
-              />
-              <Text style={styles.charCount}>{reason.trim().length}/500</Text>
+    <RoleShell role="student" active="none">
+      <SafeAreaView style={styles.container} edges={['top']} testID="student-teacher-change.screen">
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} testID="student-teacher-change.back">
+            <Ionicons name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'} size={22} color={COLORS.primary} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>
+            {isAssignmentRequest ? t('requestTeacherAssignment') : t('requestTeacherChange')}
+          </Text>
+        </View>
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          {isLoading ? (
+            <ActivityIndicator color={COLORS.primary} />
+          ) : pendingRequest ? (
+            <View style={styles.statusCard}>
+              <Text style={styles.statusTitle}>{t('pendingRequest')}</Text>
+              <Text style={styles.statusDesc}>{pendingRequest.reason}</Text>
             </View>
-            {submitError && <Text style={styles.errorText}>{submitError}</Text>}
-            <TouchableOpacity
-              style={[styles.submitBtn, { opacity: reason.trim().length >= 10 && !isSubmitting ? 1 : 0.5 }]}
-              onPress={handleSubmit}
-              disabled={reason.trim().length < 10 || isSubmitting}
-              testID="student-teacher-change.submit"
-            >
-              {isSubmitting ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.submitText}>
-                  {isAssignmentRequest ? t('requestTeacherAssignment') : t('requestTeacherChange')}
-                </Text>
-              )}
-            </TouchableOpacity>
-          </>
-        )}
-      </ScrollView>
-      <BottomNav role="student" active="none" />
-    </SafeAreaView>
+          ) : decidedRequest ? (
+            <View style={styles.statusCard}>
+              <Text style={styles.statusTitle}>
+                {decidedRequest.status === 'APPROVED' ? t('requestApproved') : t('requestDenied')}
+              </Text>
+              <Text style={styles.statusDesc}>{decidedRequest.reason}</Text>
+              {decidedRequest.adminNote && <Text style={styles.adminNote}>{decidedRequest.adminNote}</Text>}
+            </View>
+          ) : (
+            <>
+              <View>
+                <Text style={styles.label}>{t('changeReason')}</Text>
+                <TextInput
+                  style={styles.textInput}
+                  value={reason}
+                  onChangeText={setReason}
+                  placeholder={isAssignmentRequest ? t('assignmentReasonPlaceholder') : t('changeReasonPlaceholder')}
+                  placeholderTextColor={COLORS.textSecondary}
+                  multiline
+                  testID="student-teacher-change.reason"
+                />
+                <Text style={styles.charCount}>{reason.trim().length}/500</Text>
+              </View>
+              {submitError && <Text style={styles.errorText}>{submitError}</Text>}
+              <TouchableOpacity
+                style={[styles.submitBtn, { opacity: reason.trim().length >= 10 && !isSubmitting ? 1 : 0.5 }]}
+                onPress={handleSubmit}
+                disabled={reason.trim().length < 10 || isSubmitting}
+                testID="student-teacher-change.submit"
+              >
+                {isSubmitting ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={styles.submitText}>
+                    {isAssignmentRequest ? t('requestTeacherAssignment') : t('requestTeacherChange')}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+    </RoleShell>
   );
 }

@@ -16,7 +16,7 @@ import { SPACING } from '@/constants/theme';
 import { useAuthStore } from '@/src/auth/store';
 import { AppCard, Avatar, EmptyState, IconButton } from '@/src/components/design';
 import { useMessages } from '@/src/hooks/useMessages';
-import { AdminShell } from '@/src/components/AdminShell';
+import { RoleShell } from '@/src/components/RoleShell';
 import { usersApi, UserProfile } from '@/src/api/users';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 
@@ -131,7 +131,12 @@ export default function MessagesScreen() {
   );
 
   return (
-    <AdminShell active="messages" enabled={user?.role === 'admin'}>
+    <RoleShell
+      role={user?.role === 'student' ? 'student' : user?.role === 'teacher' ? 'teacher' : 'admin'}
+      active="messages"
+      enabled={user?.role === 'admin' || user?.role === 'student' || user?.role === 'teacher'}
+      showBottomNav={user?.role === 'admin'}
+    >
       <View style={[styles.screen, { paddingTop: insets.top + SPACING.lg }]} testID="messages.screen">
         <View style={styles.header}>
           <IconButton
@@ -234,7 +239,7 @@ export default function MessagesScreen() {
           />
         )}
       </View>
-    </AdminShell>
+    </RoleShell>
   );
 }
 

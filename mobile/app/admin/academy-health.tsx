@@ -22,7 +22,7 @@ import { secureStorage } from '@/src/storage/secureStorage';
 import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
-import { AdminShell } from '@/src/components/AdminShell';
+import { RoleShell } from '@/src/components/RoleShell';
 
 interface StatCardProps {
   colors: ThemeColors;
@@ -96,7 +96,7 @@ export default function AcademyHealthScreen() {
   };
 
   return (
-    <AdminShell active="academy-health" showBottomNav={false}>
+    <RoleShell role="admin" active="academy-health" showBottomNav={false}>
       <SafeAreaView
         style={[styles.container, { backgroundColor: COLORS.background }]}
         edges={['top']}
@@ -236,7 +236,7 @@ export default function AcademyHealthScreen() {
           </ScrollView>
         )}
       </SafeAreaView>
-    </AdminShell>
+    </RoleShell>
   );
 }
 

@@ -26,7 +26,7 @@ import { mushafApi } from '@/src/api/mushaf';
 import { weakAyahsApi } from '@/src/api/weakAyahs';
 import type { AyahDTO } from '@quran-review/shared';
 import { SHADOWS, RADIUS, SPACING } from '@/constants/theme';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 
 type AnyColors = ThemeColors;
@@ -289,216 +289,221 @@ export default function TeacherRecordingsScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: COLORS.background }}
-      edges={['top']}
-      testID="teacher-recordings.screen"
-    >
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" testID="teacher-recordings.back">
-          <Ionicons
-            name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
-            size={22}
-            color="rgba(255,255,255,0.85)"
-            style={styles.backText}
-          />
-        </TouchableOpacity>
-        <Text style={styles.title}>{t('recordings')}</Text>
-        <Text style={styles.subtitle}>
-          {recordings.length} {t('recordingsCount')}
-        </Text>
-      </View>
-
-      <View style={styles.filtersRow}>
-        <FilterChip value="ALL" label={t('overview')} count={counts.ALL} />
-        <FilterChip value="PENDING" label={t('recordingPending')} count={counts.PENDING} />
-        <FilterChip value="APPROVED" label={t('approved')} count={counts.APPROVED} />
-        <FilterChip value="REJECTED" label={t('rejected')} count={counts.REJECTED} />
-      </View>
-
-      {error ? (
-        <View style={styles.center}>
-          <Text style={{ color: COLORS.error, marginBottom: SPACING.md, textAlign: 'center' }}>{error}</Text>
-          <TouchableOpacity onPress={refresh} testID="teacher-recordings.retry">
-            <Text style={{ color: COLORS.primary, fontWeight: '700' }}>{t('retry')}</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <FlatList
-          data={filtered}
-          keyExtractor={(r) => r.id}
-          renderItem={renderItem}
-          contentContainerStyle={styles.list}
-          refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor={COLORS.primary} />}
-          ListEmptyComponent={
-            loading ? (
-              <ActivityIndicator style={{ marginTop: 40 }} color={COLORS.primary} />
-            ) : (
-              <View style={styles.center} testID="teacher-recordings.empty">
-                <Text style={{ fontSize: 40, marginBottom: SPACING.md }}>🎧</Text>
-                <Text style={[styles.emptyTitle, { color: COLORS.textPrimary }]}>{t('noRecordings')}</Text>
-              </View>
-            )
-          }
-        />
-      )}
-
-      <BottomNav role="teacher" active="reviews" />
-      {/* Review modal */}
-      <Modal visible={reviewing !== null} animationType="slide" transparent onRequestClose={() => setReviewing(null)}>
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: COLORS.surface }]}>
-            <View style={[styles.modalAccent, { backgroundColor: reviewApproved ? COLORS.success : COLORS.error }]} />
-            <Text style={[styles.modalTitle, { color: COLORS.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
-              {reviewApproved ? t('approveRecording') : t('rejectRecording')}
-            </Text>
-            {reviewing ? (
-              <>
-                <Text style={[styles.modalStudent, { color: COLORS.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
-                  {reviewing.student
-                    ? `${reviewing.student.firstName} ${reviewing.student.lastName}`
-                    : t('unknownStudent')}
-                </Text>
-                <Text style={[styles.modalFile, { color: COLORS.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-                  {reviewing.fileName}
-                </Text>
-                {reviewing.page ? (
-                  <>
-                    {/* AC2.2: the exact recited page beside the audio */}
-                    <Image
-                      source={{ uri: mushafPageUri(reviewing.page) }}
-                      style={{ width: '100%', height: 240, borderRadius: RADIUS.md, marginTop: SPACING.sm }}
-                      contentFit="contain"
-                      cachePolicy="disk"
-                    />
-                    <TouchableOpacity
-                      accessibilityRole="button"
-                      accessibilityLabel={t('flagWeakAyah')}
-                      onPress={openFlagPicker}
-                      disabled={flagLoading}
-                      testID="teacher-recordings.flag-ayah"
-                      style={{
-                        flexDirection: isRTL ? 'row-reverse' : 'row',
-                        alignItems: 'center',
-                        gap: SPACING.xs,
-                        alignSelf: isRTL ? 'flex-end' : 'flex-start',
-                        paddingVertical: SPACING.xs,
-                      }}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    >
-                      {flagLoading ? (
-                        <ActivityIndicator size="small" color={COLORS.warning} />
-                      ) : (
-                        <Ionicons name="flag-outline" size={16} color={COLORS.warning} />
-                      )}
-                      <Text style={{ color: COLORS.warning, fontSize: 13, fontWeight: '700' }}>
-                        {t('flagWeakAyah')}
-                      </Text>
-                    </TouchableOpacity>
-                  </>
-                ) : null}
-              </>
-            ) : null}
-
-            <Text style={[styles.modalLabel, { color: COLORS.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-              {t('reviewNotes')}
-            </Text>
-            <TextInput
-              value={reviewNotes}
-              onChangeText={setReviewNotes}
-              placeholder={t('reviewNotesPlaceholder')}
-              placeholderTextColor={COLORS.textMuted}
-              multiline
-              testID="teacher-recordings.review-notes"
-              style={[
-                styles.modalInput,
-                {
-                  borderColor: COLORS.surfaceAlt,
-                  color: COLORS.textPrimary,
-                  backgroundColor: COLORS.background,
-                  textAlign: isRTL ? 'right' : 'left',
-                },
-              ]}
+    <RoleShell role="teacher" active="reviews">
+      <SafeAreaView
+        style={{ flex: 1, backgroundColor: COLORS.background }}
+        edges={['top']}
+        testID="teacher-recordings.screen"
+      >
+        <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+          <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" testID="teacher-recordings.back">
+            <Ionicons
+              name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
+              size={22}
+              color="rgba(255,255,255,0.85)"
+              style={styles.backText}
             />
+          </TouchableOpacity>
+          <Text style={styles.title}>{t('recordings')}</Text>
+          <Text style={styles.subtitle}>
+            {recordings.length} {t('recordingsCount')}
+          </Text>
+        </View>
 
-            <View style={styles.modalActions}>
+        <View style={styles.filtersRow}>
+          <FilterChip value="ALL" label={t('overview')} count={counts.ALL} />
+          <FilterChip value="PENDING" label={t('recordingPending')} count={counts.PENDING} />
+          <FilterChip value="APPROVED" label={t('approved')} count={counts.APPROVED} />
+          <FilterChip value="REJECTED" label={t('rejected')} count={counts.REJECTED} />
+        </View>
+
+        {error ? (
+          <View style={styles.center}>
+            <Text style={{ color: COLORS.error, marginBottom: SPACING.md, textAlign: 'center' }}>{error}</Text>
+            <TouchableOpacity onPress={refresh} testID="teacher-recordings.retry">
+              <Text style={{ color: COLORS.primary, fontWeight: '700' }}>{t('retry')}</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <FlatList
+            data={filtered}
+            keyExtractor={(r) => r.id}
+            renderItem={renderItem}
+            contentContainerStyle={styles.list}
+            refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor={COLORS.primary} />}
+            ListEmptyComponent={
+              loading ? (
+                <ActivityIndicator style={{ marginTop: 40 }} color={COLORS.primary} />
+              ) : (
+                <View style={styles.center} testID="teacher-recordings.empty">
+                  <Text style={{ fontSize: 40, marginBottom: SPACING.md }}>🎧</Text>
+                  <Text style={[styles.emptyTitle, { color: COLORS.textPrimary }]}>{t('noRecordings')}</Text>
+                </View>
+              )
+            }
+          />
+        )}
+
+        {/* Review modal */}
+        <Modal visible={reviewing !== null} animationType="slide" transparent onRequestClose={() => setReviewing(null)}>
+          <View style={styles.modalBackdrop}>
+            <View style={[styles.modalCard, { backgroundColor: COLORS.surface }]}>
+              <View style={[styles.modalAccent, { backgroundColor: reviewApproved ? COLORS.success : COLORS.error }]} />
+              <Text style={[styles.modalTitle, { color: COLORS.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
+                {reviewApproved ? t('approveRecording') : t('rejectRecording')}
+              </Text>
+              {reviewing ? (
+                <>
+                  <Text
+                    style={[styles.modalStudent, { color: COLORS.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
+                  >
+                    {reviewing.student
+                      ? `${reviewing.student.firstName} ${reviewing.student.lastName}`
+                      : t('unknownStudent')}
+                  </Text>
+                  <Text
+                    style={[styles.modalFile, { color: COLORS.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}
+                  >
+                    {reviewing.fileName}
+                  </Text>
+                  {reviewing.page ? (
+                    <>
+                      {/* AC2.2: the exact recited page beside the audio */}
+                      <Image
+                        source={{ uri: mushafPageUri(reviewing.page) }}
+                        style={{ width: '100%', height: 240, borderRadius: RADIUS.md, marginTop: SPACING.sm }}
+                        contentFit="contain"
+                        cachePolicy="disk"
+                      />
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={t('flagWeakAyah')}
+                        onPress={openFlagPicker}
+                        disabled={flagLoading}
+                        testID="teacher-recordings.flag-ayah"
+                        style={{
+                          flexDirection: isRTL ? 'row-reverse' : 'row',
+                          alignItems: 'center',
+                          gap: SPACING.xs,
+                          alignSelf: isRTL ? 'flex-end' : 'flex-start',
+                          paddingVertical: SPACING.xs,
+                        }}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        {flagLoading ? (
+                          <ActivityIndicator size="small" color={COLORS.warning} />
+                        ) : (
+                          <Ionicons name="flag-outline" size={16} color={COLORS.warning} />
+                        )}
+                        <Text style={{ color: COLORS.warning, fontSize: 13, fontWeight: '700' }}>
+                          {t('flagWeakAyah')}
+                        </Text>
+                      </TouchableOpacity>
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+
+              <Text style={[styles.modalLabel, { color: COLORS.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+                {t('reviewNotes')}
+              </Text>
+              <TextInput
+                value={reviewNotes}
+                onChangeText={setReviewNotes}
+                placeholder={t('reviewNotesPlaceholder')}
+                placeholderTextColor={COLORS.textMuted}
+                multiline
+                testID="teacher-recordings.review-notes"
+                style={[
+                  styles.modalInput,
+                  {
+                    borderColor: COLORS.surfaceAlt,
+                    color: COLORS.textPrimary,
+                    backgroundColor: COLORS.background,
+                    textAlign: isRTL ? 'right' : 'left',
+                  },
+                ]}
+              />
+
+              <View style={styles.modalActions}>
+                <TouchableOpacity
+                  onPress={() => setReviewing(null)}
+                  style={[styles.modalBtn, { backgroundColor: COLORS.surfaceAlt }]}
+                  disabled={submittingReview}
+                  testID="teacher-recordings.review-cancel"
+                >
+                  <Text style={[styles.modalBtnText, { color: COLORS.textPrimary }]}>{t('cancel')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={submitReview}
+                  style={[
+                    styles.modalBtn,
+                    {
+                      backgroundColor: reviewApproved ? COLORS.success : COLORS.error,
+                      opacity: submittingReview ? 0.6 : 1,
+                    },
+                  ]}
+                  disabled={submittingReview}
+                  testID="teacher-recordings.review-submit"
+                >
+                  {submittingReview ? (
+                    <ActivityIndicator color="#fff" size="small" />
+                  ) : (
+                    <Text style={[styles.modalBtnText, { color: '#fff' }]}>
+                      {reviewApproved ? t('approveRecording') : t('rejectRecording')}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Weak-ayah picker: the recited page's ayahs, one tap to flag (AC2.3). */}
+        <Modal visible={flagAyahs !== null} animationType="slide" transparent onRequestClose={() => setFlagAyahs(null)}>
+          <View style={styles.modalBackdrop}>
+            <View style={[styles.modalCard, { backgroundColor: COLORS.surface, maxHeight: '75%' }]}>
+              <Text style={[styles.modalTitle, { color: COLORS.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
+                {t('flagWeakAyah')}
+              </Text>
+              <ScrollView>
+                {(flagAyahs ?? []).map((ayah) => (
+                  <TouchableOpacity
+                    key={ayah.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('ayah')} ${ayah.number}`}
+                    onPress={() => flagAyah(ayah.id)}
+                    testID={`teacher-recordings.ayah.${ayah.id}`}
+                    style={{
+                      paddingVertical: SPACING.sm,
+                      paddingHorizontal: SPACING.md,
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                      borderBottomColor: COLORS.surfaceAlt,
+                    }}
+                  >
+                    <Text
+                      style={{ color: COLORS.textPrimary, fontSize: 15, textAlign: 'right', writingDirection: 'rtl' }}
+                      numberOfLines={2}
+                    >
+                      ({ayah.number}) {ayah.text ?? `${t('ayah')} ${ayah.number}`}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
               <TouchableOpacity
-                onPress={() => setReviewing(null)}
-                style={[styles.modalBtn, { backgroundColor: COLORS.surfaceAlt }]}
-                disabled={submittingReview}
-                testID="teacher-recordings.review-cancel"
+                accessibilityRole="button"
+                accessibilityLabel={t('cancel')}
+                onPress={() => setFlagAyahs(null)}
+                testID="teacher-recordings.ayah-cancel"
+                style={[styles.modalBtn, { backgroundColor: COLORS.surfaceAlt, marginTop: SPACING.sm }]}
               >
                 <Text style={[styles.modalBtnText, { color: COLORS.textPrimary }]}>{t('cancel')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                onPress={submitReview}
-                style={[
-                  styles.modalBtn,
-                  {
-                    backgroundColor: reviewApproved ? COLORS.success : COLORS.error,
-                    opacity: submittingReview ? 0.6 : 1,
-                  },
-                ]}
-                disabled={submittingReview}
-                testID="teacher-recordings.review-submit"
-              >
-                {submittingReview ? (
-                  <ActivityIndicator color="#fff" size="small" />
-                ) : (
-                  <Text style={[styles.modalBtnText, { color: '#fff' }]}>
-                    {reviewApproved ? t('approveRecording') : t('rejectRecording')}
-                  </Text>
-                )}
-              </TouchableOpacity>
             </View>
           </View>
-        </View>
-      </Modal>
-
-      {/* Weak-ayah picker: the recited page's ayahs, one tap to flag (AC2.3). */}
-      <Modal visible={flagAyahs !== null} animationType="slide" transparent onRequestClose={() => setFlagAyahs(null)}>
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: COLORS.surface, maxHeight: '75%' }]}>
-            <Text style={[styles.modalTitle, { color: COLORS.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
-              {t('flagWeakAyah')}
-            </Text>
-            <ScrollView>
-              {(flagAyahs ?? []).map((ayah) => (
-                <TouchableOpacity
-                  key={ayah.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t('ayah')} ${ayah.number}`}
-                  onPress={() => flagAyah(ayah.id)}
-                  testID={`teacher-recordings.ayah.${ayah.id}`}
-                  style={{
-                    paddingVertical: SPACING.sm,
-                    paddingHorizontal: SPACING.md,
-                    borderBottomWidth: StyleSheet.hairlineWidth,
-                    borderBottomColor: COLORS.surfaceAlt,
-                  }}
-                >
-                  <Text
-                    style={{ color: COLORS.textPrimary, fontSize: 15, textAlign: 'right', writingDirection: 'rtl' }}
-                    numberOfLines={2}
-                  >
-                    ({ayah.number}) {ayah.text ?? `${t('ayah')} ${ayah.number}`}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={t('cancel')}
-              onPress={() => setFlagAyahs(null)}
-              testID="teacher-recordings.ayah-cancel"
-              style={[styles.modalBtn, { backgroundColor: COLORS.surfaceAlt, marginTop: SPACING.sm }]}
-            >
-              <Text style={[styles.modalBtnText, { color: COLORS.textPrimary }]}>{t('cancel')}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-    </SafeAreaView>
+        </Modal>
+      </SafeAreaView>
+    </RoleShell>
   );
 }
 

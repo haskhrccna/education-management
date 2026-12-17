@@ -17,7 +17,7 @@ import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { Ionicons } from '@expo/vector-icons';
 import { appointmentsApi, reportsApi, Report } from '@/src/api';
 import { SHADOWS, RADIUS, SPACING } from '@/constants/theme';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme } from '@/src/hooks/useTheme';
 
 interface TeacherStudent {
@@ -135,204 +135,209 @@ export default function TeacherReportsScreen() {
   const dateLocale = i18n.language === 'ar' ? 'ar-SA' : 'en-US';
 
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: COLORS.background }}
-      edges={['top']}
-      testID="teacher-reports.screen"
-    >
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <TouchableOpacity onPress={() => router.back()} testID="teacher-reports.back">
-          <Ionicons
-            name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
-            size={22}
-            color="rgba(255,255,255,0.85)"
-            style={styles.backText}
-          />
-        </TouchableOpacity>
-        <View style={styles.headerRow}>
-          <Text style={styles.title}>{t('reports')}</Text>
-          <TouchableOpacity
-            style={styles.headerAction}
-            onPress={() => setShowForm((v) => !v)}
-            activeOpacity={0.85}
-            testID="teacher-reports.toggle-form"
-          >
-            <Text style={styles.headerActionText}>{showForm ? t('cancel') : `+ ${t('createReport')}`}</Text>
-          </TouchableOpacity>
-        </View>
-        <Text style={styles.headerSubtitle}>
-          {reports.length} {t('reports')}
-        </Text>
-      </View>
-
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
-        keyboardShouldPersistTaps="handled"
+    <RoleShell role="teacher" active="reports">
+      <SafeAreaView
+        style={{ flex: 1, backgroundColor: COLORS.background }}
+        edges={['top']}
+        testID="teacher-reports.screen"
       >
-        {showForm && (
-          <View style={[styles.formCard, { backgroundColor: COLORS.surface }]}>
-            <Text style={[styles.formTitle, { color: COLORS.textPrimary }]}>{t('createReport')}</Text>
-
-            <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('studentLabel')}</Text>
-            {students.length === 0 ? (
-              <Text style={{ color: COLORS.textSecondary, fontSize: 14, marginTop: SPACING.xs }}>
-                {t('noAcceptedStudents')}
-              </Text>
-            ) : (
-              <View style={styles.chipRow}>
-                {students.map((s, index) => {
-                  const active = selectedStudentId === s.id;
-                  return (
-                    <TouchableOpacity
-                      key={s.id}
-                      style={[
-                        styles.chip,
-                        { borderColor: COLORS.primary },
-                        active && { backgroundColor: COLORS.primary },
-                      ]}
-                      onPress={() => setSelectedStudentId(s.id)}
-                      testID={`teacher-reports.student.${index}`}
-                    >
-                      <Text style={[styles.chipText, { color: active ? '#fff' : COLORS.textPrimary }]}>
-                        {s.firstName} {s.lastName}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            )}
-
-            <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('reportPeriod')}</Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: COLORS.background,
-                  color: COLORS.textPrimary,
-                  borderColor: COLORS.primaryMuted,
-                  textAlign: isRTL ? 'right' : 'left',
-                  writingDirection: isRTL ? 'rtl' : 'ltr',
-                },
-              ]}
-              placeholder={t('reportPeriodPlaceholder')}
-              placeholderTextColor={COLORS.textMuted}
-              value={period}
-              onChangeText={setPeriod}
-              maxLength={80}
-              testID="teacher-reports.period-input"
+        <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+          <TouchableOpacity onPress={() => router.back()} testID="teacher-reports.back">
+            <Ionicons
+              name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
+              size={22}
+              color="rgba(255,255,255,0.85)"
+              style={styles.backText}
             />
-
-            <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('reportNotes')}</Text>
-            <TextInput
-              style={[
-                styles.input,
-                styles.notesInput,
-                {
-                  backgroundColor: COLORS.background,
-                  color: COLORS.textPrimary,
-                  borderColor: COLORS.primaryMuted,
-                  textAlign: isRTL ? 'right' : 'left',
-                  writingDirection: isRTL ? 'rtl' : 'ltr',
-                },
-              ]}
-              placeholder={t('reportNotesPlaceholder')}
-              placeholderTextColor={COLORS.textMuted}
-              value={notes}
-              onChangeText={setNotes}
-              multiline
-              maxLength={1900}
-              testID="teacher-reports.notes-input"
-            />
-
+          </TouchableOpacity>
+          <View style={styles.headerRow}>
+            <Text style={styles.title}>{t('reports')}</Text>
             <TouchableOpacity
-              style={[styles.submitBtn, { backgroundColor: canSubmit ? COLORS.primary : COLORS.textMuted }]}
-              onPress={handleSubmit}
-              disabled={!canSubmit}
+              style={styles.headerAction}
+              onPress={() => setShowForm((v) => !v)}
               activeOpacity={0.85}
-              testID="teacher-reports.submit"
+              testID="teacher-reports.toggle-form"
             >
-              {isSubmitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>{t('submit')}</Text>}
+              <Text style={styles.headerActionText}>{showForm ? t('cancel') : `+ ${t('createReport')}`}</Text>
             </TouchableOpacity>
           </View>
-        )}
+          <Text style={styles.headerSubtitle}>
+            {reports.length} {t('reports')}
+          </Text>
+        </View>
 
-        {isLoading ? (
-          <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} />
-        ) : error ? (
-          <View style={styles.center}>
-            <Text style={{ color: COLORS.error, marginBottom: SPACING.md }}>{error}</Text>
-            <TouchableOpacity onPress={onRefresh} testID="teacher-reports.retry">
-              <Text style={{ color: COLORS.primary, fontWeight: '700' }}>{t('retry')}</Text>
-            </TouchableOpacity>
-          </View>
-        ) : reports.length === 0 ? (
-          <View style={styles.center} testID="teacher-reports.empty">
-            <Text style={{ fontSize: 40, marginBottom: SPACING.md }}>📑</Text>
-            <Text style={[styles.emptyTitle, { color: COLORS.textPrimary }]}>{t('noReports')}</Text>
-            <Text style={[styles.emptyDesc, { color: COLORS.textSecondary }]}>{t('noReportsDesc')}</Text>
-          </View>
-        ) : (
-          reports.map((r, index) => {
-            const { period: p, notes: n } = parsePeriod(r.summary);
-            const studentName = studentNameById[r.studentId] ?? '—';
-            const dateStr = new Date(r.generatedAt).toLocaleDateString(dateLocale, {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric',
-            });
-            return (
-              <View
-                key={r.id}
-                style={[styles.card, { backgroundColor: COLORS.surface }]}
-                testID={`teacher-reports.row.${index}`}
-              >
-                <View style={styles.cardHeader}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.studentName, { color: COLORS.textPrimary }]}>{studentName}</Text>
-                    {p && (
-                      <View style={[styles.periodBadge, { backgroundColor: COLORS.primaryMuted }]}>
-                        <Text style={[styles.periodText, { color: COLORS.primary }]}>{p}</Text>
-                      </View>
-                    )}
-                  </View>
-                  <Text style={[styles.dateText, { color: COLORS.textSecondary }]}>{dateStr}</Text>
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
+          keyboardShouldPersistTaps="handled"
+        >
+          {showForm && (
+            <View style={[styles.formCard, { backgroundColor: COLORS.surface }]}>
+              <Text style={[styles.formTitle, { color: COLORS.textPrimary }]}>{t('createReport')}</Text>
+
+              <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('studentLabel')}</Text>
+              {students.length === 0 ? (
+                <Text style={{ color: COLORS.textSecondary, fontSize: 14, marginTop: SPACING.xs }}>
+                  {t('noAcceptedStudents')}
+                </Text>
+              ) : (
+                <View style={styles.chipRow}>
+                  {students.map((s, index) => {
+                    const active = selectedStudentId === s.id;
+                    return (
+                      <TouchableOpacity
+                        key={s.id}
+                        style={[
+                          styles.chip,
+                          { borderColor: COLORS.primary },
+                          active && { backgroundColor: COLORS.primary },
+                        ]}
+                        onPress={() => setSelectedStudentId(s.id)}
+                        testID={`teacher-reports.student.${index}`}
+                      >
+                        <Text style={[styles.chipText, { color: active ? '#fff' : COLORS.textPrimary }]}>
+                          {s.firstName} {s.lastName}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
-                {n.length > 0 && (
-                  <Text
-                    style={[
-                      styles.notesPreview,
-                      {
-                        color: COLORS.textSecondary,
-                        textAlign: isRTL ? 'right' : 'left',
-                        writingDirection: isRTL ? 'rtl' : 'ltr',
-                      },
-                    ]}
-                    numberOfLines={3}
-                  >
-                    {n}
-                  </Text>
+              )}
+
+              <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('reportPeriod')}</Text>
+              <TextInput
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: COLORS.background,
+                    color: COLORS.textPrimary,
+                    borderColor: COLORS.primaryMuted,
+                    textAlign: isRTL ? 'right' : 'left',
+                    writingDirection: isRTL ? 'rtl' : 'ltr',
+                  },
+                ]}
+                placeholder={t('reportPeriodPlaceholder')}
+                placeholderTextColor={COLORS.textMuted}
+                value={period}
+                onChangeText={setPeriod}
+                maxLength={80}
+                testID="teacher-reports.period-input"
+              />
+
+              <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('reportNotes')}</Text>
+              <TextInput
+                style={[
+                  styles.input,
+                  styles.notesInput,
+                  {
+                    backgroundColor: COLORS.background,
+                    color: COLORS.textPrimary,
+                    borderColor: COLORS.primaryMuted,
+                    textAlign: isRTL ? 'right' : 'left',
+                    writingDirection: isRTL ? 'rtl' : 'ltr',
+                  },
+                ]}
+                placeholder={t('reportNotesPlaceholder')}
+                placeholderTextColor={COLORS.textMuted}
+                value={notes}
+                onChangeText={setNotes}
+                multiline
+                maxLength={1900}
+                testID="teacher-reports.notes-input"
+              />
+
+              <TouchableOpacity
+                style={[styles.submitBtn, { backgroundColor: canSubmit ? COLORS.primary : COLORS.textMuted }]}
+                onPress={handleSubmit}
+                disabled={!canSubmit}
+                activeOpacity={0.85}
+                testID="teacher-reports.submit"
+              >
+                {isSubmitting ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={styles.submitText}>{t('submit')}</Text>
                 )}
-                <TouchableOpacity
-                  style={[styles.downloadBtn, { borderColor: COLORS.primary }]}
-                  onPress={() => handleDownload(r.id)}
-                  disabled={downloadingId === r.id}
-                  activeOpacity={0.85}
-                  testID={`teacher-reports.download.${index}`}
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {isLoading ? (
+            <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} />
+          ) : error ? (
+            <View style={styles.center}>
+              <Text style={{ color: COLORS.error, marginBottom: SPACING.md }}>{error}</Text>
+              <TouchableOpacity onPress={onRefresh} testID="teacher-reports.retry">
+                <Text style={{ color: COLORS.primary, fontWeight: '700' }}>{t('retry')}</Text>
+              </TouchableOpacity>
+            </View>
+          ) : reports.length === 0 ? (
+            <View style={styles.center} testID="teacher-reports.empty">
+              <Text style={{ fontSize: 40, marginBottom: SPACING.md }}>📑</Text>
+              <Text style={[styles.emptyTitle, { color: COLORS.textPrimary }]}>{t('noReports')}</Text>
+              <Text style={[styles.emptyDesc, { color: COLORS.textSecondary }]}>{t('noReportsDesc')}</Text>
+            </View>
+          ) : (
+            reports.map((r, index) => {
+              const { period: p, notes: n } = parsePeriod(r.summary);
+              const studentName = studentNameById[r.studentId] ?? '—';
+              const dateStr = new Date(r.generatedAt).toLocaleDateString(dateLocale, {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+              });
+              return (
+                <View
+                  key={r.id}
+                  style={[styles.card, { backgroundColor: COLORS.surface }]}
+                  testID={`teacher-reports.row.${index}`}
                 >
-                  {downloadingId === r.id ? (
-                    <ActivityIndicator color={COLORS.primary} />
-                  ) : (
-                    <Text style={[styles.downloadText, { color: COLORS.primary }]}>⤓ {t('downloadReport')}</Text>
+                  <View style={styles.cardHeader}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.studentName, { color: COLORS.textPrimary }]}>{studentName}</Text>
+                      {p && (
+                        <View style={[styles.periodBadge, { backgroundColor: COLORS.primaryMuted }]}>
+                          <Text style={[styles.periodText, { color: COLORS.primary }]}>{p}</Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text style={[styles.dateText, { color: COLORS.textSecondary }]}>{dateStr}</Text>
+                  </View>
+                  {n.length > 0 && (
+                    <Text
+                      style={[
+                        styles.notesPreview,
+                        {
+                          color: COLORS.textSecondary,
+                          textAlign: isRTL ? 'right' : 'left',
+                          writingDirection: isRTL ? 'rtl' : 'ltr',
+                        },
+                      ]}
+                      numberOfLines={3}
+                    >
+                      {n}
+                    </Text>
                   )}
-                </TouchableOpacity>
-              </View>
-            );
-          })
-        )}
-      </ScrollView>
-      <BottomNav role="teacher" active="reports" />
-    </SafeAreaView>
+                  <TouchableOpacity
+                    style={[styles.downloadBtn, { borderColor: COLORS.primary }]}
+                    onPress={() => handleDownload(r.id)}
+                    disabled={downloadingId === r.id}
+                    activeOpacity={0.85}
+                    testID={`teacher-reports.download.${index}`}
+                  >
+                    {downloadingId === r.id ? (
+                      <ActivityIndicator color={COLORS.primary} />
+                    ) : (
+                      <Text style={[styles.downloadText, { color: COLORS.primary }]}>⤓ {t('downloadReport')}</Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              );
+            })
+          )}
+        </ScrollView>
+      </SafeAreaView>
+    </RoleShell>
   );
 }
 

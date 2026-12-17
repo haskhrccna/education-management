@@ -11,7 +11,7 @@ import { useTeacherChange } from '@/src/hooks/useTeacherChange';
 import { AppText } from '@/src/components/AppText';
 import { AppCard, Avatar, EmptyState, StatusPill } from '@/src/components/design';
 import { SkeletonCard } from '@/src/components/SkeletonCard';
-import { AdminShell } from '@/src/components/AdminShell';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
@@ -191,7 +191,7 @@ export default function ApprovalsScreen() {
   ];
 
   return (
-    <AdminShell active="requests">
+    <RoleShell role="admin" active="requests">
       <SafeAreaView style={s.screen} edges={['top']} testID="admin-approvals.screen">
         <View style={s.appBar}>
           <TouchableOpacity
@@ -434,7 +434,7 @@ export default function ApprovalsScreen() {
           </View>
         </Modal>
       </SafeAreaView>
-    </AdminShell>
+    </RoleShell>
   );
 }
 

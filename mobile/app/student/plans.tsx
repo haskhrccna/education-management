@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { RADIUS, SHADOWS, SPACING } from '@/constants/theme';
 import { CurriculumPlan } from '@/src/api';
 import { useCurriculumPlans } from '@/src/hooks/useCurriculumPlans';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 
 function formatDate(dateStr: string, lang: string): string {
@@ -83,50 +83,50 @@ export default function StudentPlansScreen() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="student-plans.screen">
-      <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="student-plans.back">
-          <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: COLORS.text }]}>{isAr ? 'خطط الحفظ' : 'Curriculum plans'}</Text>
-        <View style={{ width: 40 }} />
+    <RoleShell role="student" active="plans">
+      <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="student-plans.screen">
+        <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="student-plans.back">
+            <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={COLORS.text} />
+          </TouchableOpacity>
+          <Text style={[styles.headerTitle, { color: COLORS.text }]}>{isAr ? 'خطط الحفظ' : 'Curriculum plans'}</Text>
+          <View style={{ width: 40 }} />
+        </View>
+
+        {isLoading ? (
+          <ActivityIndicator style={{ marginTop: SPACING.xl * 2 }} color={COLORS.primary} />
+        ) : error ? (
+          <TouchableOpacity style={styles.errorBox} onPress={() => refetch()} testID="student-plans.retry">
+            <Text style={[styles.errorText, { color: COLORS.error }]}>{t('loadFailed')}</Text>
+          </TouchableOpacity>
+        ) : (
+          <FlatList
+            data={plans}
+            keyExtractor={(item) => item.id}
+            renderItem={renderPlan}
+            contentContainerStyle={[
+              styles.list,
+              { paddingBottom: insets.bottom + 80 },
+              plans.length === 0 && styles.emptyContainer,
+            ]}
+            refreshControl={
+              <RefreshControl refreshing={isLoading} onRefresh={() => refetch()} tintColor={COLORS.primary} />
+            }
+            ListEmptyComponent={
+              <View style={styles.emptyWrap} testID="student-plans.empty">
+                <Ionicons name="map-outline" size={48} color={COLORS.textSecondary} />
+                <Text style={[styles.emptyTitle, { color: COLORS.text }]}>
+                  {isAr ? 'لا توجد خطط بعد' : 'No plans yet'}
+                </Text>
+                <Text style={[styles.emptyDesc, { color: COLORS.textSecondary }]}>
+                  {isAr ? 'سيقوم معلمك بإنشاء خطة حفظ عند الحاجة.' : 'Your teacher can set one up when it makes sense.'}
+                </Text>
+              </View>
+            }
+          />
+        )}
       </View>
-
-      {isLoading ? (
-        <ActivityIndicator style={{ marginTop: SPACING.xl * 2 }} color={COLORS.primary} />
-      ) : error ? (
-        <TouchableOpacity style={styles.errorBox} onPress={() => refetch()} testID="student-plans.retry">
-          <Text style={[styles.errorText, { color: COLORS.error }]}>{t('loadFailed')}</Text>
-        </TouchableOpacity>
-      ) : (
-        <FlatList
-          data={plans}
-          keyExtractor={(item) => item.id}
-          renderItem={renderPlan}
-          contentContainerStyle={[
-            styles.list,
-            { paddingBottom: insets.bottom + 80 },
-            plans.length === 0 && styles.emptyContainer,
-          ]}
-          refreshControl={
-            <RefreshControl refreshing={isLoading} onRefresh={() => refetch()} tintColor={COLORS.primary} />
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyWrap} testID="student-plans.empty">
-              <Ionicons name="map-outline" size={48} color={COLORS.textSecondary} />
-              <Text style={[styles.emptyTitle, { color: COLORS.text }]}>
-                {isAr ? 'لا توجد خطط بعد' : 'No plans yet'}
-              </Text>
-              <Text style={[styles.emptyDesc, { color: COLORS.textSecondary }]}>
-                {isAr ? 'سيقوم معلمك بإنشاء خطة حفظ عند الحاجة.' : 'Your teacher can set one up when it makes sense.'}
-              </Text>
-            </View>
-          }
-        />
-      )}
-
-      <BottomNav role="student" active="none" />
-    </View>
+    </RoleShell>
   );
 }
 

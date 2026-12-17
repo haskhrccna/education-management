@@ -19,6 +19,7 @@ import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { RADIUS, SPACING } from '@/constants/theme';
 import { AppCard, AppText, EmptyState, SectionHeader } from '@/src/components/design';
 import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme } from '@/src/hooks/useTheme';
 
 type AppRole = 'student' | 'teacher' | 'admin' | 'parent' | undefined;
@@ -78,241 +79,251 @@ export default function HalaqaListScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }} edges={['top']} testID="halaqa.screen">
-      <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={() => router.back()}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          testID="halaqa.back"
-        >
-          <Ionicons
-            name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
-            size={22}
-            color="rgba(255,255,255,0.85)"
-          />
-        </TouchableOpacity>
-        <AppText variant="headlineSmall" color="#FFFFFF">
-          {t('halaqaRooms')}
-        </AppText>
-        <View style={{ width: 24 }} />
-      </View>
-
-      <ScrollView
-        contentContainerStyle={styles.body}
-        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={() => fetchRooms()} />}
-      >
-        {canCreate && (
-          <AppCard colors={COLORS}>
-            <AppText variant="labelLarge" color={COLORS.textPrimary}>
-              {t('createRoom')}
-            </AppText>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: COLORS.surface,
-                  borderColor: COLORS.borderSubtle,
-                  color: COLORS.textPrimary,
-                  textAlign: isRTL ? 'right' : 'left',
-                  writingDirection: isRTL ? 'rtl' : 'ltr',
-                },
-              ]}
-              value={newTitle}
-              onChangeText={setNewTitle}
-              placeholder={t('roomTitlePlaceholder')}
-              placeholderTextColor={COLORS.textMuted}
+    <RoleShell
+      role={role === 'student' || role === 'teacher' ? role : 'admin'}
+      active="halaqa"
+      enabled={role === 'admin' || role === 'student' || role === 'teacher'}
+    >
+      <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }} edges={['top']} testID="halaqa.screen">
+        <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => router.back()}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            testID="halaqa.back"
+          >
+            <Ionicons
+              name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
+              size={22}
+              color="rgba(255,255,255,0.85)"
             />
+          </TouchableOpacity>
+          <AppText variant="headlineSmall" color="#FFFFFF">
+            {t('halaqaRooms')}
+          </AppText>
+          <View style={{ width: 24 }} />
+        </View>
 
-            <AppText variant="bodySmall" color={COLORS.textSecondary} style={{ marginTop: SPACING.sm }}>
-              {isRTL ? 'مجموعة الحلقة (اختياري)' : 'Halaqa group (optional)'}
-            </AppText>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: SPACING.xs }}>
-              <TouchableOpacity
+        <ScrollView
+          contentContainerStyle={styles.body}
+          refreshControl={<RefreshControl refreshing={isLoading} onRefresh={() => fetchRooms()} />}
+        >
+          {canCreate && (
+            <AppCard colors={COLORS}>
+              <AppText variant="labelLarge" color={COLORS.textPrimary}>
+                {t('createRoom')}
+              </AppText>
+              <TextInput
                 style={[
-                  styles.groupChip,
+                  styles.input,
                   {
-                    backgroundColor: !selectedGroupId ? COLORS.primary : COLORS.background,
-                    borderColor: COLORS.primary,
+                    backgroundColor: COLORS.surface,
+                    borderColor: COLORS.borderSubtle,
+                    color: COLORS.textPrimary,
+                    textAlign: isRTL ? 'right' : 'left',
+                    writingDirection: isRTL ? 'rtl' : 'ltr',
                   },
                 ]}
-                onPress={() => setSelectedGroupId(undefined)}
-              >
-                <AppText variant="bodySmall" color={!selectedGroupId ? '#fff' : COLORS.primary}>
-                  {isRTL ? 'بدون' : 'None'}
-                </AppText>
-              </TouchableOpacity>
-              {groups.map((g) => (
+                value={newTitle}
+                onChangeText={setNewTitle}
+                placeholder={t('roomTitlePlaceholder')}
+                placeholderTextColor={COLORS.textMuted}
+              />
+
+              <AppText variant="bodySmall" color={COLORS.textSecondary} style={{ marginTop: SPACING.sm }}>
+                {isRTL ? 'مجموعة الحلقة (اختياري)' : 'Halaqa group (optional)'}
+              </AppText>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: SPACING.xs }}>
                 <TouchableOpacity
-                  key={g.id}
                   style={[
                     styles.groupChip,
                     {
-                      backgroundColor: selectedGroupId === g.id ? COLORS.primary : COLORS.background,
+                      backgroundColor: !selectedGroupId ? COLORS.primary : COLORS.background,
                       borderColor: COLORS.primary,
                     },
                   ]}
-                  onPress={() => setSelectedGroupId(g.id)}
+                  onPress={() => setSelectedGroupId(undefined)}
                 >
-                  <Ionicons
-                    name="flame"
-                    size={12}
-                    color={selectedGroupId === g.id ? '#fff' : COLORS.gold}
-                    style={{ marginEnd: 4 }}
-                  />
-                  <AppText variant="bodySmall" color={selectedGroupId === g.id ? '#fff' : COLORS.primary}>
-                    {g.title} ({g.currentStreak})
+                  <AppText variant="bodySmall" color={!selectedGroupId ? '#fff' : COLORS.primary}>
+                    {isRTL ? 'بدون' : 'None'}
                   </AppText>
                 </TouchableOpacity>
-              ))}
-              <TouchableOpacity
-                style={[styles.groupChip, { borderColor: COLORS.borderSubtle }]}
-                onPress={() => setShowNewGroup((v) => !v)}
-              >
-                <AppText variant="bodySmall" color={COLORS.textSecondary}>
-                  {isRTL ? '+ جديدة' : '+ New'}
-                </AppText>
-              </TouchableOpacity>
-            </ScrollView>
-
-            {showNewGroup && (
-              <View style={{ marginTop: SPACING.sm }}>
-                <TextInput
-                  style={[
-                    styles.input,
-                    { backgroundColor: COLORS.surface, borderColor: COLORS.borderSubtle, color: COLORS.textPrimary },
-                  ]}
-                  value={newGroupTitle}
-                  onChangeText={setNewGroupTitle}
-                  placeholder={isRTL ? 'اسم المجموعة' : 'Group name'}
-                  placeholderTextColor={COLORS.textMuted}
-                />
-                <TextInput
-                  style={[
-                    styles.input,
-                    {
-                      backgroundColor: COLORS.surface,
-                      borderColor: COLORS.borderSubtle,
-                      color: COLORS.textPrimary,
-                      marginTop: SPACING.xs,
-                    },
-                  ]}
-                  value={newGroupThreshold}
-                  onChangeText={setNewGroupThreshold}
-                  keyboardType="number-pad"
-                  placeholder={isRTL ? 'الحد الأدنى للحضور' : 'Min attendance to count'}
-                  placeholderTextColor={COLORS.textMuted}
-                />
-                <TouchableOpacity
-                  style={[styles.submit, { backgroundColor: COLORS.primaryMuted, marginTop: SPACING.xs }]}
-                  onPress={handleCreateGroup}
-                >
-                  <AppText variant="bodySmall" color={COLORS.primary}>
-                    {isRTL ? 'إنشاء المجموعة' : 'Create group'}
-                  </AppText>
-                </TouchableOpacity>
-              </View>
-            )}
-
-            <TouchableOpacity
-              style={[styles.submit, { backgroundColor: COLORS.primary, opacity: newTitle.trim() ? 1 : 0.5 }]}
-              onPress={handleCreate}
-              disabled={!newTitle.trim() || creating}
-            >
-              {creating ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <AppText variant="bodyMedium" color="#FFFFFF">
-                  {t('createRoom')}
-                </AppText>
-              )}
-            </TouchableOpacity>
-          </AppCard>
-        )}
-
-        {error ? (
-          <View style={styles.center}>
-            <AppText variant="bodyMedium" color={COLORS.textSecondary}>
-              {error}
-            </AppText>
-            <TouchableOpacity accessibilityRole="button" onPress={() => fetchRooms()} style={{ marginTop: SPACING.md }}>
-              <AppText variant="bodyMedium" color={COLORS.primary}>
-                {t('retry')}
-              </AppText>
-            </TouchableOpacity>
-          </View>
-        ) : rooms.length === 0 ? (
-          <View style={styles.empty}>
-            <EmptyState colors={COLORS} icon="videocam-outline" title={t('noHalaqaRooms')} description="" />
-          </View>
-        ) : (
-          rooms.map((room) => {
-            const isOwner = user?.id === room.teacherId;
-            const status = statusTone(room.status);
-            return (
-              <TouchableOpacity key={room.id} onPress={() => router.push(`/halaqa/room?id=${room.id}`)}>
-                <AppCard colors={COLORS} style={{ marginBottom: SPACING.sm }}>
-                  <View style={styles.row}>
-                    <View
-                      style={[
-                        styles.statusDot,
-                        { backgroundColor: status === 'neutral' ? COLORS.textMuted : COLORS[status] },
-                      ]}
+                {groups.map((g) => (
+                  <TouchableOpacity
+                    key={g.id}
+                    style={[
+                      styles.groupChip,
+                      {
+                        backgroundColor: selectedGroupId === g.id ? COLORS.primary : COLORS.background,
+                        borderColor: COLORS.primary,
+                      },
+                    ]}
+                    onPress={() => setSelectedGroupId(g.id)}
+                  >
+                    <Ionicons
+                      name="flame"
+                      size={12}
+                      color={selectedGroupId === g.id ? '#fff' : COLORS.gold}
+                      style={{ marginEnd: 4 }}
                     />
-                    <AppText
-                      variant="titleMedium"
-                      color={COLORS.textPrimary}
-                      style={{ flex: 1, marginStart: SPACING.sm }}
-                    >
-                      {room.title}
+                    <AppText variant="bodySmall" color={selectedGroupId === g.id ? '#fff' : COLORS.primary}>
+                      {g.title} ({g.currentStreak})
                     </AppText>
-                  </View>
+                  </TouchableOpacity>
+                ))}
+                <TouchableOpacity
+                  style={[styles.groupChip, { borderColor: COLORS.borderSubtle }]}
+                  onPress={() => setShowNewGroup((v) => !v)}
+                >
                   <AppText variant="bodySmall" color={COLORS.textSecondary}>
-                    {room.teacher.firstName} {room.teacher.lastName} · {t(room.status.toLowerCase())} ·{' '}
-                    {room._count?.participants ?? 0} {t('participants')}
+                    {isRTL ? '+ جديدة' : '+ New'}
                   </AppText>
-                  <View style={styles.actions}>
-                    {isOwner && room.status === 'WAITING' && (
-                      <TouchableOpacity
-                        accessibilityRole="button"
-                        onPress={() => startRoom(room.id)}
-                        style={[styles.action, { backgroundColor: COLORS.success }]}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      >
-                        <AppText variant="bodySmall" color="#FFFFFF">
-                          {t('startRoom')}
-                        </AppText>
-                      </TouchableOpacity>
-                    )}
-                    {isOwner && room.status === 'LIVE' && (
-                      <TouchableOpacity
-                        accessibilityRole="button"
-                        onPress={() => endRoom(room.id)}
-                        style={[styles.action, { backgroundColor: COLORS.error }]}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      >
-                        <AppText variant="bodySmall" color="#FFFFFF">
-                          {t('endRoom')}
-                        </AppText>
-                      </TouchableOpacity>
-                    )}
-                    {room.status === 'LIVE' && (
-                      <View style={[styles.pill, { backgroundColor: COLORS.successLight }]}>
-                        <AppText variant="bodySmall" color={COLORS.success}>
-                          {t('liveNow')}
-                        </AppText>
-                      </View>
-                    )}
-                  </View>
-                </AppCard>
-              </TouchableOpacity>
-            );
-          })
-        )}
-      </ScrollView>
+                </TouchableOpacity>
+              </ScrollView>
 
-      {role && <BottomNav role={role} active="halaqa" />}
-    </SafeAreaView>
+              {showNewGroup && (
+                <View style={{ marginTop: SPACING.sm }}>
+                  <TextInput
+                    style={[
+                      styles.input,
+                      { backgroundColor: COLORS.surface, borderColor: COLORS.borderSubtle, color: COLORS.textPrimary },
+                    ]}
+                    value={newGroupTitle}
+                    onChangeText={setNewGroupTitle}
+                    placeholder={isRTL ? 'اسم المجموعة' : 'Group name'}
+                    placeholderTextColor={COLORS.textMuted}
+                  />
+                  <TextInput
+                    style={[
+                      styles.input,
+                      {
+                        backgroundColor: COLORS.surface,
+                        borderColor: COLORS.borderSubtle,
+                        color: COLORS.textPrimary,
+                        marginTop: SPACING.xs,
+                      },
+                    ]}
+                    value={newGroupThreshold}
+                    onChangeText={setNewGroupThreshold}
+                    keyboardType="number-pad"
+                    placeholder={isRTL ? 'الحد الأدنى للحضور' : 'Min attendance to count'}
+                    placeholderTextColor={COLORS.textMuted}
+                  />
+                  <TouchableOpacity
+                    style={[styles.submit, { backgroundColor: COLORS.primaryMuted, marginTop: SPACING.xs }]}
+                    onPress={handleCreateGroup}
+                  >
+                    <AppText variant="bodySmall" color={COLORS.primary}>
+                      {isRTL ? 'إنشاء المجموعة' : 'Create group'}
+                    </AppText>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              <TouchableOpacity
+                style={[styles.submit, { backgroundColor: COLORS.primary, opacity: newTitle.trim() ? 1 : 0.5 }]}
+                onPress={handleCreate}
+                disabled={!newTitle.trim() || creating}
+              >
+                {creating ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <AppText variant="bodyMedium" color="#FFFFFF">
+                    {t('createRoom')}
+                  </AppText>
+                )}
+              </TouchableOpacity>
+            </AppCard>
+          )}
+
+          {error ? (
+            <View style={styles.center}>
+              <AppText variant="bodyMedium" color={COLORS.textSecondary}>
+                {error}
+              </AppText>
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => fetchRooms()}
+                style={{ marginTop: SPACING.md }}
+              >
+                <AppText variant="bodyMedium" color={COLORS.primary}>
+                  {t('retry')}
+                </AppText>
+              </TouchableOpacity>
+            </View>
+          ) : rooms.length === 0 ? (
+            <View style={styles.empty}>
+              <EmptyState colors={COLORS} icon="videocam-outline" title={t('noHalaqaRooms')} description="" />
+            </View>
+          ) : (
+            rooms.map((room) => {
+              const isOwner = user?.id === room.teacherId;
+              const status = statusTone(room.status);
+              return (
+                <TouchableOpacity key={room.id} onPress={() => router.push(`/halaqa/room?id=${room.id}`)}>
+                  <AppCard colors={COLORS} style={{ marginBottom: SPACING.sm }}>
+                    <View style={styles.row}>
+                      <View
+                        style={[
+                          styles.statusDot,
+                          { backgroundColor: status === 'neutral' ? COLORS.textMuted : COLORS[status] },
+                        ]}
+                      />
+                      <AppText
+                        variant="titleMedium"
+                        color={COLORS.textPrimary}
+                        style={{ flex: 1, marginStart: SPACING.sm }}
+                      >
+                        {room.title}
+                      </AppText>
+                    </View>
+                    <AppText variant="bodySmall" color={COLORS.textSecondary}>
+                      {room.teacher.firstName} {room.teacher.lastName} · {t(room.status.toLowerCase())} ·{' '}
+                      {room._count?.participants ?? 0} {t('participants')}
+                    </AppText>
+                    <View style={styles.actions}>
+                      {isOwner && room.status === 'WAITING' && (
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          onPress={() => startRoom(room.id)}
+                          style={[styles.action, { backgroundColor: COLORS.success }]}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        >
+                          <AppText variant="bodySmall" color="#FFFFFF">
+                            {t('startRoom')}
+                          </AppText>
+                        </TouchableOpacity>
+                      )}
+                      {isOwner && room.status === 'LIVE' && (
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          onPress={() => endRoom(room.id)}
+                          style={[styles.action, { backgroundColor: COLORS.error }]}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        >
+                          <AppText variant="bodySmall" color="#FFFFFF">
+                            {t('endRoom')}
+                          </AppText>
+                        </TouchableOpacity>
+                      )}
+                      {room.status === 'LIVE' && (
+                        <View style={[styles.pill, { backgroundColor: COLORS.successLight }]}>
+                          <AppText variant="bodySmall" color={COLORS.success}>
+                            {t('liveNow')}
+                          </AppText>
+                        </View>
+                      )}
+                    </View>
+                  </AppCard>
+                </TouchableOpacity>
+              );
+            })
+          )}
+        </ScrollView>
+
+        {role === 'parent' && <BottomNav role="parent" active="halaqa" />}
+      </SafeAreaView>
+    </RoleShell>
   );
 }
 

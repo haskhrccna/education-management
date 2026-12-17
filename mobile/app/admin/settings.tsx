@@ -7,10 +7,9 @@ import { useSettingsStore, ThemeColor, FontSize } from '@/src/settings/store';
 import { FONT_SCALE, SPACING_SCALE } from '@/constants/theme';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useAuthStore } from '@/src/auth/store';
-import { BottomNav } from '@/src/components/BottomNav';
 import { useTheme } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
-import { AdminShell } from '@/src/components/AdminShell';
+import { RoleShell } from '@/src/components/RoleShell';
 
 export default function AdminSettingsScreen() {
   const { isDesktopWeb } = useResponsive();
@@ -51,7 +50,11 @@ export default function AdminSettingsScreen() {
   const dynamicStyles = createStyles(COLORS, fontScale, spacingScale);
 
   return (
-    <AdminShell active="settings" enabled={user?.role === 'admin'}>
+    <RoleShell
+      role={user?.role === 'teacher' ? 'teacher' : 'admin'}
+      active={user?.role === 'teacher' ? 'profile' : 'settings'}
+      enabled={user?.role === 'admin' || user?.role === 'teacher'}
+    >
       <SafeAreaView style={dynamicStyles.container} edges={['top']} testID="admin-settings.screen">
         {/* Header */}
         <View style={dynamicStyles.header}>
@@ -280,9 +283,8 @@ export default function AdminSettingsScreen() {
             </TouchableOpacity>
           </Animated.View>
         </ScrollView>
-        {user?.role === 'teacher' && <BottomNav role="teacher" active="profile" />}
       </SafeAreaView>
-    </AdminShell>
+    </RoleShell>
   );
 }
 

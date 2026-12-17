@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { RADIUS, SHADOWS, SPACING } from '@/constants/theme';
 import { messagesApi } from '@/src/api/messages';
-import { AdminShell } from '@/src/components/AdminShell';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
 
@@ -54,7 +54,7 @@ export default function BroadcastScreen() {
   ];
 
   return (
-    <AdminShell active="broadcast">
+    <RoleShell role="admin" active="broadcast">
       <SafeAreaView style={styles.container} edges={['top']} testID="admin-broadcast.screen">
         {/* Header */}
         <View style={styles.header} testID="admin-broadcast.header">
@@ -136,7 +136,7 @@ export default function BroadcastScreen() {
           </TouchableOpacity>
         </ScrollView>
       </SafeAreaView>
-    </AdminShell>
+    </RoleShell>
   );
 }
 

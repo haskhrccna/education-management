@@ -16,7 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { RADIUS, SHADOWS, SPACING } from '@/constants/theme';
 import { Revision } from '@/src/api';
 import { useRevisions } from '@/src/hooks/useRevisions';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 
 function formatDate(dateStr: string, lang: string): string {
@@ -154,46 +154,46 @@ export default function StudentRevisionsScreen() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="student-revisions.screen">
-      <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="student-revisions.back">
-          <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: COLORS.text }]}>{t('revisionScheduleTitle')}</Text>
-        <View style={{ width: 40 }} />
+    <RoleShell role="student" active="revisions">
+      <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="student-revisions.screen">
+        <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="student-revisions.back">
+            <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={COLORS.text} />
+          </TouchableOpacity>
+          <Text style={[styles.headerTitle, { color: COLORS.text }]}>{t('revisionScheduleTitle')}</Text>
+          <View style={{ width: 40 }} />
+        </View>
+
+        {isLoading ? (
+          <ActivityIndicator style={{ marginTop: SPACING.xl * 2 }} color={COLORS.primary} />
+        ) : error ? (
+          <TouchableOpacity style={styles.errorBox} onPress={fetchRevisions} testID="student-revisions.retry">
+            <Text style={[styles.errorText, { color: COLORS.error }]}>{t('loadFailed')}</Text>
+          </TouchableOpacity>
+        ) : (
+          <FlatList
+            data={revisions}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            contentContainerStyle={[
+              styles.list,
+              { paddingBottom: insets.bottom + 80 },
+              revisions.length === 0 && styles.emptyContainer,
+            ]}
+            refreshControl={
+              <RefreshControl refreshing={isLoading} onRefresh={fetchRevisions} tintColor={COLORS.primary} />
+            }
+            ListEmptyComponent={
+              <View style={styles.emptyWrap} testID="student-revisions.empty">
+                <Ionicons name="book-outline" size={48} color={COLORS.textSecondary} />
+                <Text style={[styles.emptyTitle, { color: COLORS.text }]}>{t('noRevisions')}</Text>
+                <Text style={[styles.emptyDesc, { color: COLORS.textSecondary }]}>{t('noRevisionsDesc')}</Text>
+              </View>
+            }
+          />
+        )}
       </View>
-
-      {isLoading ? (
-        <ActivityIndicator style={{ marginTop: SPACING.xl * 2 }} color={COLORS.primary} />
-      ) : error ? (
-        <TouchableOpacity style={styles.errorBox} onPress={fetchRevisions} testID="student-revisions.retry">
-          <Text style={[styles.errorText, { color: COLORS.error }]}>{t('loadFailed')}</Text>
-        </TouchableOpacity>
-      ) : (
-        <FlatList
-          data={revisions}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={[
-            styles.list,
-            { paddingBottom: insets.bottom + 80 },
-            revisions.length === 0 && styles.emptyContainer,
-          ]}
-          refreshControl={
-            <RefreshControl refreshing={isLoading} onRefresh={fetchRevisions} tintColor={COLORS.primary} />
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyWrap} testID="student-revisions.empty">
-              <Ionicons name="book-outline" size={48} color={COLORS.textSecondary} />
-              <Text style={[styles.emptyTitle, { color: COLORS.text }]}>{t('noRevisions')}</Text>
-              <Text style={[styles.emptyDesc, { color: COLORS.textSecondary }]}>{t('noRevisionsDesc')}</Text>
-            </View>
-          }
-        />
-      )}
-
-      <BottomNav role="student" active="none" />
-    </View>
+    </RoleShell>
   );
 }
 

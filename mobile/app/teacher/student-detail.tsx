@@ -12,6 +12,7 @@ import { derivePageProgress } from '@/src/hooks/useMushafPages';
 import { revisionQueueApi, type RevisionQueueResult } from '@/src/api/revisionQueue';
 import { SHADOWS, RADIUS, SPACING } from '@/constants/theme';
 import { useTheme } from '@/src/hooks/useTheme';
+import { RoleShell } from '@/src/components/RoleShell';
 const TYPE_COLORS: Record<string, string> = {
   ORAL: '#3b82f6',
   QUIZ: '#22c55e',
@@ -83,97 +84,101 @@ export default function TeacherStudentDetailScreen() {
   const displayName = studentName ?? 'Student';
 
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: COLORS.background }}
-      edges={['top']}
-      testID="teacher-student-detail.screen"
-    >
-      <ScrollView contentContainerStyle={{ paddingBottom: SPACING['3xl'] }}>
-        <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
-          <TouchableOpacity onPress={() => router.back()} testID="teacher-student-detail.back">
-            <Ionicons
-              name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
-              size={22}
-              color="rgba(255,255,255,0.85)"
-              style={styles.backText}
-            />
-          </TouchableOpacity>
-          <Text style={styles.title}>{displayName}</Text>
-          {!isLoading && (
-            <View style={styles.statsRow}>
-              <View style={styles.stat}>
-                <Text style={styles.statVal}>{avgScore(grades)}</Text>
-                <Text style={styles.statLbl}>{t('avgLabel')}</Text>
+    <RoleShell role="teacher" active="none" showBottomNav={false}>
+      <SafeAreaView
+        style={{ flex: 1, backgroundColor: COLORS.background }}
+        edges={['top']}
+        testID="teacher-student-detail.screen"
+      >
+        <ScrollView contentContainerStyle={{ paddingBottom: SPACING['3xl'] }}>
+          <View style={[styles.header, { backgroundColor: COLORS.primary }]}>
+            <TouchableOpacity onPress={() => router.back()} testID="teacher-student-detail.back">
+              <Ionicons
+                name={isRTL ? 'arrow-forward-outline' : 'arrow-back-outline'}
+                size={22}
+                color="rgba(255,255,255,0.85)"
+                style={styles.backText}
+              />
+            </TouchableOpacity>
+            <Text style={styles.title}>{displayName}</Text>
+            {!isLoading && (
+              <View style={styles.statsRow}>
+                <View style={styles.stat}>
+                  <Text style={styles.statVal}>{avgScore(grades)}</Text>
+                  <Text style={styles.statLbl}>{t('avgLabel')}</Text>
+                </View>
+                <View style={styles.stat}>
+                  <Text style={styles.statVal}>{grades.length}</Text>
+                  <Text style={styles.statLbl}>{t('gradesCountLabel')}</Text>
+                </View>
+                <View style={styles.stat}>
+                  <Text style={styles.statVal}>{`${derivePageProgress(pages).memorized}/604`}</Text>
+                  <Text style={styles.statLbl}>{t('pagesMemorized')}</Text>
+                </View>
               </View>
-              <View style={styles.stat}>
-                <Text style={styles.statVal}>{grades.length}</Text>
-                <Text style={styles.statLbl}>{t('gradesCountLabel')}</Text>
-              </View>
-              <View style={styles.stat}>
-                <Text style={styles.statVal}>{`${derivePageProgress(pages).memorized}/604`}</Text>
-                <Text style={styles.statLbl}>{t('pagesMemorized')}</Text>
-              </View>
-            </View>
-          )}
-          {!isLoading && queue ? (
-            <Text style={[styles.statLbl, { textAlign: 'center', marginTop: SPACING.xs }]}>
-              {t('revisionAdherence')}: {queue.reviewedThisWeek} {t('reviewedThisWeek')} · {queue.items.length}{' '}
-              {t('dueToday')}
-            </Text>
-          ) : null}
-        </View>
-
-        {isLoading ? (
-          <ActivityIndicator style={{ marginTop: 40 }} color={COLORS.primary} />
-        ) : error ? (
-          <View style={styles.center}>
-            <Text style={{ color: COLORS.textSecondary }}>{error}</Text>
+            )}
+            {!isLoading && queue ? (
+              <Text style={[styles.statLbl, { textAlign: 'center', marginTop: SPACING.xs }]}>
+                {t('revisionAdherence')}: {queue.reviewedThisWeek} {t('reviewedThisWeek')} · {queue.items.length}{' '}
+                {t('dueToday')}
+              </Text>
+            ) : null}
           </View>
-        ) : (
-          <View style={{ paddingHorizontal: SPACING.xl, gap: SPACING.md, marginTop: SPACING.lg }}>
-            <Text style={[styles.sectionTitle, { color: COLORS.textPrimary }]}>{t('recentGrades')}</Text>
-            {grades.length === 0 ? (
-              <Text style={{ color: COLORS.textSecondary }}>{t('noGradesRecorded')}</Text>
-            ) : (
-              grades.slice(0, 5).map((g) => (
-                <View
-                  key={g.id}
-                  style={[
-                    styles.gradeCard,
-                    { backgroundColor: COLORS.surface, borderLeftColor: TYPE_COLORS[g.type] ?? COLORS.primary },
-                  ]}
-                >
-                  <View style={styles.gradeCardTop}>
-                    <View style={{ flex: 1 }}>
-                      <View style={[styles.badge, { backgroundColor: (TYPE_COLORS[g.type] ?? COLORS.primary) + '22' }]}>
-                        <Text style={[styles.badgeText, { color: TYPE_COLORS[g.type] ?? COLORS.primary }]}>
-                          {GRADE_TYPE_LABELS[g.type] ?? g.type}
+
+          {isLoading ? (
+            <ActivityIndicator style={{ marginTop: 40 }} color={COLORS.primary} />
+          ) : error ? (
+            <View style={styles.center}>
+              <Text style={{ color: COLORS.textSecondary }}>{error}</Text>
+            </View>
+          ) : (
+            <View style={{ paddingHorizontal: SPACING.xl, gap: SPACING.md, marginTop: SPACING.lg }}>
+              <Text style={[styles.sectionTitle, { color: COLORS.textPrimary }]}>{t('recentGrades')}</Text>
+              {grades.length === 0 ? (
+                <Text style={{ color: COLORS.textSecondary }}>{t('noGradesRecorded')}</Text>
+              ) : (
+                grades.slice(0, 5).map((g) => (
+                  <View
+                    key={g.id}
+                    style={[
+                      styles.gradeCard,
+                      { backgroundColor: COLORS.surface, borderLeftColor: TYPE_COLORS[g.type] ?? COLORS.primary },
+                    ]}
+                  >
+                    <View style={styles.gradeCardTop}>
+                      <View style={{ flex: 1 }}>
+                        <View
+                          style={[styles.badge, { backgroundColor: (TYPE_COLORS[g.type] ?? COLORS.primary) + '22' }]}
+                        >
+                          <Text style={[styles.badgeText, { color: TYPE_COLORS[g.type] ?? COLORS.primary }]}>
+                            {GRADE_TYPE_LABELS[g.type] ?? g.type}
+                          </Text>
+                        </View>
+                        <Text style={[styles.subject, { color: COLORS.textPrimary }]}>
+                          {g.surah ? (isRTL ? g.surah.nameAr : g.surah.nameEn) : t('overallRecital')}
+                        </Text>
+                        <Text style={[styles.meta, { color: COLORS.textSecondary }]}>
+                          {new Date(g.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                         </Text>
                       </View>
-                      <Text style={[styles.subject, { color: COLORS.textPrimary }]}>
-                        {g.surah ? (isRTL ? g.surah.nameAr : g.surah.nameEn) : t('overallRecital')}
-                      </Text>
-                      <Text style={[styles.meta, { color: COLORS.textSecondary }]}>
-                        {new Date(g.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                      </Text>
+                      <Text style={[styles.score, { color: TYPE_COLORS[g.type] ?? COLORS.primary }]}>{g.grade}</Text>
                     </View>
-                    <Text style={[styles.score, { color: TYPE_COLORS[g.type] ?? COLORS.primary }]}>{g.grade}</Text>
                   </View>
-                </View>
-              ))
-            )}
-            <TouchableOpacity
-              style={[styles.addBtn, { backgroundColor: COLORS.primary }]}
-              onPress={() => router.push(`/teacher/grade-form?studentId=${studentId}`)}
-              activeOpacity={0.8}
-              testID="teacher-student-detail.add-grade"
-            >
-              <Text style={styles.addBtnText}>{t('addGradeFor', { name: displayName })}</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+                ))
+              )}
+              <TouchableOpacity
+                style={[styles.addBtn, { backgroundColor: COLORS.primary }]}
+                onPress={() => router.push(`/teacher/grade-form?studentId=${studentId}`)}
+                activeOpacity={0.8}
+                testID="teacher-student-detail.add-grade"
+              >
+                <Text style={styles.addBtnText}>{t('addGradeFor', { name: displayName })}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+    </RoleShell>
   );
 }
 

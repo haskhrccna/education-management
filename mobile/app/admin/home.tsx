@@ -14,7 +14,7 @@ import { useTeacherChange } from '@/src/hooks/useTeacherChange';
 import { Avatar, IconButton, ProgressBar } from '@/src/components/design';
 import { AppText } from '@/src/components/AppText';
 import { SkeletonCard } from '@/src/components/SkeletonCard';
-import { AdminShell } from '@/src/components/AdminShell';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
@@ -230,7 +230,7 @@ export default function AdminHomeScreen() {
 
   // The academy greets with Salam Alikom at every hour of the day.
   const firstName = me?.firstName?.trim() ?? '';
-  const greeting = firstName ? t('adminHomeSalam', { name: firstName }) : t('adminHomeWelcome');
+  const greeting = firstName ? t('salamGreeting', { name: firstName }) : t('adminHomeWelcome');
   let today = '';
   try {
     today = new Intl.DateTimeFormat(i18n.language === 'ar' ? 'ar' : 'en-GB', {
@@ -443,7 +443,7 @@ export default function AdminHomeScreen() {
   const errorText = decideError ?? fetchError ?? (pendingLinkFailed ? t('loadFailed') : null);
 
   return (
-    <AdminShell active="home">
+    <RoleShell role="admin" active="home">
       <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="admin-home.screen">
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -634,7 +634,7 @@ export default function AdminHomeScreen() {
           )}
         </ScrollView>
       </View>
-    </AdminShell>
+    </RoleShell>
   );
 }
 

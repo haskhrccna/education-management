@@ -19,7 +19,7 @@ import { RADIUS, SHADOWS, SPACING } from '@/constants/theme';
 import { appointmentsApi, memorizationApi } from '@/src/api';
 import { Ijazah, IjazahScope } from '@/src/api/ijazahs';
 import { useIjazahs } from '@/src/hooks/useIjazahs';
-import { BottomNav } from '@/src/components/BottomNav';
+import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 
 interface StudentOption {
@@ -162,179 +162,179 @@ export default function TeacherIjazahsScreen() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="teacher-ijazahs.screen">
-      <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="teacher-ijazahs.back">
-          <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: COLORS.text }]}>{isAr ? 'الإجازات' : 'Ijazahs'}</Text>
-        <TouchableOpacity
-          style={[styles.addBtn, { backgroundColor: COLORS.primary }]}
-          onPress={() => setShowForm((v) => !v)}
-          testID="teacher-ijazahs.toggle-form"
-        >
-          <Ionicons name={showForm ? 'close' : 'add'} size={20} color="#fff" />
-        </TouchableOpacity>
-      </View>
+    <RoleShell role="teacher" active="ijazahs">
+      <View style={[styles.screen, { backgroundColor: COLORS.background }]} testID="teacher-ijazahs.screen">
+        <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} testID="teacher-ijazahs.back">
+            <Ionicons name={isAr ? 'chevron-forward' : 'chevron-back'} size={24} color={COLORS.text} />
+          </TouchableOpacity>
+          <Text style={[styles.headerTitle, { color: COLORS.text }]}>{isAr ? 'الإجازات' : 'Ijazahs'}</Text>
+          <TouchableOpacity
+            style={[styles.addBtn, { backgroundColor: COLORS.primary }]}
+            onPress={() => setShowForm((v) => !v)}
+            testID="teacher-ijazahs.toggle-form"
+          >
+            <Ionicons name={showForm ? 'close' : 'add'} size={20} color="#fff" />
+          </TouchableOpacity>
+        </View>
 
-      {showForm && (
-        <ScrollView style={[styles.form, { backgroundColor: COLORS.surface }]} keyboardShouldPersistTaps="handled">
-          <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('studentLabel')}</Text>
-          {loadingMeta ? (
-            <ActivityIndicator color={COLORS.primary} />
-          ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
-              {students.map((s, index) => (
-                <TouchableOpacity
-                  key={s.id}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor: selectedStudentId === s.id ? COLORS.primary : COLORS.background,
-                      borderColor: COLORS.primary,
-                    },
-                  ]}
-                  onPress={() => setSelectedStudentId(s.id)}
-                  testID={`teacher-ijazahs.student.${index}`}
-                >
-                  <Text style={[styles.chipText, { color: selectedStudentId === s.id ? '#fff' : COLORS.primary }]}>
-                    {s.firstName} {s.lastName}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          )}
-
-          <Text style={[styles.label, { color: COLORS.textSecondary }]}>{isAr ? 'النطاق' : 'Scope'}</Text>
-          <View style={styles.chipsWrap}>
-            {(['SURAH', 'JUZ', 'FULL_QURAN'] as IjazahScope[]).map((s, index) => {
-              const active = scope === s;
-              const label =
-                s === 'SURAH'
-                  ? isAr
-                    ? 'سورة'
-                    : 'Surah'
-                  : s === 'JUZ'
-                    ? isAr
-                      ? 'جزء'
-                      : 'Juz'
-                    : isAr
-                      ? 'القرآن كاملاً'
-                      : 'Full Quran';
-              return (
-                <TouchableOpacity
-                  key={s}
-                  style={[
-                    styles.chip,
-                    { backgroundColor: active ? COLORS.primary : COLORS.background, borderColor: COLORS.primary },
-                  ]}
-                  onPress={() => setScope(s)}
-                  testID={`teacher-ijazahs.scope.${index}`}
-                >
-                  <Text style={[styles.chipText, { color: active ? '#fff' : COLORS.primary }]}>{label}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          {scope === 'SURAH' ? (
-            <>
-              <Text style={[styles.label, { color: COLORS.textSecondary }]}>{isAr ? 'السورة' : 'Surah'}</Text>
+        {showForm && (
+          <ScrollView style={[styles.form, { backgroundColor: COLORS.surface }]} keyboardShouldPersistTaps="handled">
+            <Text style={[styles.label, { color: COLORS.textSecondary }]}>{t('studentLabel')}</Text>
+            {loadingMeta ? (
+              <ActivityIndicator color={COLORS.primary} />
+            ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
-                {surahs.slice(0, 30).map((s, index) => (
+                {students.map((s, index) => (
                   <TouchableOpacity
                     key={s.id}
                     style={[
                       styles.chip,
                       {
-                        backgroundColor: selectedSurahId === s.id ? COLORS.primary : COLORS.background,
+                        backgroundColor: selectedStudentId === s.id ? COLORS.primary : COLORS.background,
                         borderColor: COLORS.primary,
                       },
                     ]}
-                    onPress={() => setSelectedSurahId(s.id)}
-                    testID={`teacher-ijazahs.surah.${index}`}
+                    onPress={() => setSelectedStudentId(s.id)}
+                    testID={`teacher-ijazahs.student.${index}`}
                   >
-                    <Text style={[styles.chipText, { color: selectedSurahId === s.id ? '#fff' : COLORS.primary }]}>
-                      {isAr ? s.nameAr : s.nameEn}
+                    <Text style={[styles.chipText, { color: selectedStudentId === s.id ? '#fff' : COLORS.primary }]}>
+                      {s.firstName} {s.lastName}
                     </Text>
                   </TouchableOpacity>
                 ))}
               </ScrollView>
-            </>
-          ) : scope === 'JUZ' ? (
-            <>
-              <Text style={[styles.label, { color: COLORS.textSecondary }]}>
-                {isAr ? 'رقم الجزء (1-30)' : 'Juz number (1-30)'}
-              </Text>
-              <TextInput
-                style={[styles.input, { color: COLORS.textPrimary, borderColor: COLORS.borderSubtle }]}
-                keyboardType="number-pad"
-                value={juzNumberStr}
-                onChangeText={setJuzNumberStr}
-                testID="teacher-ijazahs.juz-input"
-              />
-            </>
-          ) : null}
-
-          <Text style={[styles.label, { color: COLORS.textSecondary }]}>
-            {isAr ? 'السند (اختياري)' : 'Chain reference (optional)'}
-          </Text>
-          <TextInput
-            style={[styles.input, { color: COLORS.textPrimary, borderColor: COLORS.borderSubtle }]}
-            placeholder={isAr ? 'مثال: الشيخ فلان، أجيز عام 2010' : 'e.g. Sheikh So-and-so, certified 2010'}
-            placeholderTextColor={COLORS.textSecondary}
-            value={chainRef}
-            onChangeText={setChainRef}
-            testID="teacher-ijazahs.chain-ref-input"
-          />
-
-          <TouchableOpacity
-            style={[styles.submitBtn, { backgroundColor: COLORS.primary, opacity: submitting ? 0.6 : 1 }]}
-            onPress={handleIssue}
-            disabled={submitting}
-            testID="teacher-ijazahs.submit"
-          >
-            {submitting ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.submitText}>{isAr ? 'إصدار الإجازة' : 'Issue ijazah'}</Text>
             )}
-          </TouchableOpacity>
-        </ScrollView>
-      )}
 
-      {isLoading && !ijazahs.length ? (
-        <ActivityIndicator style={{ marginTop: SPACING.xl * 2 }} color={COLORS.primary} />
-      ) : error ? (
-        <TouchableOpacity style={styles.errorBox} onPress={() => refetch()} testID="teacher-ijazahs.retry">
-          <Text style={[styles.errorText, { color: COLORS.error }]}>{t('loadFailed')}</Text>
-        </TouchableOpacity>
-      ) : (
-        <FlatList
-          data={ijazahs}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={[
-            styles.list,
-            { paddingBottom: insets.bottom + 80 },
-            ijazahs.length === 0 && styles.emptyContainer,
-          ]}
-          refreshControl={
-            <RefreshControl refreshing={isLoading} onRefresh={() => refetch()} tintColor={COLORS.primary} />
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyWrap} testID="teacher-ijazahs.empty">
-              <Ionicons name="ribbon-outline" size={48} color={COLORS.textSecondary} />
-              <Text style={[styles.cardMeta, { color: COLORS.textSecondary }]}>
-                {isAr ? 'لم تُصدر أي إجازة بعد' : 'No ijazahs issued yet'}
-              </Text>
+            <Text style={[styles.label, { color: COLORS.textSecondary }]}>{isAr ? 'النطاق' : 'Scope'}</Text>
+            <View style={styles.chipsWrap}>
+              {(['SURAH', 'JUZ', 'FULL_QURAN'] as IjazahScope[]).map((s, index) => {
+                const active = scope === s;
+                const label =
+                  s === 'SURAH'
+                    ? isAr
+                      ? 'سورة'
+                      : 'Surah'
+                    : s === 'JUZ'
+                      ? isAr
+                        ? 'جزء'
+                        : 'Juz'
+                      : isAr
+                        ? 'القرآن كاملاً'
+                        : 'Full Quran';
+                return (
+                  <TouchableOpacity
+                    key={s}
+                    style={[
+                      styles.chip,
+                      { backgroundColor: active ? COLORS.primary : COLORS.background, borderColor: COLORS.primary },
+                    ]}
+                    onPress={() => setScope(s)}
+                    testID={`teacher-ijazahs.scope.${index}`}
+                  >
+                    <Text style={[styles.chipText, { color: active ? '#fff' : COLORS.primary }]}>{label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
-          }
-        />
-      )}
 
-      <BottomNav role="teacher" active="none" />
-    </View>
+            {scope === 'SURAH' ? (
+              <>
+                <Text style={[styles.label, { color: COLORS.textSecondary }]}>{isAr ? 'السورة' : 'Surah'}</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
+                  {surahs.slice(0, 30).map((s, index) => (
+                    <TouchableOpacity
+                      key={s.id}
+                      style={[
+                        styles.chip,
+                        {
+                          backgroundColor: selectedSurahId === s.id ? COLORS.primary : COLORS.background,
+                          borderColor: COLORS.primary,
+                        },
+                      ]}
+                      onPress={() => setSelectedSurahId(s.id)}
+                      testID={`teacher-ijazahs.surah.${index}`}
+                    >
+                      <Text style={[styles.chipText, { color: selectedSurahId === s.id ? '#fff' : COLORS.primary }]}>
+                        {isAr ? s.nameAr : s.nameEn}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </>
+            ) : scope === 'JUZ' ? (
+              <>
+                <Text style={[styles.label, { color: COLORS.textSecondary }]}>
+                  {isAr ? 'رقم الجزء (1-30)' : 'Juz number (1-30)'}
+                </Text>
+                <TextInput
+                  style={[styles.input, { color: COLORS.textPrimary, borderColor: COLORS.borderSubtle }]}
+                  keyboardType="number-pad"
+                  value={juzNumberStr}
+                  onChangeText={setJuzNumberStr}
+                  testID="teacher-ijazahs.juz-input"
+                />
+              </>
+            ) : null}
+
+            <Text style={[styles.label, { color: COLORS.textSecondary }]}>
+              {isAr ? 'السند (اختياري)' : 'Chain reference (optional)'}
+            </Text>
+            <TextInput
+              style={[styles.input, { color: COLORS.textPrimary, borderColor: COLORS.borderSubtle }]}
+              placeholder={isAr ? 'مثال: الشيخ فلان، أجيز عام 2010' : 'e.g. Sheikh So-and-so, certified 2010'}
+              placeholderTextColor={COLORS.textSecondary}
+              value={chainRef}
+              onChangeText={setChainRef}
+              testID="teacher-ijazahs.chain-ref-input"
+            />
+
+            <TouchableOpacity
+              style={[styles.submitBtn, { backgroundColor: COLORS.primary, opacity: submitting ? 0.6 : 1 }]}
+              onPress={handleIssue}
+              disabled={submitting}
+              testID="teacher-ijazahs.submit"
+            >
+              {submitting ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.submitText}>{isAr ? 'إصدار الإجازة' : 'Issue ijazah'}</Text>
+              )}
+            </TouchableOpacity>
+          </ScrollView>
+        )}
+
+        {isLoading && !ijazahs.length ? (
+          <ActivityIndicator style={{ marginTop: SPACING.xl * 2 }} color={COLORS.primary} />
+        ) : error ? (
+          <TouchableOpacity style={styles.errorBox} onPress={() => refetch()} testID="teacher-ijazahs.retry">
+            <Text style={[styles.errorText, { color: COLORS.error }]}>{t('loadFailed')}</Text>
+          </TouchableOpacity>
+        ) : (
+          <FlatList
+            data={ijazahs}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            contentContainerStyle={[
+              styles.list,
+              { paddingBottom: insets.bottom + 80 },
+              ijazahs.length === 0 && styles.emptyContainer,
+            ]}
+            refreshControl={
+              <RefreshControl refreshing={isLoading} onRefresh={() => refetch()} tintColor={COLORS.primary} />
+            }
+            ListEmptyComponent={
+              <View style={styles.emptyWrap} testID="teacher-ijazahs.empty">
+                <Ionicons name="ribbon-outline" size={48} color={COLORS.textSecondary} />
+                <Text style={[styles.cardMeta, { color: COLORS.textSecondary }]}>
+                  {isAr ? 'لم تُصدر أي إجازة بعد' : 'No ijazahs issued yet'}
+                </Text>
+              </View>
+            }
+          />
+        )}
+      </View>
+    </RoleShell>
   );
 }
 

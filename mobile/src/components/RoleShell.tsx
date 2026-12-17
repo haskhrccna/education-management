@@ -12,41 +12,67 @@ import { useResponsive } from '@/src/hooks/useResponsive';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-/** Ids line up with BottomNav's admin tab ids, so a screen passes one value. */
-export type AdminNavId =
-  | 'home'
-  | 'requests'
-  | 'analytics'
-  | 'halaqa'
-  | 'messages'
-  | 'academy-health'
-  | 'academy-profile'
-  | 'milestones'
-  | 'broadcast'
-  | 'audit-logs'
-  | 'settings'
-  | 'none';
+export type ShellRole = 'admin' | 'student' | 'teacher';
 
 interface NavItem {
-  id: AdminNavId;
+  /** Lines up with BottomNav's tab ids where a tab exists. */
+  id: string;
   icon: IconName;
   labelKey: string;
   route: string;
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { id: 'home', icon: 'home-outline', labelKey: 'home', route: '/admin/home' },
-  { id: 'requests', icon: 'checkmark-done-outline', labelKey: 'approvalsTitle', route: '/admin/change-requests' },
-  { id: 'analytics', icon: 'bar-chart-outline', labelKey: 'analytics', route: '/admin/analytics' },
-  { id: 'halaqa', icon: 'book-outline', labelKey: 'halaqa', route: '/halaqa' },
-  { id: 'messages', icon: 'chatbubble-outline', labelKey: 'messages', route: '/messages' },
-  { id: 'academy-health', icon: 'stats-chart-outline', labelKey: 'academyHealth', route: '/admin/academy-health' },
-  { id: 'academy-profile', icon: 'business-outline', labelKey: 'academyProfile', route: '/admin/academy-profile' },
-  { id: 'milestones', icon: 'trophy-outline', labelKey: 'adminHomeMilestones', route: '/admin/milestones' },
-  { id: 'broadcast', icon: 'megaphone-outline', labelKey: 'broadcast', route: '/admin/broadcast' },
-  { id: 'audit-logs', icon: 'document-text-outline', labelKey: 'auditLog', route: '/admin/audit-logs' },
-  { id: 'settings', icon: 'settings-outline', labelKey: 'settings', route: '/admin/settings' },
-];
+const NAV_ITEMS: Record<ShellRole, NavItem[]> = {
+  admin: [
+    { id: 'home', icon: 'home-outline', labelKey: 'home', route: '/admin/home' },
+    { id: 'requests', icon: 'checkmark-done-outline', labelKey: 'approvalsTitle', route: '/admin/change-requests' },
+    { id: 'analytics', icon: 'bar-chart-outline', labelKey: 'analytics', route: '/admin/analytics' },
+    { id: 'halaqa', icon: 'book-outline', labelKey: 'halaqa', route: '/halaqa' },
+    { id: 'messages', icon: 'chatbubble-outline', labelKey: 'messages', route: '/messages' },
+    { id: 'academy-health', icon: 'stats-chart-outline', labelKey: 'academyHealth', route: '/admin/academy-health' },
+    { id: 'academy-profile', icon: 'business-outline', labelKey: 'academyProfile', route: '/admin/academy-profile' },
+    { id: 'milestones', icon: 'trophy-outline', labelKey: 'adminHomeMilestones', route: '/admin/milestones' },
+    { id: 'broadcast', icon: 'megaphone-outline', labelKey: 'broadcast', route: '/admin/broadcast' },
+    { id: 'audit-logs', icon: 'document-text-outline', labelKey: 'auditLog', route: '/admin/audit-logs' },
+    { id: 'settings', icon: 'settings-outline', labelKey: 'settings', route: '/admin/settings' },
+  ],
+  student: [
+    { id: 'home', icon: 'home-outline', labelKey: 'home', route: '/student/home' },
+    { id: 'sessions', icon: 'calendar-outline', labelKey: 'appointments', route: '/student/appointments' },
+    { id: 'recordings', icon: 'mic-outline', labelKey: 'recordings', route: '/student/recordings' },
+    { id: 'halaqa', icon: 'book-outline', labelKey: 'halaqa', route: '/halaqa' },
+    { id: 'grades', icon: 'ribbon-outline', labelKey: 'myGrades', route: '/student/grades' },
+    { id: 'revisions', icon: 'refresh-outline', labelKey: 'navRevisions', route: '/student/revisions' },
+    { id: 'plans', icon: 'map-outline', labelKey: 'navPlans', route: '/student/plans' },
+    { id: 'ijazahs', icon: 'medal-outline', labelKey: 'navIjazahs', route: '/student/ijazahs' },
+    { id: 'messages', icon: 'chatbubble-outline', labelKey: 'messages', route: '/messages' },
+    { id: 'profile', icon: 'person-circle-outline', labelKey: 'navAccount', route: '/account' },
+  ],
+  teacher: [
+    { id: 'home', icon: 'home-outline', labelKey: 'home', route: '/teacher/home' },
+    { id: 'sessions', icon: 'calendar-outline', labelKey: 'appointments', route: '/teacher/appointments' },
+    { id: 'reviews', icon: 'mic-outline', labelKey: 'recordings', route: '/teacher/recordings' },
+    { id: 'halaqa', icon: 'book-outline', labelKey: 'halaqa', route: '/halaqa' },
+    { id: 'reports', icon: 'document-text-outline', labelKey: 'reports', route: '/teacher/reports' },
+    { id: 'revisions', icon: 'refresh-outline', labelKey: 'navRevisions', route: '/teacher/revisions' },
+    { id: 'plans', icon: 'map-outline', labelKey: 'navPlans', route: '/teacher/plans' },
+    { id: 'ijazahs', icon: 'medal-outline', labelKey: 'navIjazahs', route: '/teacher/ijazahs' },
+    { id: 'messages', icon: 'chatbubble-outline', labelKey: 'messages', route: '/messages' },
+    { id: 'profile', icon: 'settings-outline', labelKey: 'settings', route: '/admin/settings' },
+  ],
+};
+
+const SUBTITLE_KEY: Record<ShellRole, string> = {
+  admin: 'adminNavSubtitle',
+  student: 'navStudentSubtitle',
+  teacher: 'navTeacherSubtitle',
+};
+
+const ROLE_KEY: Record<ShellRole, string> = {
+  admin: 'adminNavRole',
+  student: 'navRoleStudent',
+  teacher: 'navRoleTeacher',
+};
 
 // Fixed brand colours for the side menu, as in the approved design: a deep
 // green panel that reads the same in light and dark mode.
@@ -55,8 +81,10 @@ const NAV_TEXT = '#D7E6D8';
 const NAV_MUTED = '#A9C4AB';
 const NAV_ACTIVE = '#1B5E20';
 
-interface AdminShellProps {
-  active: AdminNavId;
+interface RoleShellProps {
+  role: ShellRole;
+  /** Menu item to highlight; 'none' highlights nothing. */
+  active: string;
   children: React.ReactNode;
   /** False renders the children alone (for screens shared with other roles). */
   enabled?: boolean;
@@ -65,10 +93,11 @@ interface AdminShellProps {
 }
 
 /**
- * Admin frame. On a desktop browser the admin menu sits in a side panel
- * beside the page; on phones and tablets the page keeps the bottom tab bar.
+ * Page frame for admins, students and teachers. On a desktop browser the
+ * role's menu sits in a side panel beside the page; on phones and tablets
+ * the page keeps the bottom tab bar.
  */
-export function AdminShell({ active, children, enabled = true, showBottomNav = true }: AdminShellProps) {
+export function RoleShell({ role, active, children, enabled = true, showBottomNav = true }: RoleShellProps) {
   const { isDesktopWeb } = useResponsive();
   if (!enabled) return <>{children}</>;
   if (!isDesktopWeb) {
@@ -76,19 +105,19 @@ export function AdminShell({ active, children, enabled = true, showBottomNav = t
     return (
       <View style={{ flex: 1 }}>
         <View style={{ flex: 1 }}>{children}</View>
-        <BottomNav role="admin" active={active} />
+        <BottomNav role={role} active={active} />
       </View>
     );
   }
   return (
     <View style={styles.row}>
-      <AdminSideNav active={active} />
+      <SideNav role={role} active={active} />
       <View style={styles.page}>{children}</View>
     </View>
   );
 }
 
-function AdminSideNav({ active }: { active: AdminNavId }) {
+function SideNav({ role, active }: { role: ShellRole; active: string }) {
   const router = useRouter();
   const { t } = useTranslation();
   const me = useAuthStore((s) => s.user);
@@ -103,7 +132,7 @@ function AdminSideNav({ active }: { active: AdminNavId }) {
   };
 
   return (
-    <View style={styles.nav} accessibilityRole="menu" testID="admin-nav">
+    <View style={styles.nav} accessibilityRole="menu" testID="side-nav">
       <View style={styles.brand}>
         <View style={styles.brandIcon}>
           <Ionicons name="book-outline" size={22} color="#FFFFFF" />
@@ -113,13 +142,13 @@ function AdminSideNav({ active }: { active: AdminNavId }) {
             {t('appName')}
           </AppText>
           <AppText variant="bodySmall" style={{ color: NAV_MUTED }} numberOfLines={1}>
-            {t('adminNavSubtitle')}
+            {t(SUBTITLE_KEY[role])}
           </AppText>
         </View>
       </View>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 4 }} showsVerticalScrollIndicator={false}>
-        {NAV_ITEMS.map((item) => {
+        {NAV_ITEMS[role].map((item) => {
           const isActive = item.id === active;
           return (
             <TouchableOpacity
@@ -129,7 +158,7 @@ function AdminSideNav({ active }: { active: AdminNavId }) {
               activeOpacity={0.85}
               style={[styles.item, isActive && styles.itemActive]}
               onPress={() => router.push(item.route as never)}
-              testID={`admin-nav.${item.id}`}
+              testID={`side-nav.${item.id}`}
             >
               <Ionicons name={item.icon} size={20} color={isActive ? '#FFFFFF' : NAV_TEXT} />
               <AppText
@@ -155,17 +184,17 @@ function AdminSideNav({ active }: { active: AdminNavId }) {
           accessibilityLabel={t('adminHomeAccount')}
           style={styles.userLink}
           onPress={() => router.push('/account')}
-          testID="admin-nav.account"
+          testID="side-nav.account"
         >
           <View style={styles.userAvatar}>
             <Text style={styles.userAvatarText}>{initial}</Text>
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <AppText variant="labelLarge" style={{ color: '#FFFFFF', fontWeight: '700' }} numberOfLines={1}>
-              {name || t('adminNavRole')}
+              {name || t(ROLE_KEY[role])}
             </AppText>
             <AppText variant="bodySmall" style={{ color: NAV_MUTED }} numberOfLines={1}>
-              {t('adminNavRole')}
+              {t(ROLE_KEY[role])}
             </AppText>
           </View>
         </TouchableOpacity>
@@ -174,7 +203,7 @@ function AdminSideNav({ active }: { active: AdminNavId }) {
           accessibilityLabel={t('logout')}
           style={styles.logout}
           onPress={handleLogout}
-          testID="admin-nav.logout"
+          testID="side-nav.logout"
         >
           <Ionicons name="log-out-outline" size={20} color={NAV_TEXT} />
         </TouchableOpacity>
