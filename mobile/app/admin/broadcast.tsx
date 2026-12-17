@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { RADIUS, SHADOWS, SPACING } from '@/constants/theme';
 import { messagesApi } from '@/src/api/messages';
-import { BottomNav } from '@/src/components/BottomNav';
+import { AdminShell } from '@/src/components/AdminShell';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
 
@@ -54,84 +54,89 @@ export default function BroadcastScreen() {
   ];
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']} testID="admin-broadcast.screen">
-      {/* Header */}
-      <View style={styles.header} testID="admin-broadcast.header">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.backBtn}
-          activeOpacity={0.7}
-          testID="admin-broadcast.back"
-        >
-          <Ionicons name="arrow-back-outline" size={22} color={COLORS.primary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{t('broadcastMessage')}</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <AdminShell active="broadcast">
+      <SafeAreaView style={styles.container} edges={['top']} testID="admin-broadcast.screen">
+        {/* Header */}
+        <View style={styles.header} testID="admin-broadcast.header">
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={styles.backBtn}
+            activeOpacity={0.7}
+            testID="admin-broadcast.back"
+          >
+            <Ionicons name="arrow-back-outline" size={22} color={COLORS.primary} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>{t('broadcastMessage')}</Text>
+          <View style={styles.headerSpacer} />
+        </View>
 
-      <ScrollView
-        contentContainerStyle={[
-          styles.body,
-          isDesktopWeb && { maxWidth: DESKTOP_CONTENT_MAX_WIDTH, alignSelf: 'center' as const, width: '100%' as const },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Recipient selector */}
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>{t('broadcastRecipients')}</Text>
-          <View style={styles.chipsRow}>
-            {chips.map((chip, index) => {
-              const isActive = target === chip.key;
-              return (
-                <TouchableOpacity
-                  key={chip.key}
-                  style={[styles.chip, isActive && styles.chipActive]}
-                  onPress={() => setTarget(chip.key)}
-                  activeOpacity={0.75}
-                  testID={`admin-broadcast.target.${index}`}
-                >
-                  <Text style={[styles.chipText, isActive && styles.chipTextActive]}>{chip.label}</Text>
-                </TouchableOpacity>
-              );
-            })}
+        <ScrollView
+          contentContainerStyle={[
+            styles.body,
+            isDesktopWeb && {
+              maxWidth: DESKTOP_CONTENT_MAX_WIDTH,
+              alignSelf: 'center' as const,
+              width: '100%' as const,
+            },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Recipient selector */}
+          <View style={styles.card}>
+            <Text style={styles.sectionLabel}>{t('broadcastRecipients')}</Text>
+            <View style={styles.chipsRow}>
+              {chips.map((chip, index) => {
+                const isActive = target === chip.key;
+                return (
+                  <TouchableOpacity
+                    key={chip.key}
+                    style={[styles.chip, isActive && styles.chipActive]}
+                    onPress={() => setTarget(chip.key)}
+                    activeOpacity={0.75}
+                    testID={`admin-broadcast.target.${index}`}
+                  >
+                    <Text style={[styles.chipText, isActive && styles.chipTextActive]}>{chip.label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
-        </View>
 
-        {/* Message textarea */}
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>{t('messageLabel')}</Text>
-          <TextInput
-            style={styles.textarea}
-            placeholder={t('typeMessage')}
-            placeholderTextColor={COLORS.textMuted}
-            multiline
-            numberOfLines={6}
-            textAlignVertical="top"
-            value={content}
-            onChangeText={setContent}
-            editable={!sending}
-            testID="admin-broadcast.message"
-          />
-        </View>
+          {/* Message textarea */}
+          <View style={styles.card}>
+            <Text style={styles.sectionLabel}>{t('messageLabel')}</Text>
+            <TextInput
+              style={styles.textarea}
+              placeholder={t('typeMessage')}
+              placeholderTextColor={COLORS.textMuted}
+              multiline
+              numberOfLines={6}
+              textAlignVertical="top"
+              value={content}
+              onChangeText={setContent}
+              editable={!sending}
+              testID="admin-broadcast.message"
+            />
+          </View>
 
-        {/* Send button */}
-        <TouchableOpacity
-          style={[styles.sendBtn, (!content.trim() || sending) && styles.sendBtnDisabled]}
-          onPress={handleSend}
-          disabled={!content.trim() || sending}
-          activeOpacity={0.8}
-          testID="admin-broadcast.send"
-        >
-          {sending ? (
-            <ActivityIndicator color={COLORS.textOnPrimary} size="small" />
-          ) : (
-            <Text style={styles.sendBtnText}>{t('sendBroadcast')}</Text>
-          )}
-        </TouchableOpacity>
-      </ScrollView>
-      <BottomNav role="admin" active="broadcast" />
-    </SafeAreaView>
+          {/* Send button */}
+          <TouchableOpacity
+            style={[styles.sendBtn, (!content.trim() || sending) && styles.sendBtnDisabled]}
+            onPress={handleSend}
+            disabled={!content.trim() || sending}
+            activeOpacity={0.8}
+            testID="admin-broadcast.send"
+          >
+            {sending ? (
+              <ActivityIndicator color={COLORS.textOnPrimary} size="small" />
+            ) : (
+              <Text style={styles.sendBtnText}>{t('sendBroadcast')}</Text>
+            )}
+          </TouchableOpacity>
+        </ScrollView>
+      </SafeAreaView>
+    </AdminShell>
   );
 }
 

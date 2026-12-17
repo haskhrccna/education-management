@@ -18,6 +18,7 @@ import { AppCard, AppText } from '@/src/components/design';
 import { useAcademyProfile } from '@/src/hooks/useAcademyProfile';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
+import { AdminShell } from '@/src/components/AdminShell';
 
 export default function AcademyProfileScreen() {
   const { isDesktopWeb } = useResponsive();
@@ -61,144 +62,146 @@ export default function AcademyProfileScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']} testID="admin-academy-profile.screen">
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.backBtn}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel={t('goBack')}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          testID="admin-academy-profile.back"
-        >
-          <Ionicons name="arrow-back-outline" size={22} color={COLORS.primary} />
-        </TouchableOpacity>
-        <AppText variant="titleLarge" color={COLORS.textPrimary} style={styles.headerTitle}>
-          {t('academyProfile')}
-        </AppText>
-        <View style={styles.headerSpacer} />
-      </View>
-
-      {isLoading ? (
-        <ActivityIndicator style={{ marginTop: SPACING.xl }} color={COLORS.primary} />
-      ) : (
-        <ScrollView
-          contentContainerStyle={[
-            styles.body,
-            isDesktopWeb && {
-              maxWidth: DESKTOP_CONTENT_MAX_WIDTH,
-              alignSelf: 'center' as const,
-              width: '100%' as const,
-            },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <AppCard colors={COLORS}>
-            <AppText variant="labelLarge" color={COLORS.textSecondary} style={styles.label}>
-              {t('academyDisplayName')}
-            </AppText>
-            <TextInput
-              style={styles.input}
-              value={displayName}
-              onChangeText={setDisplayName}
-              placeholder={t('academyDisplayName')}
-              placeholderTextColor={COLORS.textMuted}
-              editable={!save.isPending}
-              accessibilityLabel={t('academyDisplayName')}
-              testID="admin-academy-profile.display-name"
-            />
-          </AppCard>
-
-          <AppCard colors={COLORS} style={styles.card}>
-            <AppText variant="labelLarge" color={COLORS.textSecondary} style={styles.label}>
-              {t('academyProgramName')}
-            </AppText>
-            <TextInput
-              style={styles.input}
-              value={programName}
-              onChangeText={setProgramName}
-              placeholder={t('academyProgramName')}
-              placeholderTextColor={COLORS.textMuted}
-              editable={!save.isPending}
-              accessibilityLabel={t('academyProgramName')}
-              testID="admin-academy-profile.program-name"
-            />
-          </AppCard>
-
-          <AppCard colors={COLORS} style={styles.card}>
-            <AppText variant="labelLarge" color={COLORS.textSecondary} style={styles.label}>
-              {t('academyPublicBio')}
-            </AppText>
-            <TextInput
-              style={styles.textarea}
-              value={publicBio}
-              onChangeText={setPublicBio}
-              placeholder={t('academyPublicBio')}
-              placeholderTextColor={COLORS.textMuted}
-              multiline
-              numberOfLines={5}
-              textAlignVertical="top"
-              editable={!save.isPending}
-              accessibilityLabel={t('academyPublicBio')}
-              testID="admin-academy-profile.public-bio"
-            />
-          </AppCard>
-
-          <AppCard colors={COLORS} style={styles.card}>
-            <AppText variant="labelLarge" color={COLORS.textSecondary} style={styles.label}>
-              {t('academyContactEmail')}
-            </AppText>
-            <TextInput
-              style={styles.input}
-              value={contactEmail}
-              onChangeText={setContactEmail}
-              placeholder={t('academyContactEmail')}
-              placeholderTextColor={COLORS.textMuted}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              editable={!save.isPending}
-              accessibilityLabel={t('academyContactEmail')}
-              testID="admin-academy-profile.contact-email"
-            />
-          </AppCard>
-
-          <AppCard colors={COLORS} style={[styles.card, styles.switchRow]}>
-            <AppText variant="bodyMedium" color={COLORS.textPrimary} style={{ flex: 1 }}>
-              {t('academyActive')}
-            </AppText>
-            <Switch
-              value={active}
-              onValueChange={setActive}
-              trackColor={{ false: '#e7e5e4', true: COLORS.primary }}
-              thumbColor="#fff"
-              disabled={save.isPending}
-              accessibilityLabel={t('academyActive')}
-              testID="admin-academy-profile.active"
-            />
-          </AppCard>
-
+    <AdminShell active="academy-profile" showBottomNav={false}>
+      <SafeAreaView style={styles.container} edges={['top']} testID="admin-academy-profile.screen">
+        <View style={styles.header}>
           <TouchableOpacity
-            style={[styles.saveBtn, save.isPending && styles.saveBtnDisabled]}
-            onPress={handleSave}
-            disabled={save.isPending}
-            activeOpacity={0.8}
+            onPress={() => router.back()}
+            style={styles.backBtn}
+            activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel={t('save')}
-            testID="admin-academy-profile.save"
+            accessibilityLabel={t('goBack')}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            testID="admin-academy-profile.back"
           >
-            {save.isPending ? (
-              <ActivityIndicator color={COLORS.textOnPrimary} size="small" />
-            ) : (
-              <AppText variant="titleMedium" color={COLORS.textOnPrimary}>
-                {t('save')}
-              </AppText>
-            )}
+            <Ionicons name="arrow-back-outline" size={22} color={COLORS.primary} />
           </TouchableOpacity>
-        </ScrollView>
-      )}
-    </SafeAreaView>
+          <AppText variant="titleLarge" color={COLORS.textPrimary} style={styles.headerTitle}>
+            {t('academyProfile')}
+          </AppText>
+          <View style={styles.headerSpacer} />
+        </View>
+
+        {isLoading ? (
+          <ActivityIndicator style={{ marginTop: SPACING.xl }} color={COLORS.primary} />
+        ) : (
+          <ScrollView
+            contentContainerStyle={[
+              styles.body,
+              isDesktopWeb && {
+                maxWidth: DESKTOP_CONTENT_MAX_WIDTH,
+                alignSelf: 'center' as const,
+                width: '100%' as const,
+              },
+            ]}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <AppCard colors={COLORS}>
+              <AppText variant="labelLarge" color={COLORS.textSecondary} style={styles.label}>
+                {t('academyDisplayName')}
+              </AppText>
+              <TextInput
+                style={styles.input}
+                value={displayName}
+                onChangeText={setDisplayName}
+                placeholder={t('academyDisplayName')}
+                placeholderTextColor={COLORS.textMuted}
+                editable={!save.isPending}
+                accessibilityLabel={t('academyDisplayName')}
+                testID="admin-academy-profile.display-name"
+              />
+            </AppCard>
+
+            <AppCard colors={COLORS} style={styles.card}>
+              <AppText variant="labelLarge" color={COLORS.textSecondary} style={styles.label}>
+                {t('academyProgramName')}
+              </AppText>
+              <TextInput
+                style={styles.input}
+                value={programName}
+                onChangeText={setProgramName}
+                placeholder={t('academyProgramName')}
+                placeholderTextColor={COLORS.textMuted}
+                editable={!save.isPending}
+                accessibilityLabel={t('academyProgramName')}
+                testID="admin-academy-profile.program-name"
+              />
+            </AppCard>
+
+            <AppCard colors={COLORS} style={styles.card}>
+              <AppText variant="labelLarge" color={COLORS.textSecondary} style={styles.label}>
+                {t('academyPublicBio')}
+              </AppText>
+              <TextInput
+                style={styles.textarea}
+                value={publicBio}
+                onChangeText={setPublicBio}
+                placeholder={t('academyPublicBio')}
+                placeholderTextColor={COLORS.textMuted}
+                multiline
+                numberOfLines={5}
+                textAlignVertical="top"
+                editable={!save.isPending}
+                accessibilityLabel={t('academyPublicBio')}
+                testID="admin-academy-profile.public-bio"
+              />
+            </AppCard>
+
+            <AppCard colors={COLORS} style={styles.card}>
+              <AppText variant="labelLarge" color={COLORS.textSecondary} style={styles.label}>
+                {t('academyContactEmail')}
+              </AppText>
+              <TextInput
+                style={styles.input}
+                value={contactEmail}
+                onChangeText={setContactEmail}
+                placeholder={t('academyContactEmail')}
+                placeholderTextColor={COLORS.textMuted}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                editable={!save.isPending}
+                accessibilityLabel={t('academyContactEmail')}
+                testID="admin-academy-profile.contact-email"
+              />
+            </AppCard>
+
+            <AppCard colors={COLORS} style={[styles.card, styles.switchRow]}>
+              <AppText variant="bodyMedium" color={COLORS.textPrimary} style={{ flex: 1 }}>
+                {t('academyActive')}
+              </AppText>
+              <Switch
+                value={active}
+                onValueChange={setActive}
+                trackColor={{ false: '#e7e5e4', true: COLORS.primary }}
+                thumbColor="#fff"
+                disabled={save.isPending}
+                accessibilityLabel={t('academyActive')}
+                testID="admin-academy-profile.active"
+              />
+            </AppCard>
+
+            <TouchableOpacity
+              style={[styles.saveBtn, save.isPending && styles.saveBtnDisabled]}
+              onPress={handleSave}
+              disabled={save.isPending}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={t('save')}
+              testID="admin-academy-profile.save"
+            >
+              {save.isPending ? (
+                <ActivityIndicator color={COLORS.textOnPrimary} size="small" />
+              ) : (
+                <AppText variant="titleMedium" color={COLORS.textOnPrimary}>
+                  {t('save')}
+                </AppText>
+              )}
+            </TouchableOpacity>
+          </ScrollView>
+        )}
+      </SafeAreaView>
+    </AdminShell>
   );
 }
 

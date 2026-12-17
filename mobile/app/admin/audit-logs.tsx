@@ -9,7 +9,7 @@ import { apiClient } from '@/src/api';
 import { AppText } from '@/src/components/AppText';
 import { AppCard, Avatar, EmptyState, StatusPill } from '@/src/components/design';
 import { SkeletonCard } from '@/src/components/SkeletonCard';
-import { BottomNav } from '@/src/components/BottomNav';
+import { AdminShell } from '@/src/components/AdminShell';
 import { useAuditLogs } from '@/src/hooks/useAuditLogs';
 import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
@@ -90,255 +90,260 @@ export default function AuditLogsScreen() {
     row.user ? `${row.user.firstName} ${row.user.lastName}`.trim() : t('auditLogUnknownActor');
 
   return (
-    <SafeAreaView style={s.screen} edges={['top']} testID="admin-audit-logs.screen">
-      <View style={s.appBar}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel={t('back')}
-          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          testID="admin-audit-logs.back"
-        >
-          <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={24} color={COLORS.textPrimary} />
-        </TouchableOpacity>
-        <View style={s.appBarText}>
-          <AppText variant="titleLarge" style={{ color: COLORS.textPrimary }}>
-            {t('auditLog')}
-          </AppText>
-          <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }}>
-            {t('auditLogSubtitle')}
-          </AppText>
-        </View>
-      </View>
-
-      <View style={s.filterCard}>
-        {selectedActor ? (
-          <View style={s.selectedActor}>
-            <Avatar colors={COLORS} label={`${selectedActor.firstName} ${selectedActor.lastName}`} size={32} />
-            <AppText variant="bodyMedium" style={{ color: COLORS.textPrimary, flex: 1 }} numberOfLines={1}>
-              {`${selectedActor.firstName} ${selectedActor.lastName}`.trim()}
+    <AdminShell active="audit-logs">
+      <SafeAreaView style={s.screen} edges={['top']} testID="admin-audit-logs.screen">
+        <View style={s.appBar}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel={t('back')}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            testID="admin-audit-logs.back"
+          >
+            <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={24} color={COLORS.textPrimary} />
+          </TouchableOpacity>
+          <View style={s.appBarText}>
+            <AppText variant="titleLarge" style={{ color: COLORS.textPrimary }}>
+              {t('auditLog')}
             </AppText>
-            <TouchableOpacity
-              onPress={clearActor}
-              accessibilityRole="button"
-              accessibilityLabel={t('auditLogClearFilters')}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              testID="admin-audit-logs.actor-clear"
-            >
-              <Ionicons name="close-circle" size={22} color={COLORS.textSecondary} />
-            </TouchableOpacity>
+            <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }}>
+              {t('auditLogSubtitle')}
+            </AppText>
           </View>
-        ) : (
-          <View>
+        </View>
+
+        <View style={s.filterCard}>
+          {selectedActor ? (
+            <View style={s.selectedActor}>
+              <Avatar colors={COLORS} label={`${selectedActor.firstName} ${selectedActor.lastName}`} size={32} />
+              <AppText variant="bodyMedium" style={{ color: COLORS.textPrimary, flex: 1 }} numberOfLines={1}>
+                {`${selectedActor.firstName} ${selectedActor.lastName}`.trim()}
+              </AppText>
+              <TouchableOpacity
+                onPress={clearActor}
+                accessibilityRole="button"
+                accessibilityLabel={t('auditLogClearFilters')}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                testID="admin-audit-logs.actor-clear"
+              >
+                <Ionicons name="close-circle" size={22} color={COLORS.textSecondary} />
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View>
+              <TextInput
+                style={s.input}
+                value={actorQuery}
+                onChangeText={setActorQuery}
+                placeholder={t('auditLogFilterActor')}
+                placeholderTextColor={COLORS.textSecondary}
+                autoCapitalize="none"
+                testID="admin-audit-logs.actor-input"
+              />
+              {actorMatches.length > 0 ? (
+                <View style={s.actorDropdown}>
+                  {actorMatches.map((a, index) => (
+                    <TouchableOpacity
+                      key={a.id}
+                      onPress={() => pickActor(a)}
+                      accessibilityRole="button"
+                      style={s.actorRow}
+                      testID={`admin-audit-logs.actor-option.${index}`}
+                    >
+                      <Avatar colors={COLORS} label={`${a.firstName} ${a.lastName}`} size={28} />
+                      <View style={{ flex: 1 }}>
+                        <AppText variant="bodyMedium" style={{ color: COLORS.textPrimary }} numberOfLines={1}>
+                          {`${a.firstName} ${a.lastName}`.trim()}
+                        </AppText>
+                        <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }} numberOfLines={1}>
+                          {a.email}
+                        </AppText>
+                      </View>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          )}
+          <TextInput
+            style={s.input}
+            value={filters.action ?? ''}
+            onChangeText={(v) => setFilters({ ...filters, action: v || undefined })}
+            placeholder={t('auditLogFilterAction')}
+            placeholderTextColor={COLORS.textSecondary}
+            autoCapitalize="characters"
+            testID="admin-audit-logs.filter-action"
+          />
+          <TextInput
+            style={s.input}
+            value={filters.resourceType ?? ''}
+            onChangeText={(v) => setFilters({ ...filters, resourceType: v || undefined })}
+            placeholder={t('auditLogFilterEntity')}
+            placeholderTextColor={COLORS.textSecondary}
+            autoCapitalize="characters"
+            testID="admin-audit-logs.filter-entity"
+          />
+          <View style={s.dateRow}>
             <TextInput
-              style={s.input}
-              value={actorQuery}
-              onChangeText={setActorQuery}
-              placeholder={t('auditLogFilterActor')}
+              style={[s.input, s.dateInput]}
+              value={dateFromText}
+              onChangeText={onDateFromChange}
+              placeholder={`${t('auditLogFilterFrom')} (YYYY-MM-DD)`}
               placeholderTextColor={COLORS.textSecondary}
               autoCapitalize="none"
-              testID="admin-audit-logs.actor-input"
+              testID="admin-audit-logs.filter-date-from"
             />
-            {actorMatches.length > 0 ? (
-              <View style={s.actorDropdown}>
-                {actorMatches.map((a, index) => (
-                  <TouchableOpacity
-                    key={a.id}
-                    onPress={() => pickActor(a)}
-                    accessibilityRole="button"
-                    style={s.actorRow}
-                    testID={`admin-audit-logs.actor-option.${index}`}
-                  >
-                    <Avatar colors={COLORS} label={`${a.firstName} ${a.lastName}`} size={28} />
-                    <View style={{ flex: 1 }}>
-                      <AppText variant="bodyMedium" style={{ color: COLORS.textPrimary }} numberOfLines={1}>
-                        {`${a.firstName} ${a.lastName}`.trim()}
-                      </AppText>
-                      <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }} numberOfLines={1}>
-                        {a.email}
-                      </AppText>
-                    </View>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            ) : null}
+            <TextInput
+              style={[s.input, s.dateInput]}
+              value={dateToText}
+              onChangeText={onDateToChange}
+              placeholder={`${t('auditLogFilterTo')} (YYYY-MM-DD)`}
+              placeholderTextColor={COLORS.textSecondary}
+              autoCapitalize="none"
+              testID="admin-audit-logs.filter-date-to"
+            />
           </View>
-        )}
-        <TextInput
-          style={s.input}
-          value={filters.action ?? ''}
-          onChangeText={(v) => setFilters({ ...filters, action: v || undefined })}
-          placeholder={t('auditLogFilterAction')}
-          placeholderTextColor={COLORS.textSecondary}
-          autoCapitalize="characters"
-          testID="admin-audit-logs.filter-action"
-        />
-        <TextInput
-          style={s.input}
-          value={filters.resourceType ?? ''}
-          onChangeText={(v) => setFilters({ ...filters, resourceType: v || undefined })}
-          placeholder={t('auditLogFilterEntity')}
-          placeholderTextColor={COLORS.textSecondary}
-          autoCapitalize="characters"
-          testID="admin-audit-logs.filter-entity"
-        />
-        <View style={s.dateRow}>
-          <TextInput
-            style={[s.input, s.dateInput]}
-            value={dateFromText}
-            onChangeText={onDateFromChange}
-            placeholder={`${t('auditLogFilterFrom')} (YYYY-MM-DD)`}
-            placeholderTextColor={COLORS.textSecondary}
-            autoCapitalize="none"
-            testID="admin-audit-logs.filter-date-from"
-          />
-          <TextInput
-            style={[s.input, s.dateInput]}
-            value={dateToText}
-            onChangeText={onDateToChange}
-            placeholder={`${t('auditLogFilterTo')} (YYYY-MM-DD)`}
-            placeholderTextColor={COLORS.textSecondary}
-            autoCapitalize="none"
-            testID="admin-audit-logs.filter-date-to"
-          />
+          {hasFilters ? (
+            <TouchableOpacity
+              onPress={() => {
+                setSelectedActor(null);
+                setDateFromText('');
+                setDateToText('');
+                setFilters({});
+              }}
+              accessibilityRole="button"
+              style={s.clearBtn}
+              testID="admin-audit-logs.clear-filters"
+            >
+              <AppText variant="labelLarge" style={{ color: COLORS.primary }}>
+                {t('auditLogClearFilters')}
+              </AppText>
+            </TouchableOpacity>
+          ) : null}
         </View>
-        {hasFilters ? (
-          <TouchableOpacity
-            onPress={() => {
-              setSelectedActor(null);
-              setDateFromText('');
-              setDateToText('');
-              setFilters({});
-            }}
-            accessibilityRole="button"
-            style={s.clearBtn}
-            testID="admin-audit-logs.clear-filters"
-          >
-            <AppText variant="labelLarge" style={{ color: COLORS.primary }}>
-              {t('auditLogClearFilters')}
-            </AppText>
-          </TouchableOpacity>
-        ) : null}
-      </View>
 
-      <ScrollView
-        contentContainerStyle={[
-          s.list,
-          isDesktopWeb && { maxWidth: DESKTOP_CONTENT_MAX_WIDTH, alignSelf: 'center' as const, width: '100%' as const },
-        ]}
-        refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} tintColor={COLORS.primary} />}
-      >
-        {error ? (
-          <TouchableOpacity
-            onPress={refresh}
-            style={s.errorBanner}
-            accessibilityRole="button"
-            testID="admin-audit-logs.retry"
-          >
-            <AppText variant="bodyMedium" style={{ color: COLORS.error, textAlign: 'center' }}>
-              {t('auditLogLoadFailed')}
-            </AppText>
-          </TouchableOpacity>
-        ) : null}
+        <ScrollView
+          contentContainerStyle={[
+            s.list,
+            isDesktopWeb && {
+              maxWidth: DESKTOP_CONTENT_MAX_WIDTH,
+              alignSelf: 'center' as const,
+              width: '100%' as const,
+            },
+          ]}
+          refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} tintColor={COLORS.primary} />}
+        >
+          {error ? (
+            <TouchableOpacity
+              onPress={refresh}
+              style={s.errorBanner}
+              accessibilityRole="button"
+              testID="admin-audit-logs.retry"
+            >
+              <AppText variant="bodyMedium" style={{ color: COLORS.error, textAlign: 'center' }}>
+                {t('auditLogLoadFailed')}
+              </AppText>
+            </TouchableOpacity>
+          ) : null}
 
-        {isLoading ? (
-          <>
-            <SkeletonCard lines={3} />
-            <SkeletonCard lines={3} />
-            <SkeletonCard lines={3} />
-          </>
-        ) : rows.length === 0 ? (
-          <View testID="admin-audit-logs.empty">
-            <EmptyState colors={COLORS} icon="document-text-outline" title={t('auditLogEmpty')} />
-          </View>
-        ) : (
-          rows.map((row, index) => {
-            const expanded = expandedId === row.id;
-            return (
-              <TouchableOpacity
-                key={row.id}
-                activeOpacity={0.85}
-                onPress={() => setExpandedId(expanded ? null : row.id)}
-                accessibilityRole="button"
-                testID={`admin-audit-logs.row.${index}`}
-              >
-                <AppCard colors={COLORS} style={s.row}>
-                  <View style={s.rowTop}>
-                    <AppText variant="titleMedium" style={{ color: COLORS.textPrimary, flex: 1 }} numberOfLines={1}>
-                      {actorName(row)}
-                    </AppText>
-                    <StatusPill colors={COLORS} label={row.action} status="info" />
-                  </View>
-                  <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }}>
-                    {row.resourceType}
-                    {row.resourceId ? ` · ${row.resourceId}` : ''}
-                  </AppText>
-                  <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }}>
-                    {new Date(row.createdAt).toLocaleString(isRTL ? 'ar' : 'en')}
-                  </AppText>
-
-                  {expanded ? (
-                    <View style={s.detail}>
-                      <AppText variant="labelLarge" style={{ color: COLORS.textSecondary }}>
-                        {t('auditLogIpAddress')}
+          {isLoading ? (
+            <>
+              <SkeletonCard lines={3} />
+              <SkeletonCard lines={3} />
+              <SkeletonCard lines={3} />
+            </>
+          ) : rows.length === 0 ? (
+            <View testID="admin-audit-logs.empty">
+              <EmptyState colors={COLORS} icon="document-text-outline" title={t('auditLogEmpty')} />
+            </View>
+          ) : (
+            rows.map((row, index) => {
+              const expanded = expandedId === row.id;
+              return (
+                <TouchableOpacity
+                  key={row.id}
+                  activeOpacity={0.85}
+                  onPress={() => setExpandedId(expanded ? null : row.id)}
+                  accessibilityRole="button"
+                  testID={`admin-audit-logs.row.${index}`}
+                >
+                  <AppCard colors={COLORS} style={s.row}>
+                    <View style={s.rowTop}>
+                      <AppText variant="titleMedium" style={{ color: COLORS.textPrimary, flex: 1 }} numberOfLines={1}>
+                        {actorName(row)}
                       </AppText>
-                      <AppText variant="bodySmall" style={{ color: COLORS.textPrimary }}>
-                        {row.ipAddress ?? '—'}
-                      </AppText>
-                      <AppText variant="labelLarge" style={{ color: COLORS.textSecondary }}>
-                        {t('auditLogUserAgent')}
-                      </AppText>
-                      <AppText variant="bodySmall" style={{ color: COLORS.textPrimary }}>
-                        {row.userAgent ?? '—'}
-                      </AppText>
-                      <AppText variant="labelLarge" style={{ color: COLORS.textSecondary }}>
-                        {t('auditLogDetails')}
-                      </AppText>
-                      <AppText variant="bodySmall" style={{ color: COLORS.textPrimary }}>
-                        {row.details ? JSON.stringify(row.details, null, 2) : '—'}
-                      </AppText>
+                      <StatusPill colors={COLORS} label={row.action} status="info" />
                     </View>
-                  ) : null}
-                </AppCard>
-              </TouchableOpacity>
-            );
-          })
-        )}
+                    <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }}>
+                      {row.resourceType}
+                      {row.resourceId ? ` · ${row.resourceId}` : ''}
+                    </AppText>
+                    <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }}>
+                      {new Date(row.createdAt).toLocaleString(isRTL ? 'ar' : 'en')}
+                    </AppText>
 
-        {totalPages > 1 ? (
-          <View style={s.pager}>
-            <TouchableOpacity
-              disabled={page <= 1}
-              onPress={() => setPage(page - 1)}
-              style={[s.pagerBtn, page <= 1 && s.pagerBtnDisabled]}
-              accessibilityRole="button"
-              accessibilityLabel={t('auditLogPrev')}
-              testID="admin-audit-logs.prev"
-            >
-              <AppText variant="labelLarge" style={{ color: COLORS.textOnPrimary }}>
-                {t('auditLogPrev')}
+                    {expanded ? (
+                      <View style={s.detail}>
+                        <AppText variant="labelLarge" style={{ color: COLORS.textSecondary }}>
+                          {t('auditLogIpAddress')}
+                        </AppText>
+                        <AppText variant="bodySmall" style={{ color: COLORS.textPrimary }}>
+                          {row.ipAddress ?? '—'}
+                        </AppText>
+                        <AppText variant="labelLarge" style={{ color: COLORS.textSecondary }}>
+                          {t('auditLogUserAgent')}
+                        </AppText>
+                        <AppText variant="bodySmall" style={{ color: COLORS.textPrimary }}>
+                          {row.userAgent ?? '—'}
+                        </AppText>
+                        <AppText variant="labelLarge" style={{ color: COLORS.textSecondary }}>
+                          {t('auditLogDetails')}
+                        </AppText>
+                        <AppText variant="bodySmall" style={{ color: COLORS.textPrimary }}>
+                          {row.details ? JSON.stringify(row.details, null, 2) : '—'}
+                        </AppText>
+                      </View>
+                    ) : null}
+                  </AppCard>
+                </TouchableOpacity>
+              );
+            })
+          )}
+
+          {totalPages > 1 ? (
+            <View style={s.pager}>
+              <TouchableOpacity
+                disabled={page <= 1}
+                onPress={() => setPage(page - 1)}
+                style={[s.pagerBtn, page <= 1 && s.pagerBtnDisabled]}
+                accessibilityRole="button"
+                accessibilityLabel={t('auditLogPrev')}
+                testID="admin-audit-logs.prev"
+              >
+                <AppText variant="labelLarge" style={{ color: COLORS.textOnPrimary }}>
+                  {t('auditLogPrev')}
+                </AppText>
+              </TouchableOpacity>
+              <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }}>
+                {t('auditLogPageOf', { page, total: totalPages })}
               </AppText>
-            </TouchableOpacity>
-            <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }}>
-              {t('auditLogPageOf', { page, total: totalPages })}
-            </AppText>
-            <TouchableOpacity
-              disabled={page >= totalPages}
-              onPress={() => setPage(page + 1)}
-              style={[s.pagerBtn, page >= totalPages && s.pagerBtnDisabled]}
-              accessibilityRole="button"
-              accessibilityLabel={t('auditLogNext')}
-              testID="admin-audit-logs.next"
-            >
-              <AppText variant="labelLarge" style={{ color: COLORS.textOnPrimary }}>
-                {t('auditLogNext')}
-              </AppText>
-            </TouchableOpacity>
-          </View>
-        ) : null}
-      </ScrollView>
-      <BottomNav role="admin" active="none" />
-    </SafeAreaView>
+              <TouchableOpacity
+                disabled={page >= totalPages}
+                onPress={() => setPage(page + 1)}
+                style={[s.pagerBtn, page >= totalPages && s.pagerBtnDisabled]}
+                accessibilityRole="button"
+                accessibilityLabel={t('auditLogNext')}
+                testID="admin-audit-logs.next"
+              >
+                <AppText variant="labelLarge" style={{ color: COLORS.textOnPrimary }}>
+                  {t('auditLogNext')}
+                </AppText>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+        </ScrollView>
+      </SafeAreaView>
+    </AdminShell>
   );
 }
 
