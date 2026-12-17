@@ -19,10 +19,10 @@ async function isRedisReachable(): Promise<boolean> {
 beforeEach(async () => {
   await truncateAll();
   // A locally running Redis persists across test runs/files; without this the
-  // 'academy-health' cache entry can serve stale data from a truncated (or
+  // 'academy-health:v2' cache entry can serve stale data from a truncated (or
   // even a previous run's) database, silently invalidating every assertion
   // below that expects the metrics to reflect what this test just created.
-  await cacheDelete('academy-health');
+  await cacheDelete('academy-health:v2');
 });
 afterAll(disconnect);
 

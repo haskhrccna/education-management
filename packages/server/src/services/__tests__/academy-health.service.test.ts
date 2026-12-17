@@ -8,8 +8,9 @@ jest.mock('../../prisma/client', () => ({
     streak: { findMany: jest.fn() },
     grade: { groupBy: jest.fn() },
     sessionRecord: { findMany: jest.fn() },
-    pageMemorization: { count: jest.fn() },
+    pageMemorization: { count: jest.fn(), findMany: jest.fn() },
     revisionSchedule: { count: jest.fn() },
+    userBadge: { findMany: jest.fn() },
   },
 }));
 
@@ -19,8 +20,9 @@ const mockPrisma = prisma as unknown as {
   streak: { findMany: jest.Mock };
   grade: { groupBy: jest.Mock };
   sessionRecord: { findMany: jest.Mock };
-  pageMemorization: { count: jest.Mock };
+  pageMemorization: { count: jest.Mock; findMany: jest.Mock };
   revisionSchedule: { count: jest.Mock };
+  userBadge: { findMany: jest.Mock };
 };
 
 describe('computeAcademyHealth', () => {
@@ -42,6 +44,8 @@ describe('computeAcademyHealth', () => {
       { status: 'LATE' },
     ]);
     mockPrisma.pageMemorization.count.mockResolvedValue(7);
+    mockPrisma.pageMemorization.findMany.mockResolvedValue([]);
+    mockPrisma.userBadge.findMany.mockResolvedValue([]);
     mockPrisma.revisionSchedule.count.mockImplementation(({ where }: any) => {
       if (where.status === 'COMPLETED') return Promise.resolve(9);
       if (where.status === 'MISSED') return Promise.resolve(1);
@@ -62,6 +66,35 @@ describe('computeAcademyHealth', () => {
     });
     expect(Array.isArray(result.teacherLoad)).toBe(true);
     expect(typeof result.generatedAt).toBe('string');
+  });
+
+  it('returns eight weekly points per trend, oldest first, with this week last', async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    mockPrisma.pageMemorization.findMany.mockResolvedValue([
+      { updatedAt: new Date(now - 1 * day) }, // this week
+      { updatedAt: new Date(now - 2 * day) }, // this week
+      { updatedAt: new Date(now - 10 * day) }, // last week
+    ]);
+    mockPrisma.user.findMany.mockImplementation(({ where }: any) => {
+      // The new-joiners query is the one filtered by createdAt.
+      if (where.createdAt) return Promise.resolve([{ role: 'STUDENT', createdAt: new Date(now - 3 * day) }]);
+      return Promise.resolve([]);
+    });
+    const result = await computeAcademyHealth();
+    expect(result.trends.pagesByWeek).toHaveLength(8);
+    expect(result.trends.pagesByWeek[7]).toBe(2);
+    expect(result.trends.pagesByWeek[6]).toBe(1);
+    // 2 students today; one joined 3 days ago, so last week ended with 1.
+    expect(result.trends.studentsByWeek[7]).toBe(2);
+    expect(result.trends.studentsByWeek[6]).toBe(1);
+    expect(result.trends.teachersByWeek).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it('counts distinct students and badges earned in the last 7 days', async () => {
+    mockPrisma.userBadge.findMany.mockResolvedValue([{ userId: 'a' }, { userId: 'a' }, { userId: 'b' }]);
+    const result = await computeAcademyHealth();
+    expect(result.milestonesThisWeek).toEqual({ students: 2, badges: 3 });
   });
 
   it('is 0% adherence, not NaN, when there is no revision history yet', async () => {
@@ -154,6 +187,6 @@ describe('getAcademyHealth (cache-aside)', () => {
     mockCacheGet.mockResolvedValue(null);
     const result = await getAcademyHealth();
     expect(result.totalStudents).toBe(0);
-    expect(mockCacheSet).toHaveBeenCalledWith('academy-health', expect.any(Object), 3600);
+    expect(mockCacheSet).toHaveBeenCalledWith('academy-health:v2', expect.any(Object), 3600);
   });
 });

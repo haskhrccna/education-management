@@ -10,6 +10,12 @@ const metrics: AcademyHealthMetrics = {
   atRiskCount: 3,
   teacherLoad: [{ teacherId: 't1', firstName: 'Ahmad', lastName: 'Al-Rashid', activeStudents: 12 }],
   completionRatePct: 92,
+  trends: {
+    studentsByWeek: [40, 40, 41, 41, 41, 42, 42, 42],
+    teachersByWeek: [5, 5, 5, 5, 6, 6, 6, 6],
+    pagesByWeek: [30, 41, 38, 50, 44, 52, 49, 58],
+  },
+  milestonesThisWeek: { students: 3, badges: 4 },
   generatedAt: '2026-07-26T12:00:00.000Z',
 };
 
