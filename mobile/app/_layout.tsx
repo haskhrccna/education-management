@@ -41,6 +41,26 @@ function getWebBasePath(): string {
   return `/${raw.replace(/^\/+|\/+$/g, '')}/`;
 }
 
+// Each role's screens live in a folder named after the role. A few screens
+// are shared across roles (the settings screen, and the student certificate
+// and badge screens a parent opens for their child). Anything else outside the
+// signed-in role's folder belongs to another role: on the web the browser's
+// history can still hold such a page from an earlier sign-in in the same tab,
+// so the Back button could land a student on the teacher home.
+const ROLE_FOLDERS = new Set(['student', 'teacher', 'admin', 'parent']);
+const SHARED_ROLE_SCREENS: Record<string, string[]> = {
+  teacher: ['admin/settings'],
+  parent: ['admin/settings', 'student/certificates', 'student/gamification'],
+};
+
+function isRouteAllowedForRole(role: string, segments: string[]): boolean {
+  const [root, screen] = segments;
+  if (root === 'onboarding') return !screen || screen === role;
+  if (!ROLE_FOLDERS.has(root)) return true;
+  if (root === role) return true;
+  return (SHARED_ROLE_SCREENS[role] ?? []).includes(`${root}/${screen}`);
+}
+
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const { loadSettings, darkMode, isLoaded, language } = useSettingsStore();
@@ -174,6 +194,9 @@ export default function RootLayout() {
       // login/register/forgot-password screens). Without this branch, a real
       // user who force-quits and reopens the app sees the login form on
       // every cold start even though their session never expired.
+      router.replace(`/${user.role}/home` as never);
+    } else if (user.status === 'active' && !isRouteAllowedForRole(user.role, segments as string[])) {
+      // Signed in, but on another role's screen: send them to their own home.
       router.replace(`/${user.role}/home` as never);
     }
   }, [authLoading, isLoaded, user, segments]);
