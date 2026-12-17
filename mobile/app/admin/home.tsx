@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Platform, RefreshControl, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,6 +40,36 @@ interface QueueRow {
 
 /** How many approval rows the home page shows before "See all". */
 const QUEUE_PREVIEW = 5;
+/** How many people the header search lists at once. */
+const SEARCH_PREVIEW = 6;
+/** Index of this week in the server's eight weekly trend points. */
+const TREND_LAST = 7;
+
+/** A small weekly bar chart for a KPI card: eight bars, this week last. */
+function TrendBars({ points, color, track }: { points: number[]; color: string; track: string }) {
+  const max = Math.max(...points, 1);
+  return (
+    <View style={trendStyles.row} accessible={false} importantForAccessibility="no-hide-descendants">
+      {points.map((value, index) => (
+        <View key={index} style={[trendStyles.slot, { backgroundColor: track }]}>
+          <View
+            style={{
+              height: `${Math.max(8, Math.round((value / max) * 100))}%`,
+              backgroundColor: color,
+              opacity: index === points.length - 1 ? 1 : 0.45,
+              borderRadius: 2,
+            }}
+          />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const trendStyles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 28 },
+  slot: { width: 6, height: '100%', justifyContent: 'flex-end', borderRadius: 2, overflow: 'hidden' },
+});
 
 export default function AdminHomeScreen() {
   const router = useRouter();
@@ -63,6 +93,7 @@ export default function AdminHomeScreen() {
   const [pendingLinkFailed, setPendingLinkFailed] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [decideError, setDecideError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
   const { unreadCount, fetchMessages } = useMessages();
   const { requests: changeRequests, fetchRequests } = useTeacherChange();
 
@@ -197,18 +228,50 @@ export default function AdminHomeScreen() {
     { route: '/admin/audit-logs', icon: 'document-text-outline', title: t('auditLog') },
   ];
 
-  const kpis: { label: string; value: string; sub?: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  // Header search covers the people this page already loaded (names and email).
+  const searchTerm = search.trim().toLowerCase();
+  const searchResults = useMemo(() => {
+    if (!searchTerm) return [];
+    return allUsers.filter((user) =>
+      `${user.firstName} ${user.lastName} ${user.email}`.toLowerCase().includes(searchTerm)
+    );
+  }, [allUsers, searchTerm]);
+
+  // "+3 this week" style line under a KPI, from the last two weekly points.
+  const trendLine = (points: number[] | undefined, key: 'adminHomeTrendThisWeek' | 'adminHomeTrendVsLastWeek') => {
+    if (!points || points.length < 2) return {};
+    const delta = points[points.length - 1] - points[points.length - 2];
+    if (delta === 0) return { trend: points, trendText: t('adminHomeTrendSame'), trendTone: COLORS.textSecondary };
+    return {
+      trend: points,
+      trendText: t(key, { delta: delta > 0 ? `+${delta}` : `\u2212${Math.abs(delta)}` }),
+      trendTone: delta > 0 ? COLORS.success : COLORS.error,
+    };
+  };
+
+  const kpis: {
+    label: string;
+    value: string;
+    sub?: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    trend?: number[];
+    trendText?: string;
+    trendTone?: string;
+  }[] = [
     {
       label: t('adminHomeStudents'),
       value: String(health?.totalStudents ?? stats.students),
       sub: health ? t('adminHomeActiveThisWeek', { n: health.activeThisWeek }) : undefined,
       icon: 'school-outline',
+      ...trendLine(health?.trends?.studentsByWeek, 'adminHomeTrendThisWeek'),
     },
     {
       label: t('adminHomeTeachers'),
-      value: String(stats.teachers),
+      // The server's count covers every teacher; the loaded list stops at 100 users.
+      value: String(health?.trends?.teachersByWeek[TREND_LAST] ?? stats.teachers),
       sub: stats.pendingTeachers > 0 ? t('adminHomeAwaitingApproval', { n: stats.pendingTeachers }) : undefined,
       icon: 'people-outline',
+      ...trendLine(health?.trends?.teachersByWeek, 'adminHomeTrendThisWeek'),
     },
   ];
   if (health) {
@@ -218,6 +281,7 @@ export default function AdminHomeScreen() {
         value: String(health.pagesMemorizedThisWeek),
         sub: t('adminHomeRevisionAdherence', { n: Math.round(health.revisionAdherencePct) }),
         icon: 'book-outline',
+        ...trendLine(health.trends?.pagesByWeek, 'adminHomeTrendVsLastWeek'),
       },
       {
         label: t('atRiskStudents'),
@@ -260,6 +324,108 @@ export default function AdminHomeScreen() {
       </AppText>
     </View>
   );
+
+  const searchBox = (
+    <View style={[styles.searchBox, wide ? styles.searchBoxWide : null]}>
+      <Ionicons name="search-outline" size={18} color={COLORS.textSecondary} />
+      <TextInput
+        value={search}
+        onChangeText={setSearch}
+        placeholder={t('adminHomeSearchPlaceholder')}
+        placeholderTextColor={COLORS.textMuted}
+        style={[styles.searchInput, { textAlign: isRTL ? 'right' : 'left' }]}
+        accessibilityLabel={t('adminHomeSearchPlaceholder')}
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="search"
+        onSubmitEditing={() => {
+          if (searchResults.length === 1) router.push(`/admin/user-detail?id=${searchResults[0].id}` as any);
+        }}
+        testID="admin-home.search"
+      />
+      {search ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={t('adminHomeSearchClear')}
+          onPress={() => setSearch('')}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          testID="admin-home.search.clear"
+        >
+          <Ionicons name="close-circle" size={18} color={COLORS.textMuted} />
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+
+  const searchPanel = searchTerm ? (
+    <View style={styles.card} testID="admin-home.search.results">
+      {searchResults.length === 0 ? (
+        <View style={styles.emptyQueue}>
+          <AppText variant="bodyMedium" style={{ color: COLORS.textSecondary }}>
+            {t('adminHomeSearchNoResults', { q: search.trim() })}
+          </AppText>
+        </View>
+      ) : (
+        searchResults.slice(0, SEARCH_PREVIEW).map((user, index) => {
+          const name = `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || user.email;
+          return (
+            <TouchableOpacity
+              key={user.id}
+              accessibilityRole="button"
+              onPress={() => router.push(`/admin/user-detail?id=${user.id}` as any)}
+              style={styles.queueRow}
+              testID={`admin-home.search.result.${index}`}
+            >
+              <Avatar colors={COLORS} label={name || '?'} size={36} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <AppText variant="titleMedium" style={styles.rowName} numberOfLines={1}>
+                  {name}
+                </AppText>
+                <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }} numberOfLines={1}>
+                  {t(`adminHomeRole${user.role}`, { defaultValue: user.role })} · {user.email}
+                </AppText>
+              </View>
+              <Ionicons name={chevron} size={16} color={COLORS.textMuted} />
+            </TouchableOpacity>
+          );
+        })
+      )}
+      {searchResults.length > SEARCH_PREVIEW ? (
+        <AppText variant="bodySmall" style={styles.searchMore}>
+          {t('adminHomeSearchMore', { n: searchResults.length - SEARCH_PREVIEW })}
+        </AppText>
+      ) : null}
+    </View>
+  ) : null;
+
+  // Badges students earned in the last 7 days; links to Milestones to send certificates.
+  const milestones = health?.milestonesThisWeek;
+  const milestonesBanner = milestones ? (
+    <TouchableOpacity
+      activeOpacity={0.85}
+      accessibilityRole="button"
+      onPress={() => router.push('/admin/milestones')}
+      style={styles.milestones}
+      testID="admin-home.milestones-banner"
+    >
+      <View style={styles.milestonesIcon}>
+        <Ionicons name="trophy-outline" size={22} color={COLORS.textOnGold} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <AppText variant="titleMedium" style={styles.milestonesTitle}>
+          {milestones.students === 0
+            ? t('adminHomeMilestonesNone')
+            : milestones.students === 1
+              ? t('adminHomeMilestonesOne')
+              : t('adminHomeMilestonesMany', { n: milestones.students })}
+        </AppText>
+        <AppText variant="bodySmall" style={styles.milestonesSub}>
+          {milestones.students === 0 ? t('adminHomeMilestonesSubNone') : t('adminHomeMilestonesSub')}
+        </AppText>
+      </View>
+      <Ionicons name={chevron} size={18} color={COLORS.darkMode ? COLORS.goldLight : COLORS.textOnGold} />
+    </TouchableOpacity>
+  ) : null;
 
   const queueCard = (
     <View style={styles.card} testID="admin-home.queue">
@@ -476,6 +642,7 @@ export default function AdminHomeScreen() {
               </TouchableOpacity>
             )}
             {wide ? greetingBlock : <View style={{ flex: 1 }} />}
+            {wide ? searchBox : null}
             <View style={styles.headerActions}>
               {isDesktopWeb ? null : (
                 <View>
@@ -521,6 +688,8 @@ export default function AdminHomeScreen() {
             </View>
           </View>
           {!wide ? greetingBlock : null}
+          {!wide ? searchBox : null}
+          {searchPanel}
 
           {errorText && !isLoading ? (
             <TouchableOpacity
@@ -605,9 +774,24 @@ export default function AdminHomeScreen() {
                     </View>
                   ) : null}
                 </View>
-                <AppText variant="headlineLarge" style={styles.kpiValue}>
-                  {isLoading && allUsers.length === 0 ? '–' : kpi.value}
-                </AppText>
+                <View style={styles.kpiValueRow}>
+                  <AppText variant="headlineLarge" style={styles.kpiValue}>
+                    {isLoading && allUsers.length === 0 ? '–' : kpi.value}
+                  </AppText>
+                  {kpi.trend ? (
+                    <TrendBars points={kpi.trend} color={COLORS.primary} track={COLORS.primaryMuted} />
+                  ) : null}
+                </View>
+                {kpi.trendText ? (
+                  <AppText
+                    variant="bodySmall"
+                    style={{ color: kpi.trendTone, fontWeight: '700' }}
+                    numberOfLines={1}
+                    testID={`admin-home.kpi.${index}.trend`}
+                  >
+                    {kpi.trendText}
+                  </AppText>
+                ) : null}
                 {kpi.sub ? (
                   <AppText variant="bodySmall" style={{ color: COLORS.textSecondary }} numberOfLines={1}>
                     {kpi.sub}
@@ -616,6 +800,8 @@ export default function AdminHomeScreen() {
               </View>
             ))}
           </View>
+
+          {milestonesBanner}
 
           {wide ? (
             <View style={styles.columns}>
@@ -781,6 +967,69 @@ const createStyles = (COLORS: ThemeColors) =>
     kpiValue: {
       color: COLORS.textPrimary,
       fontWeight: '800',
+    },
+    kpiValueRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      justifyContent: 'space-between',
+      gap: SPACING.sm,
+    },
+    searchBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: SPACING.sm,
+      height: 44,
+      paddingHorizontal: SPACING.md,
+      borderRadius: RADIUS.md,
+      borderWidth: 1,
+      borderColor: COLORS.borderSubtle,
+      backgroundColor: COLORS.surface,
+    },
+    searchBoxWide: {
+      width: 320,
+      flexShrink: 1,
+    },
+    searchInput: {
+      flex: 1,
+      minWidth: 0,
+      height: '100%',
+      fontFamily: 'Cairo',
+      fontSize: 14,
+      color: COLORS.textPrimary,
+      ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
+    },
+    searchMore: {
+      color: COLORS.textSecondary,
+      paddingHorizontal: SPACING.lg,
+      paddingTop: SPACING.sm,
+      paddingBottom: SPACING.md,
+    },
+    milestones: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: SPACING.md,
+      paddingVertical: 18,
+      paddingHorizontal: 20,
+      borderRadius: RADIUS.lg,
+      borderWidth: 1,
+      borderColor: COLORS.darkMode ? COLORS.gold : COLORS.goldLight,
+      backgroundColor: COLORS.goldMuted,
+    },
+    milestonesIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: COLORS.gold,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    milestonesTitle: {
+      color: COLORS.darkMode ? COLORS.goldLight : COLORS.textOnGold,
+      fontWeight: '700',
+    },
+    milestonesSub: {
+      color: COLORS.darkMode ? COLORS.goldLight : COLORS.textOnGold,
+      opacity: 0.8,
     },
     columns: {
       flexDirection: 'row',

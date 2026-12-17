@@ -77,6 +77,15 @@ const AcademyHealthMetricsSchema = z.object({
     z.object({ teacherId: z.string(), firstName: z.string(), lastName: z.string(), activeStudents: z.number() })
   ),
   completionRatePct: z.number(),
+  // Optional so a cached result from before these fields existed still validates.
+  trends: z
+    .object({
+      studentsByWeek: z.array(z.number()),
+      teachersByWeek: z.array(z.number()),
+      pagesByWeek: z.array(z.number()),
+    })
+    .optional(),
+  milestonesThisWeek: z.object({ students: z.number(), badges: z.number() }).optional(),
   generatedAt: z.string(),
 });
 

@@ -17,6 +17,10 @@ export interface AcademyHealthMetrics {
   atRiskCount: number;
   teacherLoad: TeacherLoadRow[];
   completionRatePct: number;
+  /** Eight weekly points, oldest first. Missing from servers older than this field. */
+  trends?: { studentsByWeek: number[]; teachersByWeek: number[]; pagesByWeek: number[] };
+  /** Badges students earned in the last 7 days. */
+  milestonesThisWeek?: { students: number; badges: number };
   generatedAt: string;
 }
 
