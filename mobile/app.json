@@ -103,6 +103,12 @@
         {
           "microphonePermission": "يحتاج التطبيق إلى الميكروفون لتسجيل التلاوة القرآنية."
         }
+      ],
+      [
+        "./modules/tajweed/app.plugin.js",
+        {
+          "appAttestEnvironment": "production"
+        }
       ]
     ]
   }
