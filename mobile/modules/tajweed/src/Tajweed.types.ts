@@ -1,5 +1,5 @@
 /**
- * Shapes returned by the Tajweed native module. iOS and Android return the same shapes.
+ * Shapes returned by the Tajweed native module (iOS only for now).
  *
  * The SDK recognises only: it reports what the model heard. It never scores a recitation; the app's own judge
  * compares `DecodedLayer` with `ReferenceWord[]` for the ayah, using the thresholds in `calibrationJson()`.

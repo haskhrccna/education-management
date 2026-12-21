@@ -29,13 +29,14 @@ declare class TajweedNativeModule extends NativeModule<TajweedModuleEvents> {
   diagnose(): Promise<string>;
 }
 
-// Null on the web build and in Expo Go: the SDK needs a development or store build (iOS, Android).
+// Null on Android (iOS only for now), on the web build and in Expo Go: the SDK needs an iOS development or
+// store build.
 const native = requireOptionalNativeModule<TajweedNativeModule>('Tajweed');
 
 class UnsupportedError extends Error {
   code = 'unsupported';
   constructor() {
-    super('On-device recitation recognition is not available here (web, Expo Go or an unsupported device).');
+    super('On-device recitation recognition is not available here (Android, web, Expo Go or an unsupported device).');
   }
 }
 

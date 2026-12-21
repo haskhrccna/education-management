@@ -11,32 +11,20 @@
  *  - Writes the key to Info.plist (QuranLabTajweedKey) when one is given.
  *  - Sets NSMicrophoneUsageDescription only when the app has none.
  *
- * Android
- *  - Raises minSdkVersion to 26 (the AAR's minimum).
- *  - Writes the key to the manifest (meta-data ai.quranlab.TAJWEED_KEY) when one is given.
+ * iOS only for now: Android builds are left untouched (the module reports itself unavailable there).
  *
  * Options (all optional):
- *  - iosKey / androidKey: keys from sdk.quranlab.ai. Default: env QURANLAB_IOS_KEY / QURANLAB_ANDROID_KEY at
+ *  - iosKey: the iOS key from sdk.quranlab.ai. Default: env QURANLAB_IOS_KEY at
  *    prebuild time (set them as EAS environment variables), so no key is committed. Without a key the build still
  *    works and JS must pass one to prepare({ key }).
  *  - appAttestEnvironment: 'production' (default) or 'development'.
  *  - microphonePermission: text for NSMicrophoneUsageDescription when the app sets none.
  */
-const {
-  AndroidConfig,
-  createRunOncePlugin,
-  withAndroidManifest,
-  withEntitlementsPlist,
-  withGradleProperties,
-  withInfoPlist,
-  withXcodeProject,
-} = require('expo/config-plugins');
+const { createRunOncePlugin, withEntitlementsPlist, withInfoPlist, withXcodeProject } = require('expo/config-plugins');
 
 const PACKAGE_URL = 'https://github.com/Quran-Lab/tajweedformer-apple';
 const PACKAGE_VERSION = '4.1.1';
 const PRODUCT = 'TajweedFormer';
-const ANDROID_MIN_SDK = 26;
-const ANDROID_KEY_META = 'ai.quranlab.TAJWEED_KEY';
 const IOS_KEY_PLIST = 'QuranLabTajweedKey';
 const APP_ATTEST_ENTITLEMENT = 'com.apple.developer.devicecheck.appattest-environment';
 
@@ -152,34 +140,9 @@ const withTajweedIos = (config, props) => {
   return config;
 };
 
-const withTajweedAndroid = (config, props) => {
-  config = withGradleProperties(config, (cfg) => {
-    const existing = cfg.modResults.find((item) => item.type === 'property' && item.key === 'android.minSdkVersion');
-    if (!existing) {
-      cfg.modResults.push({ type: 'property', key: 'android.minSdkVersion', value: String(ANDROID_MIN_SDK) });
-    } else if (Number(existing.value) < ANDROID_MIN_SDK) {
-      existing.value = String(ANDROID_MIN_SDK);
-    }
-    return cfg;
-  });
-
-  config = withAndroidManifest(config, (cfg) => {
-    const app = AndroidConfig.Manifest.getMainApplicationOrThrow(cfg.modResults);
-    if (props.androidKey) {
-      AndroidConfig.Manifest.addMetaDataItemToMainApplication(app, ANDROID_KEY_META, props.androidKey);
-    } else {
-      AndroidConfig.Manifest.removeMetaDataItemFromMainApplication(app, ANDROID_KEY_META);
-    }
-    return cfg;
-  });
-
-  return config;
-};
-
 const withTajweed = (config, options = {}) => {
   const props = {
     iosKey: options.iosKey || process.env.QURANLAB_IOS_KEY || null,
-    androidKey: options.androidKey || process.env.QURANLAB_ANDROID_KEY || null,
     appAttestEnvironment: options.appAttestEnvironment || 'production',
     microphonePermission: options.microphonePermission || 'The app needs the microphone to hear your Quran recitation.',
   };
@@ -187,7 +150,6 @@ const withTajweed = (config, options = {}) => {
     throw new Error(`[withTajweed] appAttestEnvironment must be 'production' or 'development'.`);
   }
   config = withTajweedIos(config, props);
-  config = withTajweedAndroid(config, props);
   return config;
 };
 

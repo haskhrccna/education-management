@@ -4,7 +4,7 @@ import { addChunkListener, addTakeEventListener, cancelTake, finishTake, isAvail
 import type { DecodedLayer, ModelInfo, TakeEndReason, TakeOptions } from './Tajweed.types';
 
 export type RecitationTakeState = {
-  /** False on web, in Expo Go and on unsupported devices: hide recitation feedback then. */
+  /** False on Android (iOS only for now), web, Expo Go and unsupported devices: hide recitation feedback then. */
   available: boolean;
   status: 'idle' | 'preparing' | 'ready' | 'listening' | 'finishing' | 'error';
   model: ModelInfo | null;
