@@ -23,8 +23,29 @@ feature branch off `main`, merged when its features are green.
             Proof: mobile tsc/eslint/prettier clean; `expo prebuild` writes all four iOS changes, is
             idempotent, and leaves Android untouched. Not yet compiled on a Mac.
       - [ ] First iOS dev build on a device (keys from sdk.quranlab.ai, App Attest on the App ID).
-      - [ ] Step 3: on-device judge in TS (decoded tokens vs `referenceWords` + calibration thresholds → 0-100 +
-            feedback), feedback copy saying it can be wrong and the teacher decides.
+      - [x] Step 3: on-device judge in TS (branch `feat/tajweed-judge`, 2026-12-21). Proof: 14 unit tests green
+            (`recitation-judge.test.ts`, incl. a 150-word page with a mistake, skip, repeat and addition, judged
+            well under 500 ms); mobile tsc/eslint/prettier clean. Not yet run against real recitations: the
+            thresholds (confidence floor 0.5, repeat distance 0.5) need tuning on real takes. Spec:
+            - `judgeRecitation(heard, expected)` in `packages/shared/src/recitation/judge.ts`: pure, no native
+              code, so the server can share its result types in step 4. Input: the heard words (token ids per
+              word, from the SDK's decoded layer, word bars excluded, plus the word's confidence) and the expected
+              words of the recited ayat (each with every legal form's units, canonical first).
+            - Align heard words to expected words (edit distance over words; a word pair costs the normalised
+              unit edit distance to its closest legal form). Each expected word is `correct` (matches a legal
+              form), `mistake`, `missed`, or `unclear` (mismatch heard with confidence < 0.5: not counted as a
+              mistake, half credit). Heard words with no match are `extra`, except an immediate repeat of a
+              neighbouring expected word (self-correction), which is not penalised.
+            - Score 0-100 = (correct + 0.5 × unclear) / (expected words + extra words); null when nothing is
+              expected. Per-ayah outcome: mistakes (mistake + missed) and unclear counts.
+            - Scope: hifz accuracy (wrong, skipped, added words) only. Tajweed rules (madd, ghunna, qalqalah)
+              need the attribute heads and real recordings to tune: later.
+            - Mobile glue `judgeTake(decoded, { surah, ayahFrom, ayahTo })` in the Tajweed module: fetches the
+              reference words and vocabulary, then calls the judge.
+            - Proof: unit tests in `packages/server/src/services/__tests__/recitation-judge.test.ts` (perfect,
+              wrong word, skipped, extra, repeat, alternate legal form, low confidence, multi-ayah, empty input).
+            - Feedback copy ("automatic feedback can be wrong; your teacher decides") ships with the screen that
+              shows the score.
       - [ ] Step 4: server accepts client scores (`POST /recordings/:id/score`); `getRecitationScorer` stops
             processing audio. Step 5: low-scoring ayat → suggested `WeakAyahFlag` for teacher confirmation.
       - Open: the SDK asks every learner (children included) to share audio with Quran Lab, no opt-out — check
