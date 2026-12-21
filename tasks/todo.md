@@ -14,6 +14,21 @@ feature branch off `main`, merged when its features are green.
       from `uploadRecording`, surfaced as a badge on the teacher review-queue card. Real scoring ships later
       by changing only `getRecitationScorer()` — no caller changes. 837 itests (2 new) / 326 unit tests (1
       new) / mobile+server tsc clean.
+- [ ] 1.1b On-device recognition with Quran Lab TajweedFormer — iOS only for now (branch
+      `feat/tajweed-expo-module`, 2026-12-21). Licence NPL-1.3 forbids running it on a server over learners'
+      recordings, so scoring moves to the student's device and the server only receives the result.
+      - [x] Step 2: local Expo module `mobile/modules/tajweed` (Swift wrapper over TajweedFormer 4.1.1, typed TS
+            API, `useRecitationTake` hook, unavailable on Android/web/Expo Go) + config plugin (Swift package on
+            the app target, App Attest entitlement, arm64-only Simulator, `QURANLAB_IOS_KEY` → Info.plist).
+            Proof: mobile tsc/eslint/prettier clean; `expo prebuild` writes all four iOS changes, is
+            idempotent, and leaves Android untouched. Not yet compiled on a Mac.
+      - [ ] First iOS dev build on a device (keys from sdk.quranlab.ai, App Attest on the App ID).
+      - [ ] Step 3: on-device judge in TS (decoded tokens vs `referenceWords` + calibration thresholds → 0-100 +
+            feedback), feedback copy saying it can be wrong and the teacher decides.
+      - [ ] Step 4: server accepts client scores (`POST /recordings/:id/score`); `getRecitationScorer` stops
+            processing audio. Step 5: low-scoring ayat → suggested `WeakAyahFlag` for teacher confirmation.
+      - Open: the SDK asks every learner (children included) to share audio with Quran Lab, no opt-out — check
+        against guardian consent. Root `"tar": "^8"` override breaks `expo prebuild` (Expo CLI needs tar 7).
 - [x] 1.2 Shadow-Reading in the Mushaf Viewer (2026-07-06) — per-ayah play/pause + 0.75x/1x speed, zero backend
       change (audioUrl was already returned, just never consumed). Also fixed 3 untranslated i18n keys used
       in that screen. Scope note: left the pre-existing `/* TODO log memorization */` long-press placeholder
