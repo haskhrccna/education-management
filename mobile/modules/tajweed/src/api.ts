@@ -23,9 +23,9 @@ declare class TajweedNativeModule extends NativeModule<TajweedModuleEvents> {
   referenceWords(surah: number, ayah: number): Promise<ReferenceWord[]>;
   tokens(): Promise<VocabularyInfo>;
   calibrationJson(): Promise<string | null>;
-  startTake(options: TakeOptions): Promise<void>;
-  finishTake(): Promise<DecodedLayer>;
-  cancelTake(): Promise<void>;
+  startTake(id: string, options: TakeOptions): Promise<void>;
+  finishTake(id: string): Promise<DecodedLayer>;
+  cancelTake(id: string): Promise<void>;
   diagnose(): Promise<string>;
 }
 
@@ -83,22 +83,75 @@ export function calibrationJson(): Promise<string | null> {
   return requireNative().calibrationJson();
 }
 
-/**
- * Starts one take from the microphone (the SDK asks for the permission). One take at a time: starting a new take
- * drops one that was left open. Listen with `addChunkListener` and `addTakeEventListener` before calling this.
- */
+let sequence = 0;
+
+/** Each consumer owns a separate handle. Native events can arrive after a new take has started. */
+export function createTakeHandle() {
+  let current: { id: string; opened: Promise<void>; finishing?: Promise<DecodedLayer> } | undefined;
+  return {
+    async start(options: TakeOptions) {
+      const module = requireNative();
+      if (current) throw Object.assign(new Error('A take is active'), { code: 'session_open' });
+      if (!options.sharingConsentConfirmed) {
+        throw Object.assign(new Error('Audio sharing permission is required'), { code: 'consent_required' });
+      }
+      const id = `${Date.now()}-${++sequence}`;
+      const take = { id, opened: module.startTake(id, options) };
+      current = take;
+      try {
+        await take.opened;
+        // Expo may schedule cancel before start even reaches the native actor.
+        if (current !== take) await module.cancelTake(id);
+      } catch (error) {
+        if (current === take) current = undefined;
+        throw error;
+      }
+    },
+    finish() {
+      const module = requireNative();
+      const take = current;
+      if (!take) return Promise.reject(Object.assign(new Error('No take is open'), { code: 'no_take' }));
+      take.finishing ??= take.opened
+        .then(() => module.finishTake(take.id))
+        .finally(() => {
+          if (current === take) current = undefined;
+        });
+      return take.finishing;
+    },
+    async cancel() {
+      const module = requireNative();
+      const take = current;
+      current = undefined;
+      if (take) await module.cancelTake(take.id);
+    },
+    onChunk(listener: (chunk: TakeChunk) => void) {
+      return requireNative().addListener('onChunk', ({ takeId, chunk }) => {
+        if (takeId === current?.id && !current?.finishing) listener(chunk);
+      });
+    },
+    onEvent(listener: (event: TakeEvent) => void) {
+      return requireNative().addListener('onTakeEvent', ({ takeId, event }) => {
+        if (takeId === current?.id) listener(event);
+      });
+    },
+  };
+}
+
+const manual = createTakeHandle();
+
+/** Starting while another take is open rejects with session_open. */
 export function startTake(options: TakeOptions = {}): Promise<void> {
-  return requireNative().startTake(options);
+  return manual.start(options);
 }
 
 /** Stops the take (or collects one that ended by itself) and returns what the model heard in the whole take. */
 export function finishTake(): Promise<DecodedLayer> {
-  return requireNative().finishTake();
+  return manual.finish();
 }
 
 /** Stops the take and keeps nothing. */
 export function cancelTake(): Promise<void> {
-  return requireNative().cancelTake();
+  return manual.cancel();
 }
 
 /** A report of where the SDK stands (no audio, text or identifiers), for bug reports. */
@@ -107,11 +160,11 @@ export function diagnose(): Promise<string> {
 }
 
 export function addChunkListener(listener: (chunk: TakeChunk) => void): EventSubscription {
-  return requireNative().addListener('onChunk', listener);
+  return manual.onChunk(listener);
 }
 
 export function addTakeEventListener(listener: (event: TakeEvent) => void): EventSubscription {
-  return requireNative().addListener('onTakeEvent', listener);
+  return manual.onEvent(listener);
 }
 
 export function addDownloadProgressListener(listener: (progress: DownloadProgress) => void): EventSubscription {

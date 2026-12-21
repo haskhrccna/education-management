@@ -42,7 +42,7 @@ export default function ConversationScreen() {
   const { t, i18n } = useTranslation();
   const isAr = i18n.language === 'ar';
   const { user } = useAuthStore();
-  const { colors: COLORS, darkMode } = useTheme();
+  const { colors: COLORS } = useTheme();
   const styles = createStyles(COLORS);
   const { thread, isLoading, error, fetchThread, sendMessage } = useConversation(partnerId ?? '');
 

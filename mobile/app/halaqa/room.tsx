@@ -40,7 +40,7 @@ export default function HalaqaRoomScreen() {
       socket.off('disconnect', onDisconnect);
     };
   }, [socket]);
-  const { rooms, isLoading } = useHalaqa();
+  const { rooms } = useHalaqa();
   const webRTC = useWebRTC(socket, roomId, user?.id ?? '');
 
   const room = rooms.find((r) => r.id === roomId);

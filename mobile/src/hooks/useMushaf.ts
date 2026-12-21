@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { mushafApi } from '../api/mushaf';
+import { memorizationApi } from '../api/memorization';
 import type { SurahWithAyahsDTO, MushafPageDTO } from '@quran-review/shared';
 
 export function useMushaf() {
@@ -13,9 +14,7 @@ export function useMushaf() {
 
   const fetchSurahs = useCallback(async () => {
     try {
-      const res = await mushafApi.getSurah(1);
-      // We use a real endpoint? Actually /surahs public endpoint exists? We can call /mushaf/surahs/1 to verify.
-      setSurahs([]);
+      setSurahs(await memorizationApi.getSurahs());
     } catch (err: any) {
       setError(err?.message ?? 'Failed to load surahs');
     }

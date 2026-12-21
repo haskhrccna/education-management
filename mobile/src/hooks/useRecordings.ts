@@ -9,9 +9,10 @@ export function useRecordings() {
   const [actionError, setActionError] = useState<string | null>(null);
   const q = useQuery<Recording[]>({ queryKey: KEY, queryFn: () => recordingsApi.getRecordings() });
 
+  const { refetch } = q;
   const refresh = useCallback(async () => {
-    await q.refetch();
-  }, [q.refetch]);
+    await refetch();
+  }, [refetch]);
 
   const upload = useCallback(
     async (formData: FormData): Promise<Recording | null> => {

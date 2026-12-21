@@ -1,3 +1,35 @@
+# Review remediation — PR 37 and repository checks (2026-12-22)
+
+Scope: preserve on-device recognition only. Keep learner use disabled pending
+approval of the SDK's third-party sharing prompt and physical-device testing.
+
+- [x] Make a clean iOS prebuild and simulator launch repeatable: compatible tar,
+      pod minimum deployment target, one SDK dependency, embed the dynamic core,
+      correct Swift errors, and add CI coverage.
+      Proof: fresh `npm ci` → `expo prebuild --platform ios` → signed simulator build
+      → launch; no Tajweed compiler errors or duplicate symbols. The `ios` CI job has
+      not run on GitHub yet.
+- [x] Scope recitation events, cancellation and finalization to an owned take,
+      including permission waits, concurrent preparation and runtime keys.
+      Test the native lifecycle, hook and config plugin.
+      Proof: Swift `TakeController` test and 5 Jest tests pass; SDK calls still need a
+      device with a vendor key.
+- [x] Isolate mutating Maestro fixtures, target learners by stable identity,
+      and keep admin navigation taps clear of the bottom bar.
+      Proof: `admin/01-home-smoke` and journeys 03, 10, 12, 13 pass on the rebuilt
+      app; 10 and 13 needed one rerun after the simulator driver disconnected.
+- [x] Investigate integration flakiness, drain HTTP before DB shutdown, run
+      coverage and improve unit branch coverage toward 60% without exclusions.
+      Proof: 1,074 integration tests pass twice (once in random order) with no
+      open handles; SIGTERM exits 0; branch coverage 60.76% (floor raised to 60).
+- [x] Resolve mobile lint/format warnings; verify workspace types, web export,
+      localization, routes, testIDs, unit, integration and simulator flows.
+      Proof: lint 0 warnings, Prettier clean, 539 unit tests, web export, i18n,
+      routes, testIDs, hygiene and dependency audit pass. The 401/404 integration
+      failure from the review did not reproduce; its cause is still unknown.
+- [ ] External release gates: guardian-consent policy for Quran Lab, signed iOS
+      device with App Attest and a vendor key. Do not use learner recordings in CI.
+
 # NEW CAPABILITIES ROADMAP — 10x product value (proposed 2026-07-06)
 
 Roadmap artifact: https://claude.ai/code/artifact/e98e733e-d68b-420b-9313-368fa167f7f0 (16 features, 5 phases/stages).

@@ -27,11 +27,8 @@ module.exports = {
   ],
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'lcov', 'html'],
-  // Floor, not a target: set just under what the unit suite covers today
-  // (2026-10-07: 56% statements, 42% branches, 37% functions over src/**), so
-  // coverage can only go up from here. The integration suite covers more and
-  // is not counted in this number. Raise these as the gap closes.
+  // The integration suite is not counted toward the unit coverage floor.
   coverageThreshold: {
-    global: { statements: 55, branches: 40, functions: 35, lines: 55 },
+    global: { statements: 55, branches: 60, functions: 35, lines: 55 },
   },
 };

@@ -1,4 +1,5 @@
 process.env.NODE_ENV = 'test';
+process.env.ENABLE_WORKERS = 'false';
 
 // Both suites share one database. A TEST_DATABASE_URL that names anything else
 // is a misconfiguration, not a fallback — refuse it before config/index.ts

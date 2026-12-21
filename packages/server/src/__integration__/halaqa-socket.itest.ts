@@ -27,7 +27,7 @@ afterEach(() => {
 
 afterAll(async () => {
   await closeSocketIO();
-  await new Promise<void>((r) => server.close(() => r()));
+  expect(server.listening).toBe(false);
   await disconnect();
 });
 

@@ -37,14 +37,34 @@
       "label": { "displayName": "Label", "purpose": "Pills, buttons, captions, avatar initials." }
     },
     "shadows": [
-      { "name": "sm", "value": "0 1px 2px rgba(0,0,0,0.06)", "purpose": "Default whisper-lift on cards and tiles (elevation 1)." },
+      {
+        "name": "sm",
+        "value": "0 1px 2px rgba(0,0,0,0.06)",
+        "purpose": "Default whisper-lift on cards and tiles (elevation 1)."
+      },
       { "name": "md", "value": "0 1px 3px rgba(0,0,0,0.10)", "purpose": "Raised cards and the app bar (elevation 2)." },
-      { "name": "lg", "value": "0 4px 8px rgba(0,0,0,0.10)", "purpose": "Floating actions and popovers (elevation 5)." },
-      { "name": "xl", "value": "0 8px 24px rgba(0,0,0,0.12)", "purpose": "Modals and bottom sheets only (elevation 8)." }
+      {
+        "name": "lg",
+        "value": "0 4px 8px rgba(0,0,0,0.10)",
+        "purpose": "Floating actions and popovers (elevation 5)."
+      },
+      {
+        "name": "xl",
+        "value": "0 8px 24px rgba(0,0,0,0.12)",
+        "purpose": "Modals and bottom sheets only (elevation 8)."
+      }
     ],
     "motion": [
-      { "name": "ease-standard", "value": "cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Default Material easing for state transitions; honors reduced-motion by degrading to a crossfade." },
-      { "name": "press-opacity", "value": "opacity 0.82 on activeOpacity", "purpose": "Touchable press feedback across buttons and tappable rows." }
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Default Material easing for state transitions; honors reduced-motion by degrading to a crossfade."
+      },
+      {
+        "name": "press-opacity",
+        "value": "opacity 0.82 on activeOpacity",
+        "purpose": "Touchable press feedback across buttons and tappable rows."
+      }
     ]
   },
   "components": [
@@ -116,11 +136,31 @@
       "Material-derived color, type, elevation, and 8pt-grid spacing."
     ],
     "rules": [
-      { "name": "The Rationed Gold Rule", "body": "Gold marks earned achievement and nothing else. Forbidden as a decorative accent, background, divider, or 'make it pop' highlight. Its rarity is what makes illumination mean something.", "section": "colors" },
-      { "name": "The Status-Is-Not-Only-Color Rule", "body": "Grade, attendance, appointment, and recording status must always pair color with an icon or label. Color alone is prohibited.", "section": "colors" },
-      { "name": "The Cairo-Everywhere Rule", "body": "Cairo is the only UI family; do not introduce a second sans for Latin. A dedicated Quran/Amiri face for ayah display is the one sanctioned future exception.", "section": "typography" },
-      { "name": "The Honor-the-Scale Rule", "body": "Every text size flows through the user's font-size scale via the AppText primitive. Hard-coded font sizes that bypass the scale are prohibited.", "section": "typography" },
-      { "name": "The Whisper-Lift Rule", "body": "Resting cards use sm shadow and a hairline border, never more. Heavier shadow is a response to genuine layering, not a way to make a card stand out.", "section": "elevation" }
+      {
+        "name": "The Rationed Gold Rule",
+        "body": "Gold marks earned achievement and nothing else. Forbidden as a decorative accent, background, divider, or 'make it pop' highlight. Its rarity is what makes illumination mean something.",
+        "section": "colors"
+      },
+      {
+        "name": "The Status-Is-Not-Only-Color Rule",
+        "body": "Grade, attendance, appointment, and recording status must always pair color with an icon or label. Color alone is prohibited.",
+        "section": "colors"
+      },
+      {
+        "name": "The Cairo-Everywhere Rule",
+        "body": "Cairo is the only UI family; do not introduce a second sans for Latin. A dedicated Quran/Amiri face for ayah display is the one sanctioned future exception.",
+        "section": "typography"
+      },
+      {
+        "name": "The Honor-the-Scale Rule",
+        "body": "Every text size flows through the user's font-size scale via the AppText primitive. Hard-coded font sizes that bypass the scale are prohibited.",
+        "section": "typography"
+      },
+      {
+        "name": "The Whisper-Lift Rule",
+        "body": "Resting cards use sm shadow and a hairline border, never more. Heavier shadow is a response to genuine layering, not a way to make a card stand out.",
+        "section": "elevation"
+      }
     ],
     "dos": [
       "Do ration gold to earned achievement — streaks, completed surahs, certificates. Identity green carries everything else.",

@@ -26,23 +26,24 @@ export function useMessages() {
     };
   }, [socket, qc]);
 
+  const { refetch } = q;
   const fetchMessages = useCallback(async () => {
-    await q.refetch();
-  }, [q.refetch]);
+    await refetch();
+  }, [refetch]);
 
   const sendMessage = useCallback(
     async (receiverId: string, content: string) => {
       setActionError(null);
       try {
         const sent = await messagesApi.send(receiverId, content);
-        await q.refetch();
+        await refetch();
         return sent;
       } catch (err: any) {
         setActionError(err.message);
         throw err;
       }
     },
-    [q.refetch]
+    [refetch]
   );
 
   return {

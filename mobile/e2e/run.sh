@@ -6,7 +6,8 @@ E2E_DB_URL="postgresql://postgres:postgres@localhost:5433/quran_review_test"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVER_DIR="$SCRIPT_DIR/../../packages/server"
 # the optional argument is relative to mobile/e2e/ (e.g. "flows/auth"); default: all flows
-FLOWS="$SCRIPT_DIR/${1:-flows}"
+selection="${1:-flows}"
+FLOWS="$SCRIPT_DIR/$selection"
 
 echo "==> [1/4] E2E database up + reset"
 (cd "$SERVER_DIR" && docker compose -f docker-compose.test.yml up -d --wait)
@@ -37,16 +38,24 @@ fi
 
 node "$SCRIPT_DIR/../scripts/check-testids.js"
 
-if [ -z "${1:-}" ]; then
-  # Default (whole-suite) run: read-only smoke flows first, then data-mutating
-  # journeys, per the spec's ordering requirement — journeys create real
-  # appointments/grades/users that could otherwise land before a smoke flow's
-  # own assertions run against the same seeded rows.
-  echo "==> [4/4] check-testids + maestro test (auth, then student, then journeys)"
-  maestro test "$SCRIPT_DIR/flows/auth"
-  maestro test "$SCRIPT_DIR/flows/student"
-  maestro test "$SCRIPT_DIR/flows/journeys"
-else
-  echo "==> [4/4] check-testids + maestro test $FLOWS"
-  maestro test "$FLOWS"
-fi
+echo "==> [4/4] Maestro: $FLOWS"
+case "${selection%/}" in
+  flows)
+    for suite in auth student teacher admin; do
+      maestro test "$SCRIPT_DIR/flows/$suite"
+    done
+    ;;
+  flows/journeys) ;;
+  *) maestro test "$FLOWS"; exit 0 ;;
+esac
+
+# Keychain and app resets do not undo grades, streaks or roster changes.
+# Keep the schema and migration ledger intact while the API is running.
+for journey in "$SCRIPT_DIR"/flows/journeys/*.yaml; do
+  (cd "$SERVER_DIR" && DATABASE_URL="$E2E_DB_URL" npx ts-node -e \
+    'import "./src/types/express";
+     import {truncateAll, disconnect} from "./src/__integration__/db";
+     truncateAll().finally(disconnect).catch(e => {console.error(e); process.exitCode = 1;});')
+  (cd "$SERVER_DIR" && DATABASE_URL="$E2E_DB_URL" npx ts-node src/prisma/seed-e2e.ts)
+  maestro test "$journey"
+done

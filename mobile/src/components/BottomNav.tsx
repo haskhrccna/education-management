@@ -211,7 +211,7 @@ export function BottomNav({ role, active }: BottomNavProps) {
   const insets = useSafeAreaInsets();
   const { i18n } = useTranslation();
   const isAr = i18n.language === 'ar';
-  const { colors: COLORS, darkMode } = useTheme();
+  const { colors: COLORS } = useTheme();
   const { unreadCount } = useNotifications();
 
   const tabs =

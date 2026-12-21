@@ -21,20 +21,22 @@ export function useNotifications() {
   const lastPage = q.data?.pages[q.data.pages.length - 1];
 
   // (1) refreshes the list; anything else loads the next page.
+  const { refetch, fetchNextPage } = q;
+  const { refetch: refetchUnread } = unreadQ;
   const fetchNotifications = useCallback(
     async (nextPage = 1) => {
       if (nextPage === 1) {
-        await q.refetch();
+        await refetch();
       } else {
-        await q.fetchNextPage();
+        await fetchNextPage();
       }
     },
-    [q.refetch, q.fetchNextPage]
+    [refetch, fetchNextPage]
   );
 
   const fetchUnread = useCallback(async () => {
-    await unreadQ.refetch();
-  }, [unreadQ.refetch]);
+    await refetchUnread();
+  }, [refetchUnread]);
 
   const markRead = useCallback(
     async (id: string) => {

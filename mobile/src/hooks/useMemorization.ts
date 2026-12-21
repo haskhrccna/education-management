@@ -33,11 +33,12 @@ export function useMemorization() {
     },
   });
 
+  const { refetch } = q;
   const fetchProgress = useCallback(async () => {
-    await q.refetch();
-  }, [q.refetch]);
+    await refetch();
+  }, [refetch]);
 
-  const progress = q.data?.progress ?? [];
+  const progress = useMemo(() => q.data?.progress ?? [], [q.data?.progress]);
   const surahs = q.data?.surahs ?? [];
   const streak = useMemo(() => computeStreak(progress), [progress]);
 

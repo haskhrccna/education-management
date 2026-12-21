@@ -29,7 +29,7 @@ afterEach(() => {
 });
 afterAll(async () => {
   await closeSocketIO();
-  await new Promise<void>((r) => server.close(() => r()));
+  expect(server.listening).toBe(false);
   await disconnect();
 });
 
@@ -42,20 +42,26 @@ function connect(token: string): Promise<ClientSocket> {
   });
 }
 
-/** Resolves with the first of `halaqa:error` / a participant row, whichever the join produces. */
+/** Stop polling on rejection so the next test can safely reset the database. */
 async function tryJoin(user: TestUser, roomId: string): Promise<'joined' | 'rejected'> {
   const socket = await connect(user.token);
-  const rejected = new Promise<'rejected'>((r) => socket.once('halaqa:error', () => r('rejected')));
+  let rejected = false;
+  const onError = () => {
+    rejected = true;
+  };
+  socket.once('halaqa:error', onError);
   socket.emit('halaqa:join', { roomId });
-  const joined = (async (): Promise<'joined'> => {
-    for (let i = 0; i < 30; i++) {
+  try {
+    for (let i = 0; i < 30 && !rejected; i++) {
       const row = await prisma.halaqaParticipant.findFirst({ where: { roomId, userId: user.id } });
       if (row) return 'joined';
       await new Promise((r) => setTimeout(r, 100));
     }
+    if (rejected) return 'rejected';
     throw new Error('neither joined nor rejected within 3s');
-  })();
-  return Promise.race([rejected, joined]);
+  } finally {
+    socket.off('halaqa:error', onError);
+  }
 }
 
 async function world() {

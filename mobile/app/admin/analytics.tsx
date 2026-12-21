@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAnalytics } from '@/src/hooks/useAnalytics';
 import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { RADIUS, SPACING } from '@/constants/theme';
-import { AppCard, AppText, EmptyState, MetricTile, ProgressBar, SectionHeader } from '@/src/components/design';
+import { AppCard, AppText, MetricTile, SectionHeader } from '@/src/components/design';
 import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme } from '@/src/hooks/useTheme';
 import { useResponsive, DESKTOP_CONTENT_MAX_WIDTH } from '@/src/hooks/useResponsive';
@@ -23,9 +23,8 @@ function fullName(p: { firstName: string; lastName: string }): string {
 export default function AdminAnalyticsScreen() {
   const { isDesktopWeb } = useResponsive();
   const router = useRouter();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const isRTL = useIsRTL();
-  const lang = i18n.language;
   const { colors: COLORS } = useTheme();
   const { analytics, isLoading, error, fetchAnalytics } = useAnalytics();
 

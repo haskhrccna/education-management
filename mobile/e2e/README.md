@@ -18,7 +18,13 @@ End-to-end testing with [Maestro](https://maestro.mobile.dev/).
 ```bash
 npm run e2e              # all flows
 npm run e2e -- flows/auth  # single group
+npm run e2e -- flows/journeys  # reset fixtures before each journey
 ```
+
+Run from `mobile/`. The default run covers auth, student, teacher and admin
+smoke tests, then the journeys. Use the runner for journeys: it rebuilds the
+test fixtures between flows so a roster reassignment or a grade cannot affect
+the next flow. Direct `maestro test flows/journeys` shares one database.
 
 ## testID Convention
 
@@ -52,5 +58,5 @@ Never `sleep` in flow YAML. Use Maestro waits: `waitForAnimationToFinish`, `tapO
 
 ## Fixture accounts
 
-`flows/auth` self-registers two throwaway users: `e2e-reg-smoke@quran-review.com` (02) and `e2e-pending-smoke@quran-review.com` (04). Delete both between runs:
-`DELETE FROM users WHERE email IN ('e2e-reg-smoke@quran-review.com','e2e-pending-smoke@quran-review.com');`
+`flows/auth` registers two temporary users. The runner resets the dedicated
+`quran_review_test` database before each invocation, including single groups.

@@ -27,16 +27,12 @@
       "bundleIdentifier": "com.quranreview.app",
       "buildNumber": "1",
       "infoPlist": {
-        "UIBackgroundModes": [
-          "audio"
-        ],
+        "UIBackgroundModes": ["audio"],
         "NSFaceIDUsageDescription": "يستخدم التطبيق Face ID لتسجيل الدخول إلى حسابك بأمان. / The app uses Face ID to securely sign you into your account.",
         "NSMicrophoneUsageDescription": "يحتاج التطبيق إلى الميكروفون لتسجيل التلاوة القرآنية. / The app needs the microphone to record your Quran recitation.",
         "NSDocumentsFolderUsageDescription": "يحتاج التطبيق إلى الوصول للملفات لرفع تسجيلات التلاوة. / The app needs file access to upload recitation recordings.",
         "ITSAppUsesNonExemptEncryption": false,
-        "LSApplicationQueriesSchemes": [
-          "whatsapp"
-        ]
+        "LSApplicationQueriesSchemes": ["whatsapp"]
       }
     },
     "android": {
@@ -47,11 +43,7 @@
       },
       "package": "com.quranreview.app",
       "usesCleartextTraffic": false,
-      "permissions": [
-        "RECORD_AUDIO",
-        "POST_NOTIFICATIONS",
-        "USE_BIOMETRIC"
-      ],
+      "permissions": ["RECORD_AUDIO", "POST_NOTIFICATIONS", "USE_BIOMETRIC"],
       "blockedPermissions": [
         "CAMERA",
         "READ_EXTERNAL_STORAGE",

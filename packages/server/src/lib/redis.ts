@@ -29,13 +29,14 @@ export const getRedis = (): Redis | null => {
           ...RETRY_OPTIONS,
         });
 
-    redis.on('error', (err) => {
+    const client = redis;
+    client.on('error', (err) => {
       logger.warn({ err }, 'Redis connection error');
       // Force the errored client closed before dropping the reference —
       // otherwise the socket/timers are never released and a fresh client
       // is lazily created on the next getRedis() call, leaking one per error.
-      redis?.disconnect();
-      redis = null;
+      client.disconnect();
+      if (redis === client) redis = null;
     });
 
     return redis;
@@ -43,6 +44,11 @@ export const getRedis = (): Redis | null => {
     return null;
   }
 };
+
+export function closeRedis(): void {
+  redis?.disconnect();
+  redis = null;
+}
 
 export async function cacheGet<T>(key: string): Promise<T | null> {
   const client = getRedis();

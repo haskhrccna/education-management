@@ -34,7 +34,7 @@ export default function TeacherChangeScreen() {
 
   useEffect(() => {
     fetchRequests();
-  }, []);
+  }, [fetchRequests]);
 
   const pendingRequest = requests.find((r: any) => r.status === 'PENDING');
   const decidedRequest = requests.find((r: any) => r.status === 'APPROVED' || r.status === 'DENIED');

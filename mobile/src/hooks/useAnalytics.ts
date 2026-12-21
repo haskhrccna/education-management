@@ -7,9 +7,10 @@ export function useAnalytics() {
     queryKey: ['analytics', 'admin'],
     queryFn: () => analyticsApi.getAdminAnalytics(),
   });
+  const { refetch } = q;
   const fetchAnalytics = useCallback(async () => {
-    await q.refetch();
-  }, [q.refetch]);
+    await refetch();
+  }, [refetch]);
   return {
     analytics: q.data ?? null,
     isLoading: q.isLoading,

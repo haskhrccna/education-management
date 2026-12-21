@@ -11,9 +11,10 @@ export function useCertificates(studentId?: string) {
     queryFn: () => certificatesApi.list(studentId),
   });
 
+  const { refetch } = q;
   const fetchCertificates = useCallback(async () => {
-    await q.refetch();
-  }, [q.refetch]);
+    await refetch();
+  }, [refetch]);
 
   const getDownloadUrl = useCallback(async (certId: string) => {
     const token = await secureStorage.getItem('auth_token');

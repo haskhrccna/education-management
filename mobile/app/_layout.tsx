@@ -1,12 +1,11 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { I18nManager, View, ActivityIndicator, Platform } from 'react-native';
+import { DevSettings, I18nManager, View, ActivityIndicator, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useFonts } from 'expo-font';
 import 'react-native-reanimated';
 import i18n from '@/src/i18n';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useSettingsStore } from '@/src/settings/store';
 import { useAuthStore } from '@/src/auth/store';
 import { SettingsProvider } from '@/src/components/SettingsContext';
@@ -62,7 +61,6 @@ function isRouteAllowedForRole(role: string, segments: string[]): boolean {
 }
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   const { loadSettings, darkMode, isLoaded, language } = useSettingsStore();
   const { loadSession, user, isLoading: authLoading, isSessionRestored } = useAuthStore();
   const router = useRouter();
@@ -94,7 +92,6 @@ export default function RootLayout() {
           document.documentElement.setAttribute('dir', shouldBeRTL ? 'rtl' : 'ltr');
         }
       } else {
-        const { DevSettings } = require('react-native');
         DevSettings?.reload?.();
       }
     }
@@ -141,10 +138,10 @@ export default function RootLayout() {
 
   useEffect(() => {
     loadSettings();
-  }, []);
+  }, [loadSettings]);
   useEffect(() => {
     loadSession();
-  }, []);
+  }, [loadSession]);
 
   // Auth gate: redirect based on session state once settings are loaded
   useEffect(() => {
@@ -199,7 +196,7 @@ export default function RootLayout() {
       // Signed in, but on another role's screen: send them to their own home.
       router.replace(`/${user.role}/home` as never);
     }
-  }, [authLoading, isLoaded, user, segments]);
+  }, [authLoading, isLoaded, user, segments, router]);
 
   // Gate on the ONE-TIME session restore, not on `authLoading`. `authLoading`
   // is also true during login/register, and swapping the whole tree for a

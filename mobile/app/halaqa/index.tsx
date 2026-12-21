@@ -17,7 +17,7 @@ import { useHalaqaGroups } from '@/src/hooks/useHalaqaGroups';
 import { useAuthStore } from '@/src/auth/store';
 import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { RADIUS, SPACING } from '@/constants/theme';
-import { AppCard, AppText, EmptyState, SectionHeader } from '@/src/components/design';
+import { AppCard, AppText, EmptyState } from '@/src/components/design';
 import { BottomNav } from '@/src/components/BottomNav';
 import { RoleShell } from '@/src/components/RoleShell';
 import { useTheme } from '@/src/hooks/useTheme';

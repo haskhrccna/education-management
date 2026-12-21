@@ -1,4 +1,4 @@
-import i18next from 'i18next';
+import i18next, { changeLanguage } from 'i18next';
 import { create } from 'zustand';
 import { mmkvStorage } from '../storage/mmkvStorage';
 
@@ -64,7 +64,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   setLanguage: (language) => {
     set({ language });
-    i18next.changeLanguage(language);
+    changeLanguage(language);
     saveSettings({ ...get(), language });
   },
 
@@ -75,7 +75,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         const parsed = JSON.parse(stored);
         set({ ...parsed, isLoaded: true });
         if (parsed.language && parsed.language !== i18next.language) {
-          i18next.changeLanguage(parsed.language);
+          changeLanguage(parsed.language);
         }
       } catch {
         set({ isLoaded: true });

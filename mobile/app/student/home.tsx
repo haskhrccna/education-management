@@ -13,12 +13,10 @@ import { useMushafPages } from '@/src/hooks/useMushafPages';
 import { useRevisionQueue } from '@/src/hooks/useRevisionQueue';
 import type { RevisionBand } from '@/src/api/revisionQueue';
 import { useMessages } from '@/src/hooks/useMessages';
-import { useNotifications } from '@/src/hooks/useNotifications';
 import {
   AppCard,
   Avatar,
   IconButton,
-  AppText,
   MetricTile,
   ProgressBar,
   SectionHeader,

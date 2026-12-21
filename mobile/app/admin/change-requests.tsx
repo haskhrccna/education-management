@@ -96,7 +96,7 @@ export default function ApprovalsScreen() {
   useEffect(() => {
     fetchRequests();
     loadRest();
-  }, [loadRest]);
+  }, [fetchRequests, loadRest]);
 
   const isLoading = loadingChanges || loadingRest;
   // Surfaces a teacher-change load failure through the same banner used for

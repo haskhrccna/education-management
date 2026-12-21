@@ -4,7 +4,7 @@
 // this polyfill Arabic's six CLDR categories collapse and "1 طلبات" comes back.
 // Must stay the first import: i18next.init() runs at module scope below.
 import 'intl-pluralrules';
-import i18next from 'i18next';
+import i18next, { use as registerPlugin } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 const arTranslations: Record<string, string> = {
@@ -1177,7 +1177,7 @@ const enTranslations: Record<string, string> = {
   parentRecordingPending: 'Pending review',
 };
 
-i18next.use(initReactI18next).init({
+registerPlugin(initReactI18next).init({
   lng: 'ar',
   fallbackLng: 'en',
   compatibilityJSON: 'v4',

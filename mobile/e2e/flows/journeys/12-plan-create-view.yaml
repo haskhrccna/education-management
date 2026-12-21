@@ -7,11 +7,7 @@ tags: [journey]
 # Student choice: Ali (`ali@`). On a fresh E2E seed the teacher `teacher@`
 # (Ahmad) has exactly one ACCEPTED appointment — with Ali — and no curriculum
 # plans are seeded for anyone (seed-e2e.ts creates none), so:
-#   * teacher/plans.tsx builds its student picker from the teacher's ACCEPTED
-#     appointments (fetchMeta: filter status==='ACCEPTED' && student, dedupe),
-#     making Ali the ONLY chip -> `teacher-plans.student.0` is deterministically
-#     Ali. fetchMeta also pre-selects unique[0] (Ali) and surahs[0], but this
-#     flow taps both pickers explicitly anyway.
+#   * Select Ali by the unique name in the fixture, regardless of roster order.
 #   * because zero plans exist before this run, `teacher-plans.row.0` appearing
 #     after submit proves THIS create, and `student-plans.row.0` appearing for
 #     Ali proves the plan reached the student (not a pre-seeded artifact).
@@ -19,9 +15,7 @@ tags: [journey]
 # *** MUTATION / re-runnability: this journey creates a real CurriculumPlan row
 # and is NOT idempotent in a strict sense (a second run adds a second plan, so
 # `row.0` still holds but is no longer "the only plan"). It expects a fresh
-# reseed. It also depends on Ali being Ahmad's only ACCEPTED student, so within
-# a single suite session it must NOT run after Journey 7 (which reassigns Omar
-# to Ahmad, adding a second student chip and shifting index assumptions).
+# reseed.
 #
 # The teacher-plans create form's ScrollView sets keyboardShouldPersistTaps=
 # "handled" (like grade-form and teacher-change), so the add-item and submit
@@ -59,13 +53,13 @@ tags: [journey]
 # Open the create form and fill it out.
 - tapOn:
     id: "teacher-plans.toggle-form"
-# student.0 loads async (fetchMeta) — wait for it rather than tapping blind.
+# Wait for the roster.
 - extendedWaitUntil:
     visible:
-      id: "teacher-plans.student.0"
+      text: "Ali Ahmad"
     timeout: 10000
 - tapOn:
-    id: "teacher-plans.student.0"
+    text: "Ali Ahmad"
 - scrollUntilVisible:
     element:
       id: "teacher-plans.name-input"

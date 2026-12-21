@@ -24,7 +24,7 @@ export default function RegisterPage() {
     ? { maxWidth: AUTH_CONTENT_MAX_WIDTH, alignSelf: 'center' as const, width: '100%' as const }
     : null;
   const router = useRouter();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');

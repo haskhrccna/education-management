@@ -65,7 +65,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/quran_review_test?schema=public
 
       - name: Run tests
-        run: npm test --workspace=@quran-review/server
+        run: npm run test:coverage --workspace=@quran-review/server
         env:
           # One database for every suite. The unit job used to migrate
           # education_test on 5432 and then ignore it; integration used
@@ -132,6 +132,11 @@ jobs:
       - name: Type check
         run: npm exec --workspace=mobile -- tsc --noEmit
 
+      - name: Mobile lint and module tests
+        run: |
+          npm run lint --workspace=mobile -- --max-warnings=0
+          npm test --workspace=mobile
+
       - name: i18n completeness check
         run: npm run check-i18n --workspace=mobile
 
@@ -146,6 +151,38 @@ jobs:
         working-directory: mobile
         env:
           EXPO_PUBLIC_API_URL: https://api.placeholder.invalid/api/v1
+
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Exercise native take lifecycle
+        working-directory: mobile/modules/tajweed
+        run: |
+          swiftc ios/TakeController.swift tests/TakeControllerTests.swift -o "$RUNNER_TEMP/takes"
+          "$RUNNER_TEMP/takes"
+      - name: Prebuild, compile and launch the iOS development client
+        working-directory: mobile
+        run: |
+          npx expo prebuild --platform ios --no-install
+          pod install --project-directory=ios
+          device=$(xcrun simctl create RecitationCI com.apple.CoreSimulator.SimDeviceType.iPhone-16)
+          xcrun simctl boot "$device"
+          xcodebuild -workspace ios/mrajahalqraan.xcworkspace -scheme mrajahalqraan \
+            -configuration Debug -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/build" \
+            -quiet build
+          app="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/mrajahalqraan.app"
+          test -f "$app/Frameworks/QuranLabCore.framework/QuranLabCore"
+          xcrun simctl install "$device" "$app"
+          pid=$(xcrun simctl launch "$device" com.quranreview.app | awk '{print $NF}')
+          xcrun simctl io "$device" screenshot "$RUNNER_TEMP/launch.png"
+          kill -0 "$pid"
 
   gitleaks:
     runs-on: ubuntu-latest

@@ -2,7 +2,12 @@
   "name": "tajweed",
   "version": "0.1.0",
   "private": true,
-  "description": "Local Expo module wrapping Quran Lab's TajweedFormer SDK for iOS (4.1.1): on-device recitation recognition.",
+  "description": "Local Expo module wrapping Quran Lab's TajweedFormer SDK for iOS.",
+  "sdk": {
+    "url": "https://github.com/Quran-Lab/tajweedformer-apple",
+    "product": "TajweedFormer",
+    "version": "4.1.1"
+  },
   "main": "src/index.ts",
   "types": "src/index.ts"
 }

@@ -15,9 +15,10 @@ export function useGamification() {
     queryFn: () => gamificationApi.getLeaderboard(scope),
   });
 
+  const { refetch } = mineQ;
   const fetchGamification = useCallback(async () => {
-    await mineQ.refetch();
-  }, [mineQ.refetch]);
+    await refetch();
+  }, [refetch]);
 
   // Switching scope re-keys the leaderboard query, which fetches (or serves cache).
   const fetchLeaderboard = useCallback(async (s?: string) => {

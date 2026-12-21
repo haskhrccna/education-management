@@ -1,7 +1,7 @@
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 import { mediaContracts } from '@quran-review/shared';
-import apiClient from './client';
+import { apiClient } from './client';
 import { contractClient, expectStatus, API_ORIGIN } from './contract';
 import { secureStorage } from '../storage/secureStorage';
 

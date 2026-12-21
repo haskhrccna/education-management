@@ -21,9 +21,10 @@ export function useAppointments() {
     };
   }, [socket, qc]);
 
+  const { refetch } = q;
   const fetchAppointments = useCallback(async () => {
-    await q.refetch();
-  }, [q.refetch]);
+    await refetch();
+  }, [refetch]);
 
   const createAppointment = useCallback(
     async (data: Parameters<typeof appointmentsApi.create>[0]) => {

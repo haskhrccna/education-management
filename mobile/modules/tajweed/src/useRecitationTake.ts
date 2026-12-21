@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { addChunkListener, addTakeEventListener, cancelTake, finishTake, isAvailable, prepare, startTake } from './api';
-import type { DecodedLayer, ModelInfo, TakeEndReason, TakeOptions } from './Tajweed.types';
+import { createTakeHandle, isAvailable, prepare } from './api';
+import type { DecodedLayer, ModelInfo, PrepareOptions, TakeEndReason, TakeOptions } from './Tajweed.types';
 
 export type RecitationTakeState = {
   /** False on Android (iOS only for now), web, Expo Go and unsupported devices: hide recitation feedback then. */
@@ -19,7 +19,7 @@ export type RecitationTakeState = {
  * One recitation take at a time, from the microphone, with live output.
  *
  * ```tsx
- * const take = useRecitationTake({ endOnSilenceMs: 1500 });
+ * const take = useRecitationTake({ sharingConsentConfirmed, endOnSilenceMs: 1500 });
  * <Button title="Recite" onPress={take.start} disabled={take.status !== 'ready'} />
  * <Button title="Stop" onPress={take.stop} />
  * <Text>{take.heard?.text}</Text>
@@ -28,8 +28,9 @@ export type RecitationTakeState = {
  * The hook prepares the model on mount (a download the first time). It returns what was heard; scoring is the
  * app's own judge, against `referenceWords(surah, ayah)`.
  */
-export function useRecitationTake(options: TakeOptions = {}) {
-  const available = isAvailable();
+export function useRecitationTake(options: TakeOptions = {}, { key, accelerator }: PrepareOptions = {}) {
+  const available = isAvailable() && options.sharingConsentConfirmed === true;
+  const [take] = useState(createTakeHandle);
   const [state, setState] = useState<RecitationTakeState>({
     available,
     status: 'idle',
@@ -38,14 +39,15 @@ export function useRecitationTake(options: TakeOptions = {}) {
     endReason: null,
     error: null,
   });
-  const mounted = useRef(true);
+  const generation = useRef(0);
+  const ready = useRef(false);
+  const active = useRef(false);
   const optionsRef = useRef(options);
   optionsRef.current = options;
-  // finishTake() may be asked twice (the Stop button and the take's own 'ended' event): run it once per take.
   const finishing = useRef<Promise<void> | null>(null);
 
   const update = useCallback((patch: Partial<RecitationTakeState>) => {
-    if (mounted.current) setState((s) => ({ ...s, ...patch }));
+    setState((s) => ({ ...s, ...patch }));
   }, []);
 
   const fail = useCallback(
@@ -57,30 +59,48 @@ export function useRecitationTake(options: TakeOptions = {}) {
   );
 
   const collect = useCallback(() => {
+    if (!active.current) return Promise.resolve();
+    const id = generation.current;
     if (!finishing.current) {
       update({ status: 'finishing' });
-      finishing.current = finishTake()
-        .then((heard) => update({ heard, status: 'ready' }))
-        .catch((e) => {
-          // The take was already collected.
-          if ((e as { code?: string }).code === 'no_take') update({ status: 'ready' });
-          else fail(e);
+      finishing.current = take
+        .finish()
+        .then((heard) => {
+          if (id === generation.current) update({ heard, status: 'ready' });
+        })
+        .catch((error) => {
+          if (id === generation.current) fail(error);
+        })
+        .finally(() => {
+          if (id === generation.current) active.current = false;
         });
     }
     return finishing.current;
-  }, [update, fail]);
+  }, [update, fail, take]);
 
   useEffect(() => {
-    mounted.current = true;
+    const id = ++generation.current;
+    update({
+      available,
+      status: available ? 'preparing' : 'idle',
+      model: null,
+      heard: null,
+      error: null,
+      endReason: null,
+    });
     if (!available) return;
+    prepare({ key, accelerator })
+      .then((model) => {
+        if (id !== generation.current) return;
+        ready.current = true;
+        update({ status: 'ready', model });
+      })
+      .catch((error) => {
+        if (id === generation.current) fail(error);
+      });
 
-    update({ status: 'preparing' });
-    prepare()
-      .then((model) => update({ status: 'ready', model, error: null }))
-      .catch(fail);
-
-    const chunks = addChunkListener((chunk) => update({ heard: chunk.decoded }));
-    const events = addTakeEventListener((event) => {
+    const chunks = take.onChunk((chunk) => update({ heard: chunk.decoded }));
+    const events = take.onEvent((event) => {
       if (event.type !== 'ended') return;
       // The take ended by itself (silence, the app went to the background, ...): collect the final result.
       update({ endReason: event.reason });
@@ -88,29 +108,46 @@ export function useRecitationTake(options: TakeOptions = {}) {
     });
 
     return () => {
-      mounted.current = false;
+      ++generation.current;
+      active.current = false;
+      ready.current = false;
       chunks.remove();
       events.remove();
-      cancelTake().catch(() => {});
+      void take.cancel().catch(() => console.warn('Recitation microphone cleanup failed'));
     };
-  }, [available, update, fail, collect]);
+  }, [available, update, fail, collect, take, key, accelerator]);
 
   const start = useCallback(async () => {
+    if (!ready.current || active.current) return;
+    const id = ++generation.current;
+    active.current = true;
     finishing.current = null;
     update({ heard: null, endReason: null, error: null, status: 'listening' });
     try {
-      await startTake(optionsRef.current);
+      await take.start(optionsRef.current);
     } catch (e) {
-      fail(e);
+      if (id === generation.current) {
+        active.current = false;
+        fail(e);
+      }
     }
-  }, [update, fail]);
+  }, [update, fail, take]);
 
   const stop = useCallback(() => collect(), [collect]);
 
   const cancel = useCallback(async () => {
-    await cancelTake();
-    update({ status: 'ready', heard: null });
-  }, [update]);
+    if (!active.current) return;
+    const id = ++generation.current;
+    update({ status: 'finishing', heard: null, endReason: null });
+    try {
+      await take.cancel();
+      if (id === generation.current) update({ status: 'ready' });
+    } catch (error) {
+      if (id === generation.current) fail(error);
+    } finally {
+      if (id === generation.current) active.current = false;
+    }
+  }, [update, take, fail]);
 
-  return { ...state, start, stop, cancel };
+  return { ...state, available, start, stop, cancel };
 }

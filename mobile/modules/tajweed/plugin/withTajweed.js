@@ -1,157 +1,120 @@
-/**
- * Config plugin for the local Tajweed module (Quran Lab TajweedFormer).
- *
- * iOS
- *  - Adds the TajweedFormer Swift package (4.1.1) to the app target, so the app links it and embeds the
- *    QuranLabCore.xcframework. (The module's podspec also adds it to the Tajweed pod, which only compiles against
- *    it: with static pods nothing would link or embed the dynamic Core otherwise.)
- *  - Adds the App Attest entitlement: attested installs get the Neural Engine, and apps registered at
- *    sdk.quranlab.ai from 2026-11-23 get no model in production without it.
- *  - Excludes x86_64 from Simulator builds (the SDK ships arm64 only).
- *  - Writes the key to Info.plist (QuranLabTajweedKey) when one is given.
- *  - Sets NSMicrophoneUsageDescription only when the app has none.
- *
- * iOS only for now: Android builds are left untouched (the module reports itself unavailable there).
- *
- * Options (all optional):
- *  - iosKey: the iOS key from sdk.quranlab.ai. Default: env QURANLAB_IOS_KEY at
- *    prebuild time (set them as EAS environment variables), so no key is committed. Without a key the build still
- *    works and JS must pass one to prepare({ key }).
- *  - appAttestEnvironment: 'production' (default) or 'development'.
- *  - microphonePermission: text for NSMicrophoneUsageDescription when the app sets none.
- */
-const { createRunOncePlugin, withEntitlementsPlist, withInfoPlist, withXcodeProject } = require('expo/config-plugins');
+const {
+  createRunOncePlugin,
+  withEntitlementsPlist,
+  withInfoPlist,
+  withPodfile,
+  withXcodeProject,
+} = require('expo/config-plugins');
+const { version, sdk } = require('../package.json');
 
-const PACKAGE_URL = 'https://github.com/Quran-Lab/tajweedformer-apple';
-const PACKAGE_VERSION = '4.1.1';
-const PRODUCT = 'TajweedFormer';
-const IOS_KEY_PLIST = 'QuranLabTajweedKey';
-const APP_ATTEST_ENTITLEMENT = 'com.apple.developer.devicecheck.appattest-environment';
+const phaseName = 'Embed QuranLabCore';
+const framework = 'Tajweed/QuranLabCore.framework';
 
-const quote = (s) => `"${s}"`;
-const unquote = (s) => (typeof s === 'string' ? s.replace(/^"(.*)"$/, '$1') : s);
-
-/** Adds the Swift package and its product to the app's main target. Idempotent. */
-function addSwiftPackage(project) {
+// Earlier prebuilds added the static package directly to the application as well.
+// Remove only those links, leaving unrelated Swift packages and targets alone.
+function removeLegacyLinks(project, target) {
   const objects = project.hash.project.objects;
-  objects.XCRemoteSwiftPackageReference = objects.XCRemoteSwiftPackageReference || {};
-  objects.XCSwiftPackageProductDependency = objects.XCSwiftPackageProductDependency || {};
-  objects.PBXBuildFile = objects.PBXBuildFile || {};
-
-  const pkgComment = 'XCRemoteSwiftPackageReference "tajweedformer-apple"';
-
-  // 1. The package reference, on the project.
-  let pkgId = Object.keys(objects.XCRemoteSwiftPackageReference).find(
-    (id) => !id.endsWith('_comment') && unquote(objects.XCRemoteSwiftPackageReference[id].repositoryURL) === PACKAGE_URL
+  const products = objects.XCSwiftPackageProductDependency ?? {};
+  const old = new Set(
+    (target.firstTarget.packageProductDependencies ?? [])
+      .filter(({ value }) => {
+        const product = products[value];
+        const ref = objects.XCRemoteSwiftPackageReference?.[product?.package];
+        return product?.productName === sdk.product && ref?.repositoryURL?.replaceAll('"', '') === sdk.url;
+      })
+      .map(({ value }) => value)
   );
-  if (!pkgId) {
-    pkgId = project.generateUuid();
-    objects.XCRemoteSwiftPackageReference[pkgId] = {
-      isa: 'XCRemoteSwiftPackageReference',
-      repositoryURL: quote(PACKAGE_URL),
-      requirement: { kind: 'exactVersion', version: PACKAGE_VERSION },
-    };
-    objects.XCRemoteSwiftPackageReference[`${pkgId}_comment`] = pkgComment;
-  } else {
-    objects.XCRemoteSwiftPackageReference[pkgId].requirement = { kind: 'exactVersion', version: PACKAGE_VERSION };
-  }
-
-  const projectSection = project.pbxProjectSection();
-  const projectId = Object.keys(projectSection).find((id) => !id.endsWith('_comment'));
-  const pbxProject = projectSection[projectId];
-  pbxProject.packageReferences = pbxProject.packageReferences || [];
-  if (!pbxProject.packageReferences.some((ref) => ref.value === pkgId)) {
-    pbxProject.packageReferences.push({ value: pkgId, comment: pkgComment });
-  }
-
-  // 2. The product, on the main target.
-  const { uuid: targetId, firstTarget: target } = project.getFirstTarget();
-  let productId = Object.keys(objects.XCSwiftPackageProductDependency).find(
-    (id) =>
-      !id.endsWith('_comment') &&
-      objects.XCSwiftPackageProductDependency[id].package === pkgId &&
-      unquote(objects.XCSwiftPackageProductDependency[id].productName) === PRODUCT
-  );
-  if (!productId) {
-    productId = project.generateUuid();
-    objects.XCSwiftPackageProductDependency[productId] = {
-      isa: 'XCSwiftPackageProductDependency',
-      package: pkgId,
-      package_comment: pkgComment,
-      productName: PRODUCT,
-    };
-    objects.XCSwiftPackageProductDependency[`${productId}_comment`] = PRODUCT;
-  }
-  target.packageProductDependencies = target.packageProductDependencies || [];
-  if (!target.packageProductDependencies.some((dep) => dep.value === productId)) {
-    target.packageProductDependencies.push({ value: productId, comment: PRODUCT });
-  }
-
-  // 3. Link it: a build file in the target's Frameworks phase.
-  const buildFileComment = `${PRODUCT} in Frameworks`;
-  let buildFileId = Object.keys(objects.PBXBuildFile).find(
-    (id) => !id.endsWith('_comment') && objects.PBXBuildFile[id].productRef === productId
-  );
-  if (!buildFileId) {
-    buildFileId = project.generateUuid();
-    objects.PBXBuildFile[buildFileId] = { isa: 'PBXBuildFile', productRef: productId, productRef_comment: PRODUCT };
-    objects.PBXBuildFile[`${buildFileId}_comment`] = buildFileComment;
-  }
-  const frameworks = project.pbxFrameworksBuildPhaseObj(targetId);
-  if (!frameworks) throw new Error('[withTajweed] The app target has no Frameworks build phase.');
-  frameworks.files = frameworks.files || [];
-  if (!frameworks.files.some((f) => f.value === buildFileId)) {
-    frameworks.files.push({ value: buildFileId, comment: buildFileComment });
+  if (!old.size) return;
+  const app = target.firstTarget;
+  app.packageProductDependencies = app.packageProductDependencies.filter(({ value }) => !old.has(value));
+  const links = project.pbxFrameworksBuildPhaseObj(target.uuid);
+  links.files = links.files.filter(({ value }) => !old.has(objects.PBXBuildFile[value]?.productRef));
+  for (const id of old) {
+    const ref = objects.XCRemoteSwiftPackageReference[products[id].package];
+    ref.requirement = { kind: 'exactVersion', version: sdk.version };
   }
 }
 
-/** The SDK has no x86_64 slice: keep Simulator builds arm64 only. */
-function excludeIntelSimulator(project) {
-  const { firstTarget: target } = project.getFirstTarget();
-  const configList = project.pbxXCConfigurationList()[target.buildConfigurationList];
-  const configs = project.pbxXCBuildConfigurationSection();
-  for (const { value } of configList.buildConfigurations) {
-    const settings = configs[value].buildSettings;
+function configureProject(project) {
+  const target = project.getFirstTarget();
+  const app = target.firstTarget;
+  const objects = project.hash.project.objects;
+  removeLegacyLinks(project, target);
+  const list = project.pbxXCConfigurationList()[app.buildConfigurationList];
+  for (const { value } of list.buildConfigurations) {
+    const settings = project.pbxXCBuildConfigurationSection()[value].buildSettings;
     settings['"EXCLUDED_ARCHS[sdk=iphonesimulator*]"'] = 'x86_64';
   }
+
+  // React Native's spm_dependency already puts TajweedFormer.o in libTajweed.a.
+  // Only the dynamic Core needs an additional copy into the app's Frameworks.
+  const phases = (objects.PBXCopyFilesBuildPhase ??= {});
+  if (app.buildPhases.some(({ value }) => phases[value]?.name?.replaceAll('"', '') === phaseName)) return;
+  const file = project.generateUuid();
+  const build = project.generateUuid();
+  const phase = project.generateUuid();
+  objects.PBXFileReference[file] = {
+    isa: 'PBXFileReference',
+    explicitFileType: 'wrapper.framework',
+    path: framework,
+    sourceTree: 'BUILT_PRODUCTS_DIR',
+  };
+  objects.PBXBuildFile[build] = {
+    isa: 'PBXBuildFile',
+    fileRef: file,
+    settings: { ATTRIBUTES: ['CodeSignOnCopy', 'RemoveHeadersOnCopy'] },
+  };
+  phases[phase] = {
+    isa: 'PBXCopyFilesBuildPhase',
+    buildActionMask: 2147483647,
+    dstPath: '""',
+    dstSubfolderSpec: 10,
+    files: [{ value: build, comment: 'QuranLabCore.framework' }],
+    name: `"${phaseName}"`,
+    runOnlyForDeploymentPostprocessing: 0,
+  };
+  app.buildPhases.push({ value: phase, comment: phaseName });
 }
 
-const withTajweedIos = (config, props) => {
+function withTajweed(config, options = {}) {
+  const environment = options.appAttestEnvironment ?? 'production';
+  if (!['production', 'development'].includes(environment)) throw new Error('Invalid App Attest environment');
+  const key = options.iosKey || process.env.QURANLAB_IOS_KEY;
   config = withXcodeProject(config, (cfg) => {
-    addSwiftPackage(cfg.modResults);
-    excludeIntelSimulator(cfg.modResults);
+    configureProject(cfg.modResults);
     return cfg;
   });
-
+  config = withPodfile(config, (cfg) => {
+    const marker = '# Match old pod resource targets to the application minimum';
+    const podfile = cfg.modResults;
+    if (podfile.contents.includes(marker)) return cfg;
+    const postInstall = /^(\s*)post_install do \|installer\|[ \t]*$/m;
+    if (!postInstall.test(podfile.contents)) throw new Error('Missing Expo Podfile post_install hook');
+    podfile.contents = podfile.contents.replace(
+      postInstall,
+      `$&
+    ${marker}
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |build|
+        current = build.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        if current && Gem::Version.correct?(current) && Gem::Version.new(current) < Gem::Version.new('15.1')
+          build.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+        end
+      end
+    end`
+    );
+    return cfg;
+  });
   config = withEntitlementsPlist(config, (cfg) => {
-    cfg.modResults[APP_ATTEST_ENTITLEMENT] = props.appAttestEnvironment;
+    cfg.modResults['com.apple.developer.devicecheck.appattest-environment'] = environment;
     return cfg;
   });
-
-  config = withInfoPlist(config, (cfg) => {
-    if (props.iosKey) cfg.modResults[IOS_KEY_PLIST] = props.iosKey;
-    else delete cfg.modResults[IOS_KEY_PLIST];
-    if (!cfg.modResults.NSMicrophoneUsageDescription) {
-      cfg.modResults.NSMicrophoneUsageDescription = props.microphonePermission;
-    }
+  return withInfoPlist(config, (cfg) => {
+    if (key) cfg.modResults.QuranLabTajweedKey = key;
+    else delete cfg.modResults.QuranLabTajweedKey;
+    cfg.modResults.NSMicrophoneUsageDescription ||= options.microphonePermission || 'Microphone access for recitation.';
     return cfg;
   });
+}
 
-  return config;
-};
-
-const withTajweed = (config, options = {}) => {
-  const props = {
-    iosKey: options.iosKey || process.env.QURANLAB_IOS_KEY || null,
-    appAttestEnvironment: options.appAttestEnvironment || 'production',
-    microphonePermission: options.microphonePermission || 'The app needs the microphone to hear your Quran recitation.',
-  };
-  if (!['production', 'development'].includes(props.appAttestEnvironment)) {
-    throw new Error(`[withTajweed] appAttestEnvironment must be 'production' or 'development'.`);
-  }
-  config = withTajweedIos(config, props);
-  return config;
-};
-
-module.exports = createRunOncePlugin(withTajweed, 'tajweed', '0.1.0');
-module.exports.addSwiftPackage = addSwiftPackage;
+module.exports = createRunOncePlugin(withTajweed, 'tajweed', version);

@@ -1,5 +1,5 @@
 import { RealtimeClient, type RealtimeChannel } from '@supabase/realtime-js';
-import apiClient from '../api/client';
+import { apiClient } from '../api/client';
 
 /**
  * Supabase Realtime behind the small part of the Socket.IO client API that

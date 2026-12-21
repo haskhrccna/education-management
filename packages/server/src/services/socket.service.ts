@@ -147,9 +147,7 @@ export const disconnectUserSockets = (userId: string) => {
 
 export const closeSocketIO = async (): Promise<void> => {
   if (io) {
-    await new Promise<void>((resolve) => {
-      io.close(() => resolve());
-    });
+    await io.close();
     await Promise.allSettled([...pendingLeaves]);
     logger.info('Socket.IO server closed');
   }

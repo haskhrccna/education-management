@@ -7,8 +7,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNotifications } from '@/src/hooks/useNotifications';
 import { useAuthStore } from '@/src/auth/store';
 import { useIsRTL } from '@/src/i18n/useIsRTL';
-import { RADIUS, SHADOWS, SPACING } from '@/constants/theme';
-import { AppCard, AppText, EmptyState, IconButton } from '@/src/components/design';
+import { RADIUS, SPACING } from '@/constants/theme';
+import { AppCard, AppText, EmptyState } from '@/src/components/design';
 import { Notification } from '@/src/api/notifications';
 import { useTheme } from '@/src/hooks/useTheme';
 

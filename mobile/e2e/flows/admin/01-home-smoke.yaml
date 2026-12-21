@@ -176,10 +176,13 @@ tags: [admin, smoke]
     element:
       id: "admin-home.academy-card.2"
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: "admin-home.academy-card.2"
-- assertNotVisible:
-    id: "admin-home.screen"
+- extendedWaitUntil:
+    visible:
+      id: "admin-milestones.screen"
+    timeout: 10000
 - tapOn:
     id: "bottom-nav.admin-home"
 - extendedWaitUntil:
@@ -191,6 +194,7 @@ tags: [admin, smoke]
     element:
       id: "admin-home.academy-card.3"
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: "admin-home.academy-card.3"
 - extendedWaitUntil:
@@ -208,10 +212,13 @@ tags: [admin, smoke]
     element:
       id: "admin-home.academy-card.4"
     direction: DOWN
+    centerElement: true
 - tapOn:
     id: "admin-home.academy-card.4"
-- assertNotVisible:
-    id: "admin-home.screen"
+- extendedWaitUntil:
+    visible:
+      id: "admin-audit-logs.screen"
+    timeout: 10000
 - tapOn:
     id: "bottom-nav.admin-home"
 - extendedWaitUntil:

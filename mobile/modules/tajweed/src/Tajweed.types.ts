@@ -91,6 +91,8 @@ export type TakeEvent =
   | { type: 'unknown' };
 
 export type TakeOptions = {
+  /** The caller has verified that this learner may be offered Quran Lab's audio sharing prompt. */
+  sharingConsentConfirmed?: boolean;
   /** Chunk length: `c8_l64` 160 ms, `c16_l64` 320 ms (default), `c24_*` 480 ms. Leave unset normally. */
   context?: string;
   /** End the take by itself after this much silence following speech: 500 to 60000. 1500 is a good start. */
@@ -153,14 +155,14 @@ export type ReferenceWord = {
 export type DownloadProgress = { done: number; total: number };
 
 export type TajweedModuleEvents = {
-  onChunk: (chunk: TakeChunk) => void;
-  onTakeEvent: (event: TakeEvent) => void;
+  onChunk: (data: { takeId: string; chunk: TakeChunk }) => void;
+  onTakeEvent: (data: { takeId: string; event: TakeEvent }) => void;
   onDownloadProgress: (progress: DownloadProgress) => void;
 };
 
 /**
  * Error codes are the SDK's stable codes (`needs_connection`, `microphone_denied`, `invalid_key`, `session_open`,
  * ... see https://sdk.quranlab.ai/docs/errors) plus this module's own: `missing_key`, `not_prepared`, `no_take`,
- * `reference_missing`, `unsupported`.
+ * `reference_missing`, `consent_required`, `unsupported`.
  */
 export type TajweedErrorCode = string;

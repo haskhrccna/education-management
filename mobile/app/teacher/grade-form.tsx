@@ -71,7 +71,7 @@ export default function GradeFormScreen() {
       })
       .catch(() => {})
       .finally(() => setIsLoadingStudents(false));
-  }, []);
+  }, [prefillId]);
 
   useEffect(() => {
     memorizationApi

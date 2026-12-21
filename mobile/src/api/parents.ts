@@ -51,32 +51,32 @@ export interface ChildDashboard {
     createdAt: string;
     assignedTeacher: { id: string; firstName: string; lastName: string } | null;
   };
-  memorization: Array<{
+  memorization: {
     id: string;
     surah: { number: number; nameAr: string; nameEn: string };
     status: string;
     memorizedAyahs: number;
-  }>;
-  grades: Array<{
+  }[];
+  grades: {
     id: string;
     grade: string;
     type: string;
     createdAt: string;
     surah?: { nameAr: string; nameEn: string };
-  }>;
-  attendance: Array<{ id: string; status: string; recordedAt: string }>;
-  upcomingAppointments: Array<{
+  }[];
+  attendance: { id: string; status: string; recordedAt: string }[];
+  upcomingAppointments: {
     id: string;
     requestedDate: string;
     requestedTime: string;
     teacher: { firstName: string; lastName: string };
-  }>;
-  pendingRevisions: Array<{
+  }[];
+  pendingRevisions: {
     id: string;
     scheduledFor: string;
     status: string;
     surah?: { nameAr: string; nameEn: string };
-  }>;
+  }[];
   streak: { currentStreak: number; longestStreak: number };
 }
 

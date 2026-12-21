@@ -1,7 +1,8 @@
 # tajweed (local Expo module, iOS only for now)
 
 On-device Quranic recitation recognition through Quran Lab's
-[TajweedFormer SDK for iOS 4.1.1](https://github.com/Quran-Lab/tajweedformer-apple) (Swift package).
+[TajweedFormer SDK for iOS](https://github.com/Quran-Lab/tajweedformer-apple).
+The pod links the Swift package pinned in `package.json` under `sdk`. The app embeds `QuranLabCore.framework`.
 
 It reports **what the model heard**: tokens with timing and confidence, grouped into words, live every 320 ms. It
 does **not** score. Scoring is our own judge, built on `referenceWords(surah, ayah)` and `calibrationJson()`.
@@ -25,10 +26,16 @@ Requirements: iOS 15.1+ on arm64 (devices, Apple-silicon Simulator; Xcode 16+). 
 
 ## Use
 
+**Release gate:** Keep learner access disabled until the guardian-consent policy explicitly covers
+Quran Lab's sharing prompt and a signed device passes App Attest and microphone testing. The existing
+recording-upload permission alone does not establish permission for third-party sharing. The caller must
+provide a verified decision for the current learner. Omitting the decision disables the hook and makes
+`startTake` reject with `consent_required`.
+
 ```tsx
 import { useRecitationTake } from '@/modules/tajweed/src';
 
-const take = useRecitationTake({ endOnSilenceMs: 1500 });
+const take = useRecitationTake({ sharingConsentConfirmed, endOnSilenceMs: 1500 }, { key });
 if (!take.available) return null; // Android, web, Expo Go, unsupported device
 <Button title="Recite" onPress={take.start} disabled={take.status !== 'ready'} />
 <Button title="Stop" onPress={take.stop} />
@@ -39,7 +46,9 @@ Lower level: `prepare`, `prefetch`, `startTake`, `finishTake`, `cancelTake`, `ad
 `addTakeEventListener`, `fetchReference`, `referenceWords`, `tokens`, `calibrationJson`, `diagnose`. Errors carry
 the SDK's stable `code` (`needs_connection`, `microphone_denied`, `invalid_key`, ... see
 <https://sdk.quranlab.ai/docs/errors>) or this module's own (`missing_key`, `not_prepared`, `no_take`,
-`reference_missing`, `unsupported`).
+`reference_missing`, `unsupported`, `consent_required`, `session_open`). Omit the second hook argument for
+a bundled key or a model already prepared with `prepare({ key })`. The first client configuration is reused
+until the native module closes. Each hook owns its take; a second simultaneous start fails with `session_open`.
 
 ## Rules we must keep (licence NPL-1.3)
 

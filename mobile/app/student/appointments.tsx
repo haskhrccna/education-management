@@ -192,8 +192,8 @@ export default function StudentAppointmentsScreen() {
   // student only ever had a decided appointment, but a real testID collision
   // once a student has both a pending AND a decided appointment on screen at the
   // same time (e.g. mid-Journey-2, after booking but before the teacher accepts).
-  const pending: Array<{ item: Appointment; index: number }> = [];
-  const decided: Array<{ item: Appointment; index: number }> = [];
+  const pending: { item: Appointment; index: number }[] = [];
+  const decided: { item: Appointment; index: number }[] = [];
   appointments.forEach((appointment, index) => {
     const status = appointment.status?.toUpperCase();
     if (status === 'PENDING' || status === 'REQUESTED') {

@@ -4,9 +4,10 @@ import { gradesApi, Grade } from '../api';
 
 export function useGrades() {
   const q = useQuery<Grade[]>({ queryKey: ['grades'], queryFn: () => gradesApi.getMine() });
+  const { refetch } = q;
   const fetchGrades = useCallback(async () => {
-    await q.refetch();
-  }, [q.refetch]);
+    await refetch();
+  }, [refetch]);
   return {
     grades: q.data ?? [],
     isLoading: q.isLoading,

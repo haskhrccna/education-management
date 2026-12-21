@@ -8,9 +8,10 @@ export function useRevisions() {
   const qc = useQueryClient();
   const q = useQuery<Revision[]>({ queryKey: KEY, queryFn: () => revisionsApi.getMyRevisions() });
 
+  const { refetch } = q;
   const fetchRevisions = useCallback(async () => {
-    await q.refetch();
-  }, [q.refetch]);
+    await refetch();
+  }, [refetch]);
 
   const createRevision = useCallback(
     async (studentId: string, surahId: number, scheduledFor: string) => {

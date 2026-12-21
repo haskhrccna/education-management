@@ -98,10 +98,10 @@ tags: [journey]
     timeout: 10000
 - extendedWaitUntil:
     visible:
-      id: "grade-form.student-select.0"
+      text: "Ali Ahmad"
     timeout: 10000
 - tapOn:
-    id: "grade-form.student-select.0"
+    text: "Ali Ahmad"
 - scrollUntilVisible:
     element:
       id: "grade-form.grade-input"

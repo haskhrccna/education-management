@@ -66,18 +66,16 @@ export default function TeacherReportsScreen() {
         }));
       const unique = accepted.filter((s, i, arr) => arr.findIndex((x) => x.id === s.id) === i);
       setStudents(unique);
-      if (!selectedStudentId && unique.length > 0) {
-        setSelectedStudentId(unique[0].id);
-      }
+      if (unique.length > 0) setSelectedStudentId((current) => current || unique[0].id);
     } catch (err: any) {
       setError(err?.message ?? t('loadFailed'));
     }
-  }, [selectedStudentId, t]);
+  }, [t]);
 
   useEffect(() => {
     setIsLoading(true);
     fetchAll().finally(() => setIsLoading(false));
-  }, []);
+  }, [fetchAll]);
 
   const onRefresh = useCallback(async () => {
     setIsRefreshing(true);

@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppText } from './AppText';
 import { useSettingsScales } from './SettingsContext';
 import { GestureResponderEvent, StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from 'react-native';
-import { RADIUS, SHADOWS, SPACING, TYPOGRAPHY, FONT_SCALE } from '@/constants/theme';
+import { RADIUS, SHADOWS, SPACING, TYPOGRAPHY } from '@/constants/theme';
 import type { ThemeColors } from '@/src/hooks/useTheme';
 
 export { AppText } from './AppText';
@@ -213,16 +213,6 @@ export function StatusPill({ colors, label, status = 'neutral', style, testID }:
           : status === 'info'
             ? colors.infoLight
             : colors.primaryMuted;
-  const color =
-    status === 'success'
-      ? colors.success
-      : status === 'warning'
-        ? colors.warning
-        : status === 'error'
-          ? colors.error
-          : status === 'info'
-            ? colors.info
-            : colors.primary;
   return (
     <View style={[uiStyles(colors, 1).statusPill, { backgroundColor: bg }, style]} testID={testID}>
       <AppText variant="labelLarge" style={uiStyles(colors, 1).statusText}>

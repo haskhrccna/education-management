@@ -7,11 +7,7 @@ tags: [journey]
 # Student choice: Ali (`ali@`). On a fresh E2E seed the teacher `teacher@`
 # (Ahmad) has exactly one ACCEPTED appointment — with Ali — and no ijazahs are
 # seeded for anyone (seed-e2e.ts creates none), so:
-#   * teacher/ijazahs.tsx builds its student picker from the teacher's ACCEPTED
-#     appointments (same fetchMeta pattern as plans), making Ali the ONLY chip
-#     -> `teacher-ijazahs.student.0` is deterministically Ali. Unlike plans,
-#     the student is NOT pre-selected here (selectedStudentId defaults ''), so
-#     the tap on student.0 is REQUIRED. The surah picker IS pre-selected
+#   * Select Ali explicitly by name. The surah picker IS pre-selected
 #     (surahs[0]) but this flow taps surah.0 explicitly.
 #   * scope options render in the fixed order ['SURAH','JUZ','FULL_QURAN'], so
 #     `teacher-ijazahs.scope.0` is always SURAH (also the default). SURAH scope
@@ -30,9 +26,7 @@ tags: [journey]
 #     reached the student (not a pre-seeded artifact).
 #
 # *** MUTATION / re-runnability: creates a real Ijazah row; NOT idempotent
-# (a second run adds another). Expects a fresh reseed and, within a suite
-# session, must NOT run after Journey 7 (which adds Omar as a second Ahmad
-# student, shifting the student-picker index assumptions).
+# (a second run adds another). Expects a fresh reseed.
 #
 # Every `launchApp: clearState: true` is preceded by `clearKeychain` (iOS
 # Keychain survives clearState — see BUGLOG "Task 8 addendum 2").
@@ -64,13 +58,13 @@ tags: [journey]
 # Open the create form and fill it out (SURAH scope: student + surah only).
 - tapOn:
     id: "teacher-ijazahs.toggle-form"
-# student.0 loads async (fetchMeta) — wait before tapping.
+# Wait for the roster.
 - extendedWaitUntil:
     visible:
-      id: "teacher-ijazahs.student.0"
+      text: "Ali Ahmad"
     timeout: 10000
 - tapOn:
-    id: "teacher-ijazahs.student.0"
+    text: "Ali Ahmad"
 - tapOn:
     id: "teacher-ijazahs.scope.0"
 - scrollUntilVisible:

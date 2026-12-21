@@ -15,8 +15,7 @@ import { useMessages } from '@/src/hooks/useMessages';
 import { useRecordings } from '@/src/hooks/useRecordings';
 import { useRosterHealth } from '@/src/hooks/useRosterHealth';
 import { useTeacherChange } from '@/src/hooks/useTeacherChange';
-import type { AtRiskReason } from '@/src/api';
-import { useNotifications } from '@/src/hooks/useNotifications';
+import type { AtRiskReason, Appointment } from '@/src/api';
 import {
   AppCard,
   Avatar,
@@ -28,7 +27,6 @@ import {
   StatusPill,
 } from '@/src/components/design';
 import { RoleShell } from '@/src/components/RoleShell';
-import type { Appointment } from '@/src/api';
 import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 import { isTodayDate } from '@/src/utils/date';
 
@@ -91,7 +89,7 @@ export default function TeacherHomeScreen() {
   const isAr = i18n.language === 'ar';
   const logout = useAuthStore((s) => s.logout);
   const user = useAuthStore((s) => s.user);
-  const { colors: COLORS, darkMode } = useTheme();
+  const { colors: COLORS } = useTheme();
   const styles = createStyles(COLORS);
 
   const { appointments, isLoading: isLoadingAppointments, fetchAppointments } = useAppointments();

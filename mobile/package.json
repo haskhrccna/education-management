@@ -10,6 +10,7 @@
     "web": "expo start --web",
     "build:web": "expo export -p web && node scripts/prepare-github-pages.js",
     "lint": "expo lint",
+    "test": "jest --runInBand",
     "check-i18n": "node scripts/check-i18n.js",
     "check-routes": "node scripts/check-routes.js",
     "e2e": "bash e2e/run.sh",
@@ -74,6 +75,9 @@
     "babel-preset-expo": "~54.0.11",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~10.0.0",
+    "jest": "^30.3.0",
+    "react-test-renderer": "19.1.0",
+    "ts-jest": "^29.4.9",
     "typescript": "~5.9.2"
   },
   "private": true
