@@ -1,0 +1,8 @@
+{
+  "name": "tajweed",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local Expo module wrapping Quran Lab's TajweedFormer SDKs (iOS 4.1.1, Android 4.1.2): on-device recitation recognition.",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}

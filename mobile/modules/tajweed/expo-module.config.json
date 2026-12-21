@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["TajweedModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.tajweed.TajweedModule"]
+  }
+}
