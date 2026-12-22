@@ -18,10 +18,9 @@ import { useTranslation } from 'react-i18next';
 import { useIsRTL } from '@/src/i18n/useIsRTL';
 import { Ionicons } from '@expo/vector-icons';
 import { useRecordings } from '@/src/hooks/useRecordings';
-import { Recording, getRecordingStatus } from '@/src/api';
+import { recordingsApi, Recording, getRecordingStatus } from '@/src/api';
 import { Image } from 'expo-image';
 import { mushafPageUri } from '@/src/lib/mushafAssets';
-import { API_ORIGIN } from '@/src/api/contract';
 import { mushafApi } from '@/src/api/mushaf';
 import { weakAyahsApi } from '@/src/api/weakAyahs';
 import type { AyahDTO } from '@quran-review/shared';
@@ -32,8 +31,6 @@ import { useTheme, type ThemeColors } from '@/src/hooks/useTheme';
 type AnyColors = ThemeColors;
 type FilterStatus = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED';
 type AudioModule = typeof import('expo-av');
-
-const API_HOST = API_ORIGIN;
 
 const formatBytes = (bytes: number): string => {
   if (!bytes) return '0 B';
@@ -54,12 +51,6 @@ const formatTime = (millis: number): string => {
   return `${m}:${s.toString().padStart(2, '0')}`;
 };
 
-const buildAudioUrl = (recording: Recording): string => {
-  const url = recording.url || '';
-  if (/^https?:\/\//i.test(url)) return url;
-  return `${API_HOST}${url.startsWith('/') ? '' : '/'}${url}`;
-};
-
 export default function TeacherRecordingsScreen() {
   const router = useRouter();
   const { t } = useTranslation();
@@ -67,7 +58,7 @@ export default function TeacherRecordingsScreen() {
   const { colors: COLORS } = useTheme();
   const styles = createStyles(COLORS);
 
-  const { recordings, loading, error, refresh, review } = useRecordings();
+  const { recordings, loading, error, actionError, refresh, review } = useRecordings();
 
   const [filter, setFilter] = useState<FilterStatus>('ALL');
   const [playingId, setPlayingId] = useState<string | null>(null);
@@ -176,25 +167,28 @@ export default function TeacherRecordingsScreen() {
 
       const AudioMod = await getAudio();
       if (!AudioMod) return;
+      // `rec.url` is a storage key, not an address: the audio only exists behind
+      // the authenticated download route.
+      const uri = await recordingsApi.recordingStreamUrl(rec);
+      if (!uri) {
+        Alert.alert(t('error'), t('playbackUnavailable'));
+        return;
+      }
 
       await AudioMod.Audio.setAudioModeAsync({
         allowsRecordingIOS: false,
         playsInSilentModeIOS: true,
       });
 
-      const { sound } = await AudioMod.Audio.Sound.createAsync(
-        { uri: buildAudioUrl(rec) },
-        { shouldPlay: true },
-        (status) => {
-          if (!status.isLoaded) return;
-          setPlaybackPosition(status.positionMillis ?? 0);
-          if (status.durationMillis) setPlaybackDuration(status.durationMillis);
-          if (status.didJustFinish) {
-            setPlayingId(null);
-            setPlaybackPosition(0);
-          }
+      const { sound } = await AudioMod.Audio.Sound.createAsync({ uri }, { shouldPlay: true }, (status) => {
+        if (!status.isLoaded) return;
+        setPlaybackPosition(status.positionMillis ?? 0);
+        if (status.durationMillis) setPlaybackDuration(status.durationMillis);
+        if (status.didJustFinish) {
+          setPlayingId(null);
+          setPlaybackPosition(0);
         }
-      );
+      });
       soundRef.current = sound;
       setPlayingId(rec.id);
     } catch (err: any) {
@@ -248,7 +242,7 @@ export default function TeacherRecordingsScreen() {
       setReviewNotes('');
       Alert.alert(t('reviewSuccess'));
     } else {
-      Alert.alert(t('reviewFailed'), error ?? '');
+      Alert.alert(t('reviewFailed'), actionError ?? '');
     }
   };
 

@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
-import { hashPassword, comparePassword, generateToken, verifyToken } from '../auth.service';
+import { hashPassword, comparePassword, generateToken, verifyToken, registerUser } from '../auth.service';
 import { config } from '../../config';
+import { prisma } from '../../prisma/client';
 
 describe('auth.service', () => {
   describe('hashPassword', () => {
@@ -52,6 +53,29 @@ describe('auth.service', () => {
     it('should return null for invalid token', () => {
       const result = verifyToken('invalid-token');
       expect(result).toBeNull();
+    });
+  });
+
+  describe('registerUser — two sign-ups racing on the same email', () => {
+    const uniqueViolation = () => Object.assign(new Error('Unique constraint failed on the fields: (`email`)'), { code: 'P2002' });
+
+    it('reports the lost race as the same 409 as the up-front check', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.create as jest.Mock).mockRejectedValue(uniqueViolation());
+
+      await expect(registerUser('a@b.c', 'Password123!', 'STUDENT', 'Ali', 'Ahmad')).rejects.toMatchObject({
+        statusCode: 409,
+        message: 'Email already registered',
+      });
+    });
+
+    it('lets any other database error through unchanged', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.create as jest.Mock).mockRejectedValue(new Error('connection terminated'));
+
+      await expect(registerUser('a@b.c', 'Password123!', 'STUDENT', 'Ali', 'Ahmad')).rejects.toThrow(
+        'connection terminated'
+      );
     });
   });
 });

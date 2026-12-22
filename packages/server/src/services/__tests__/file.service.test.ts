@@ -49,6 +49,16 @@ describe.each([
   );
 });
 
+test.each([files.resolveRecordingDownload, files.resolveRecordingStorageBlob])(
+  'an assigned teacher cannot download a soft-deleted student\'s recording: %p',
+  async (resolve) => {
+    db.appointment.findFirst.mockResolvedValue({ id: 'accepted' } as Appointment);
+    // The appointment survives deletion; the student must still be refused.
+    db.user.findUnique.mockResolvedValue({ deletedAt: new Date() } as any);
+    await expect(resolve('assigned', 'TEACHER', 'one')).rejects.toMatchObject({ statusCode: 403 });
+  }
+);
+
 test.each([files.resolveCertificateDownload, files.resolveCertificateStorageBlob])(
   'certificates are private even for assigned teachers: %p',
   async (resolve) => {

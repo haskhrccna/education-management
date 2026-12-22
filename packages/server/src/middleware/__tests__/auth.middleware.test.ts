@@ -118,6 +118,17 @@ describe('auth.middleware', () => {
       expect(res.status).toBe(200);
       expect(res.body.userId).toBe('user-1');
     });
+
+    it('returns 401, not a server error, for a signed token that names no user', async () => {
+      const token = signToken({ role: 'STUDENT' });
+
+      const res = await request(appWith(authenticate)).get('/protected').set('Authorization', `Bearer ${token}`);
+
+      expect(res.status).toBe(401);
+      expect(res.body.error).toBe('Invalid or expired token');
+      // Refused before it reaches the database.
+      expect(mockedPrisma.user.findUnique).not.toHaveBeenCalled();
+    });
   });
 
   describe('fileAuthenticate', () => {

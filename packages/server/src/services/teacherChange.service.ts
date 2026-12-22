@@ -72,53 +72,62 @@ export const decideTeacherChangeRequest = async (
   if (!request) throw new AppError(404, 'Request not found');
   if (request.status !== 'PENDING') throw new AppError(409, 'Request already decided');
 
-  if (action === 'APPROVE' && newTeacherId) {
-    const teacher = await prisma.user.findFirst({ where: { id: newTeacherId, role: 'TEACHER' } });
-    if (!teacher) throw new AppError(400, 'Invalid teacher');
-
-    // Persist canonical teacher assignment on the student record
-    await prisma.user.update({
-      where: { id: request.studentId },
-      data: { assignedTeacherId: newTeacherId },
+  // Every write of a decision happens in one transaction, and the request is
+  // claimed where it stands: two admins can both pass the check above, but
+  // only the first one changes a row — the other gets a 409 and nothing is
+  // reassigned twice. A failure part-way leaves the request PENDING.
+  const updated = await prisma.$transaction(async (tx) => {
+    const decided = await tx.teacherChangeRequest.updateMany({
+      where: { id, status: 'PENDING' },
+      data: { status: action === 'APPROVE' ? 'APPROVED' : 'DENIED', adminNote: adminNote ?? null },
     });
+    if (decided.count === 0) throw new AppError(409, 'Request already decided');
 
-    // Reassign existing ACCEPTED & REQUESTED appointments to the new teacher
-    await prisma.appointment.updateMany({
-      where: { studentId: request.studentId, status: { in: ['ACCEPTED', 'REQUESTED'] } },
-      data: { teacherId: newTeacherId },
-    });
+    if (action === 'APPROVE' && newTeacherId) {
+      // A soft-deleted teacher keeps their row and role, so role alone is not enough.
+      const teacher = await tx.user.findFirst({ where: { id: newTeacherId, role: 'TEACHER', deletedAt: null } });
+      if (!teacher) throw new AppError(400, 'Invalid teacher');
 
-    // If no ACCEPTED appointment exists, create one so both sides can discover each other
-    const existingAccepted = await prisma.appointment.findFirst({
-      where: { studentId: request.studentId, status: 'ACCEPTED' },
-    });
-    if (!existingAccepted) {
-      const assignmentDate = new Date();
-      assignmentDate.setFullYear(assignmentDate.getFullYear() + 1);
-      await prisma.appointment.create({
-        data: {
-          studentId: request.studentId,
-          teacherId: newTeacherId,
-          requestedDate: assignmentDate,
-          requestedTime: '00:00',
-          durationMinutes: 60,
-          status: 'ACCEPTED',
-          approvedAt: new Date(),
-        },
+      // Persist canonical teacher assignment on the student record
+      await tx.user.update({
+        where: { id: request.studentId },
+        data: { assignedTeacherId: newTeacherId },
       });
-    }
-  }
 
-  const updated = await prisma.teacherChangeRequest.update({
-    where: { id },
-    data: {
-      status: action === 'APPROVE' ? 'APPROVED' : 'DENIED',
-      adminNote: adminNote ?? null,
-    },
-    include: {
-      student: { select: { id: true, firstName: true, lastName: true } },
-      currentTeacher: { select: { id: true, firstName: true, lastName: true } },
-    },
+      // Reassign existing ACCEPTED & REQUESTED appointments to the new teacher
+      await tx.appointment.updateMany({
+        where: { studentId: request.studentId, status: { in: ['ACCEPTED', 'REQUESTED'] } },
+        data: { teacherId: newTeacherId },
+      });
+
+      // If no ACCEPTED appointment exists, create one so both sides can discover each other
+      const existingAccepted = await tx.appointment.findFirst({
+        where: { studentId: request.studentId, status: 'ACCEPTED' },
+      });
+      if (!existingAccepted) {
+        const assignmentDate = new Date();
+        assignmentDate.setFullYear(assignmentDate.getFullYear() + 1);
+        await tx.appointment.create({
+          data: {
+            studentId: request.studentId,
+            teacherId: newTeacherId,
+            requestedDate: assignmentDate,
+            requestedTime: '00:00',
+            durationMinutes: 60,
+            status: 'ACCEPTED',
+            approvedAt: new Date(),
+          },
+        });
+      }
+    }
+
+    return tx.teacherChangeRequest.findUniqueOrThrow({
+      where: { id },
+      include: {
+        student: { select: { id: true, firstName: true, lastName: true } },
+        currentTeacher: { select: { id: true, firstName: true, lastName: true } },
+      },
+    });
   });
 
   const { notifyTeacherChangeDecision } = await import('./notification.service');

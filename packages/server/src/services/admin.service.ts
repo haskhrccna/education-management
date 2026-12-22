@@ -4,6 +4,7 @@ import { AppError } from '../middleware/error.middleware';
 import { sendAccountApprovedEmail } from './email.service';
 import { notifyUser } from './notification.service';
 import { disconnectUserSockets } from './socket.service';
+import { isUniqueConstraintViolation } from '../lib/prisma-errors';
 
 const MAX_BULK_IDS = 1000;
 
@@ -85,10 +86,16 @@ export const createTeacher = async (email: string, password: string, firstName: 
   if (existing) throw new AppError(409, 'Email already registered');
 
   const passwordHash = await hashPassword(password);
-  return await prisma.user.create({
-    data: { email, passwordHash, role: 'TEACHER', firstName, lastName, status: 'ACTIVE' },
-    select: { id: true, email: true, firstName: true, lastName: true, role: true, status: true },
-  });
+  try {
+    return await prisma.user.create({
+      data: { email, passwordHash, role: 'TEACHER', firstName, lastName, status: 'ACTIVE' },
+      select: { id: true, email: true, firstName: true, lastName: true, role: true, status: true },
+    });
+  } catch (err) {
+    // Same race as registerUser: the unique index is the final arbiter.
+    if (isUniqueConstraintViolation(err)) throw new AppError(409, 'Email already registered');
+    throw err;
+  }
 };
 
 export const approveStudent = async (studentId: string) => {

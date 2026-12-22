@@ -2,6 +2,7 @@ import { prisma } from '../prisma/client';
 import { AppError } from '../middleware/error.middleware';
 import { notifyUser } from './notification.service';
 import { recordActivity, evaluateMilestones } from './gamification.service';
+import { assertTeacherCanAccessStudent } from './teacher-access';
 
 export type RevisionStatus = 'PENDING' | 'COMPLETED' | 'MISSED';
 
@@ -19,6 +20,11 @@ interface Sm2State {
   easeFactor: number;
   repetitions: number;
 }
+
+// The transaction client as the audited prisma singleton types it — the base
+// Prisma.TransactionClient does not structurally match the extended client
+// (same convention as appointment.service.ts).
+type TxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 /**
  * SM-2 — the SuperMemo 2 algorithm. Pure, side-effect free, easy to unit test.
@@ -189,69 +195,82 @@ export const updateRevision = async (
     await assertTeacherCanAccessStudent(callerId, revision.userId);
   }
 
-  // First close the current card…
-  const updated = await prisma.revisionSchedule.update({
-    where: { id: revisionId },
-    data: { status, notedAt: new Date() },
-    include: { surah: true },
-  });
-
-  // If this was a weak-ayah drill (ayahId set), track its consecutive-correct
-  // streak. Retiring the flag skips seeding another drill card below — the
-  // ayah is done being drilled. Whole-surah cards (ayahId null) never enter
-  // this block, so their behavior is unchanged from before roadmap 2.1.
-  let retiredWeakAyah = false;
-  if (revision.ayahId) {
-    const flag = await prisma.weakAyahFlag.findFirst({
-      where: { studentId: revision.userId, ayahId: revision.ayahId, status: 'ACTIVE' },
+  // Close the card, update the weak-ayah streak and schedule the successor in
+  // one transaction: a card must never be left closed without a successor.
+  const { updated, next } = await prisma.$transaction(async (tx) => {
+    // Claim the card atomically. A closed card is terminal — closing it a
+    // second time (double tap, retried request, two devices) would schedule
+    // another successor and start a duplicate SM-2 chain. The database decides
+    // the winner, so concurrent requests cannot both claim it.
+    const { count } = await tx.revisionSchedule.updateMany({
+      where: { id: revisionId, status: 'PENDING' },
+      data: { status, notedAt: new Date() },
     });
-    if (flag) {
-      if (status === 'COMPLETED') {
-        const consecutiveCorrect = flag.consecutiveCorrect + 1;
-        if (consecutiveCorrect >= WEAK_AYAH_RETIRE_THRESHOLD) {
-          await prisma.weakAyahFlag.update({
-            where: { id: flag.id },
-            data: { status: 'RETIRED', consecutiveCorrect },
-          });
-          retiredWeakAyah = true;
+    if (count === 0) throw new AppError(409, 'This revision has already been closed');
+
+    // If this was a weak-ayah drill (ayahId set), track its consecutive-correct
+    // streak. Retiring the flag skips seeding another drill card below — the
+    // ayah is done being drilled. Whole-surah cards (ayahId null) never enter
+    // this block, so their behavior is unchanged from before roadmap 2.1.
+    let retiredWeakAyah = false;
+    if (revision.ayahId) {
+      const flag = await tx.weakAyahFlag.findFirst({
+        where: { studentId: revision.userId, ayahId: revision.ayahId, status: 'ACTIVE' },
+      });
+      if (flag) {
+        if (status === 'COMPLETED') {
+          const consecutiveCorrect = flag.consecutiveCorrect + 1;
+          if (consecutiveCorrect >= WEAK_AYAH_RETIRE_THRESHOLD) {
+            await tx.weakAyahFlag.update({
+              where: { id: flag.id },
+              data: { status: 'RETIRED', consecutiveCorrect },
+            });
+            retiredWeakAyah = true;
+          } else {
+            await tx.weakAyahFlag.update({ where: { id: flag.id }, data: { consecutiveCorrect } });
+          }
         } else {
-          await prisma.weakAyahFlag.update({ where: { id: flag.id }, data: { consecutiveCorrect } });
+          await tx.weakAyahFlag.update({ where: { id: flag.id }, data: { consecutiveCorrect: 0 } });
         }
-      } else {
-        await prisma.weakAyahFlag.update({ where: { id: flag.id }, data: { consecutiveCorrect: 0 } });
       }
     }
-  }
 
-  // …then schedule the next one via SM-2 (same engine, whole-surah or
-  // per-ayah alike — no new spaced-repetition algorithm). The teacher/
-  // student can pass an optional quality via the controller; when omitted
-  // we treat a manual "COMPLETED" mark as quality 4 and a "MISSED" mark as
-  // quality 2.
-  const quality: RevisionQuality = status === 'COMPLETED' ? 4 : 2;
-  const next = computeSm2(
-    { interval: revision.interval, easeFactor: revision.easeFactor, repetitions: revision.repetitions },
-    quality
-  );
+    // …then schedule the next one via SM-2 (same engine, whole-surah or
+    // per-ayah alike — no new spaced-repetition algorithm). The teacher/
+    // student can pass an optional quality via the controller; when omitted
+    // we treat a manual "COMPLETED" mark as quality 4 and a "MISSED" mark as
+    // quality 2.
+    const quality: RevisionQuality = status === 'COMPLETED' ? 4 : 2;
+    const next = computeSm2(
+      { interval: revision.interval, easeFactor: revision.easeFactor, repetitions: revision.repetitions },
+      quality
+    );
 
-  if (!retiredWeakAyah) {
-    const baseDate = new Date();
-    baseDate.setUTCDate(baseDate.getUTCDate() + next.interval);
-    const nextDue = await findLightDay(revision.userId, baseDate);
+    if (!retiredWeakAyah) {
+      const baseDate = new Date();
+      baseDate.setUTCDate(baseDate.getUTCDate() + next.interval);
+      const nextDue = await findLightDay(tx, revision.userId, baseDate);
 
-    await prisma.revisionSchedule.create({
-      data: {
-        userId: revision.userId,
-        surahId: revision.surahId,
-        ayahId: revision.ayahId,
-        scheduledFor: nextDue,
-        status: 'PENDING',
-        interval: next.interval,
-        easeFactor: next.easeFactor,
-        repetitions: next.repetitions,
-      },
+      await tx.revisionSchedule.create({
+        data: {
+          userId: revision.userId,
+          surahId: revision.surahId,
+          ayahId: revision.ayahId,
+          scheduledFor: nextDue,
+          status: 'PENDING',
+          interval: next.interval,
+          easeFactor: next.easeFactor,
+          repetitions: next.repetitions,
+        },
+      });
+    }
+
+    const updated = await tx.revisionSchedule.findUniqueOrThrow({
+      where: { id: revisionId },
+      include: { surah: true },
     });
-  }
+    return { updated, next };
+  });
 
   // Best-effort "revision logged" notification — never block on this.
   try {
@@ -313,7 +332,7 @@ export const deleteRevision = async (
 const DAILY_LIMIT = 5;
 const MAX_LOOKAHEAD = 7;
 
-async function findLightDay(userId: string, proposedDate: Date): Promise<Date> {
+async function findLightDay(tx: TxClient, userId: string, proposedDate: Date): Promise<Date> {
   const candidate = new Date(proposedDate);
   for (let shift = 0; shift < MAX_LOOKAHEAD; shift++) {
     const dayStart = new Date(candidate);
@@ -321,7 +340,7 @@ async function findLightDay(userId: string, proposedDate: Date): Promise<Date> {
     const dayEnd = new Date(dayStart);
     dayEnd.setUTCDate(dayEnd.getUTCDate() + 1);
 
-    const count = await prisma.revisionSchedule.count({
+    const count = await tx.revisionSchedule.count({
       where: { userId, status: 'PENDING', scheduledFor: { gte: dayStart, lt: dayEnd } },
     });
 
@@ -329,15 +348,4 @@ async function findLightDay(userId: string, proposedDate: Date): Promise<Date> {
     candidate.setUTCDate(candidate.getUTCDate() + 1);
   }
   return candidate;
-}
-
-async function assertTeacherCanAccessStudent(teacherId: string, studentId: string) {
-  const [appointment, teacher, student] = await Promise.all([
-    prisma.appointment.findFirst({ where: { teacherId, studentId, status: 'ACCEPTED' }, select: { id: true } }),
-    prisma.user.findUnique({ where: { id: teacherId }, select: { deletedAt: true } }),
-    prisma.user.findUnique({ where: { id: studentId }, select: { deletedAt: true } }),
-  ]);
-  if (!appointment || teacher?.deletedAt || student?.deletedAt) {
-    throw new AppError(403, 'No accepted appointment with this student');
-  }
 }

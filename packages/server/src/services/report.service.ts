@@ -6,6 +6,7 @@ import { logger } from '../lib/logger';
 import { AppError } from '../middleware/error.middleware';
 import * as storageService from './storage.service';
 import { workDir } from '../lib/work-dir';
+import { assertTeacherCanAccessStudent } from './teacher-access';
 
 const REPORTS_DIR = path.join(workDir(), 'reports');
 
@@ -135,11 +136,7 @@ export const generatePDFReport = async (teacherId: string, studentId: string, su
  * is deleted so disk usage cannot accumulate.
  */
 export const createReport = async (teacherId: string, studentId: string, summary: string) => {
-  const appt = await prisma.appointment.findFirst({
-    where: { teacherId, studentId, status: 'ACCEPTED' },
-    select: { id: true },
-  });
-  if (!appt) throw new AppError(403, 'No accepted appointment with this student');
+  await assertTeacherCanAccessStudent(teacherId, studentId);
 
   const pdfUrl = await generatePDFReport(teacherId, studentId, summary);
   try {

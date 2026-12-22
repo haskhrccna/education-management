@@ -2,18 +2,34 @@ import { prisma } from '../prisma/client';
 import { AppError } from '../middleware/error.middleware';
 import { uploadStorage, reportStorage, certificateStorage } from '../lib/storage';
 import { assertParentHasApprovedLink } from './parent.service';
+import { assertTeacherCanAccessStudent } from './teacher-access';
 
 export interface ResolvedDownload {
   filePath: string;
   fileName: string;
 }
 
-async function assertTeacherStudentRelationship(teacherId: string, studentId: string) {
-  const appt = await prisma.appointment.findFirst({
-    where: { teacherId, studentId, status: 'ACCEPTED' },
-    select: { id: true },
-  });
-  if (!appt) throw new AppError(403, 'No accepted appointment with this student');
+/**
+ * Who may download a student's recording or report: the student, an admin, a
+ * parent with an APPROVED link, or the student's assigned teacher. Everyone
+ * else is denied. Every resolver below goes through this one function, so the
+ * on-disk and object-storage variants of a download cannot diverge.
+ */
+async function assertCanAccessStudentFile(
+  userId: string,
+  userRole: string | undefined,
+  studentId: string
+): Promise<void> {
+  if (userRole === 'PARENT') {
+    await assertParentHasApprovedLink(userId, studentId); // throws 403 if not linked
+    return;
+  }
+  if (userRole === 'TEACHER') {
+    await assertTeacherCanAccessStudent(userId, studentId);
+    return;
+  }
+  if (userRole === 'ADMIN' || studentId === userId) return;
+  throw new AppError(403, 'Permission denied');
 }
 
 /** Owner / admin / relationship-guarded teacher — moved verbatim from file.controller. */
@@ -25,16 +41,7 @@ export const resolveRecordingDownload = async (
   const recording = await prisma.recording.findUnique({ where: { id: recordingId } });
   if (!recording) throw new AppError(404, 'Recording not found');
 
-  const isOwner = recording.studentId === userId;
-  const isAdmin = userRole === 'ADMIN';
-  const isTeacher = userRole === 'TEACHER';
-  const isParent = userRole === 'PARENT';
-  if (isParent) {
-    await assertParentHasApprovedLink(userId, recording.studentId); // throws 403 if not linked
-  } else if (!isOwner && !isAdmin && !isTeacher) {
-    throw new AppError(403, 'Permission denied');
-  }
-  if (isTeacher) await assertTeacherStudentRelationship(userId, recording.studentId);
+  await assertCanAccessStudentFile(userId, userRole, recording.studentId);
 
   const fileName = recording.url.split('/').pop() || '';
   const exists = await uploadStorage.exists(fileName);
@@ -57,16 +64,7 @@ export const resolveRecordingStorageBlob = async (
   const recording = await prisma.recording.findUnique({ where: { id: recordingId } });
   if (!recording) throw new AppError(404, 'Recording not found');
 
-  const isOwner = recording.studentId === userId;
-  const isAdmin = userRole === 'ADMIN';
-  const isTeacher = userRole === 'TEACHER';
-  const isParent = userRole === 'PARENT';
-  if (isParent) {
-    await assertParentHasApprovedLink(userId, recording.studentId);
-  } else if (!isOwner && !isAdmin && !isTeacher) {
-    throw new AppError(403, 'Permission denied');
-  }
-  if (isTeacher) await assertTeacherStudentRelationship(userId, recording.studentId);
+  await assertCanAccessStudentFile(userId, userRole, recording.studentId);
 
   if (!isLikelyS3Url(recording.url)) return null;
   const fileName = recording.fileName || recording.url.split('/').pop() || 'recording';
@@ -105,16 +103,7 @@ export const resolveReportDownload = async (
   const report = await prisma.report.findUnique({ where: { id: reportId } });
   if (!report) throw new AppError(404, 'Report not found');
 
-  const isOwner = report.studentId === userId;
-  const isAdmin = userRole === 'ADMIN';
-  const isTeacher = userRole === 'TEACHER';
-  const isParent = userRole === 'PARENT';
-  if (isParent) {
-    await assertParentHasApprovedLink(userId, report.studentId); // throws 403 if not linked
-  } else if (!isOwner && !isAdmin && !isTeacher) {
-    throw new AppError(403, 'Permission denied');
-  }
-  if (isTeacher) await assertTeacherStudentRelationship(userId, report.studentId);
+  await assertCanAccessStudentFile(userId, userRole, report.studentId);
 
   const fileName = report.pdfUrl.split('/').pop() || '';
   const exists = await reportStorage.exists(fileName);
@@ -156,16 +145,7 @@ export const resolveReportStorageBlob = async (
   const report = await prisma.report.findUnique({ where: { id: reportId } });
   if (!report) throw new AppError(404, 'Report not found');
 
-  const isOwner = report.studentId === userId;
-  const isAdmin = userRole === 'ADMIN';
-  const isTeacher = userRole === 'TEACHER';
-  const isParent = userRole === 'PARENT';
-  if (isParent) {
-    await assertParentHasApprovedLink(userId, report.studentId);
-  } else if (!isOwner && !isAdmin && !isTeacher) {
-    throw new AppError(403, 'Permission denied');
-  }
-  if (isTeacher) await assertTeacherStudentRelationship(userId, report.studentId);
+  await assertCanAccessStudentFile(userId, userRole, report.studentId);
 
   if (!isObjectStoragePdfUrl(report.pdfUrl, 'reports')) return null;
   return { storageKey: s3UrlToKey(report.pdfUrl), fileName: report.pdfUrl.split('/').pop() || 'report.pdf' };

@@ -76,7 +76,6 @@ export default function StudentHomeScreen() {
 
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
-  const loadSession = useAuthStore((s) => s.loadSession);
   const { progress, surahs, isLoading: isLoadingProgress, fetchProgress } = useMemorization();
   // Pages-memorized is THE hifz headline number (F1 / AC1.3) — one source of truth.
   const { progress: pagesProgress } = useMushafPages();
@@ -101,13 +100,15 @@ export default function StudentHomeScreen() {
     fetchMessages();
   }, [fetchProgress, fetchAppointments, fetchGrades, fetchMessages]);
 
+  // Refreshes the data only. loadSession() re-runs the app-start restore, which
+  // signs a signed-in user out: it clears the user while biometrics are enabled,
+  // and it throws the session away when the request fails.
   const onRefresh = useCallback(() => {
-    loadSession();
     fetchProgress();
     fetchAppointments();
     fetchGrades();
     fetchMessages();
-  }, [loadSession, fetchProgress, fetchAppointments, fetchGrades, fetchMessages]);
+  }, [fetchProgress, fetchAppointments, fetchGrades, fetchMessages]);
 
   const handleLogout = async () => {
     await logout();

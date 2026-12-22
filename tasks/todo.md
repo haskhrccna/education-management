@@ -1,3 +1,58 @@
+# Bug-minimising refactor — server and mobile (2026-12-22)
+
+Scope: behavior-preserving consolidation plus a short list of concrete defects found by reading
+the code. Baseline on `main` 65de9cf: 539 server unit tests, 1,074 integration tests, mobile tsc and
+lint clean. Integration runs used a throwaway Postgres started on 5433 for this session only.
+
+Server:
+- [x] One shared `assertTeacherCanAccessStudent` (`services/teacher-access.ts`) replaces 9
+      hand-maintained copies and 3 inline variants (recording review, report creation, file
+      download) that lacked the deleted-student check.
+- [x] `file.service.ts`: one access check (`assertCanAccessStudentFile`) for the 4 download resolvers.
+- [x] `updateRevision`: close, weak-ayah streak and successor now run in one transaction, and the
+      close is an atomic claim on `status = PENDING`. A second close returns 409
+      ('This revision has already been closed') instead of starting another SM-2 chain.
+- [x] `decideTeacherChangeRequest`: all writes in one transaction with an atomic claim of the
+      PENDING request; a soft-deleted teacher is rejected as 'Invalid teacher'.
+- [x] `errorHandler`: an error after the headers were sent is passed back to Express, which closes
+      the connection, instead of being swallowed.
+- [x] `validateAccessToken`: a signed token naming no user returns 401, not a 500 from the database.
+- [x] `registerUser` / `createTeacher`: a lost race on the email's unique index returns 409.
+- [x] Proof: 561 unit tests (+22), 1,077 integration tests (+3, `concurrent-writes.itest.ts` fires
+      real concurrent requests at one revision and one teacher-change request), server+shared tsc
+      clean, unit branch coverage 60.27% (floor 60; it was 60.76% before).
+
+Mobile (the only mobile unit tests are the 5 Jest tests under `mobile/modules`; nothing covers
+`app/` or `src/`. Proof is tsc, lint, Prettier, check-i18n, check-routes, check:testids and those
+5 tests, all green — **none of this was run on a device**):
+- [x] `auth/store.ts` `loadSession`: a network or server failure no longer deletes the tokens
+      (opening the app offline used to sign the user out for good). The app still shows login while
+      offline; the session survives to the next online start.
+- [x] `student/home.tsx`: pull-to-refresh no longer calls `loadSession()`, which cleared the signed-in
+      user (biometrics on) or discarded the session (request failed).
+- [x] `api/contract.ts`: a refresh the server rejects now signs the user out, as the axios path does;
+      an offline or failed refresh keeps the session.
+- [x] `teacher/recordings.tsx`: playback used `rec.url` (a storage key no route serves, so every play
+      404'd); it now uses the authenticated download route. New key `playbackUnavailable` (ar+en).
+- [x] `useMessages`: unread badge summed the wrong response shape and was always 0.
+- [x] `useRecordings`: refresh clears the last action's error (a failed review used to replace the list
+      with an error view whose Retry could not recover); alerts show the current action error.
+- [x] `useTeacherChange.submitRequest` invalidates the list, so a pending request shows up and a
+      duplicate is blocked.
+- [x] `login()` loads `/users/profile` so `assignedTeacher` exists right after sign-in.
+- [x] `student/recordings.tsx`, `student/mushaf.tsx`: stop an active recording on unmount (stale
+      closure / missing cleanup left the microphone running).
+
+Not changed, reported to the user instead (need a product decision or a device test):
+- `manageAppointment` allows re-deciding an appointment that already has attendance recorded.
+- CSV exports do not neutralise formula-leading cells (`=`, `+`, `-`, `@`); the `subject` column is
+  always empty.
+- PDF reports and certificates render Arabic through pdfkit's default Latin-only font.
+- Mobile, lower severity from the same audit: halaqa room shows no join/signalling error; messages
+  list shows "no conversations" on failure and `openCompose` has no catch; admin user detail goes
+  blank on fetch failure; notification deep links for admin/parent point at routes that do not
+  exist; several `mutateAsync` handlers with no catch; logout waits up to 30 s offline.
+
 # Review remediation — PR 37 and repository checks (2026-12-22)
 
 Scope: preserve on-device recognition only. Keep learner use disabled pending

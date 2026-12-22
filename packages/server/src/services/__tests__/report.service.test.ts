@@ -137,6 +137,14 @@ describe('report.service', () => {
       );
     });
 
+    it('throws 403 for a soft-deleted student, who keeps their appointments', async () => {
+      mockedPrisma.appointment.findFirst.mockResolvedValue({ id: 'appt-1' } as any);
+      mockedPrisma.user.findUnique.mockResolvedValue({ deletedAt: new Date() } as any);
+
+      await expect(createReport('teacher-1', 'student-1', 's')).rejects.toMatchObject({ statusCode: 403 });
+      expect(mockedFs.createWriteStream).not.toHaveBeenCalled();
+    });
+
     it('deletes the orphaned PDF and re-throws when the DB insert fails', async () => {
       mockedPrisma.appointment.findFirst.mockResolvedValue({ id: 'appt-1' } as any);
       mockedPrisma.user.findUnique.mockResolvedValue({ firstName: 'A', lastName: 'B', email: 'a@b.c' } as any);

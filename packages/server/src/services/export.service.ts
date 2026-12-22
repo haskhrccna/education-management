@@ -1,5 +1,5 @@
 import { prisma } from '../prisma/client';
-import { AppError } from '../middleware/error.middleware';
+import { assertTeacherCanAccessStudent } from './teacher-access';
 
 function escapeCsv(value: unknown): string {
   const str = String(value ?? '');
@@ -15,17 +15,6 @@ function toCsv(rows: Record<string, unknown>[], headers: string[]): string {
     lines.push(headers.map((h) => escapeCsv(row[h])).join(','));
   }
   return lines.join('\n');
-}
-
-async function assertTeacherCanAccessStudent(teacherId: string, studentId: string) {
-  const [appt, teacher, student] = await Promise.all([
-    prisma.appointment.findFirst({ where: { teacherId, studentId, status: 'ACCEPTED' }, select: { id: true } }),
-    prisma.user.findUnique({ where: { id: teacherId }, select: { deletedAt: true } }),
-    prisma.user.findUnique({ where: { id: studentId }, select: { deletedAt: true } }),
-  ]);
-  if (!appt || teacher?.deletedAt || student?.deletedAt) {
-    throw new AppError(403, 'No accepted appointment with this student');
-  }
 }
 
 export const exportGradesCsv = async (

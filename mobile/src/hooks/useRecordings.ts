@@ -10,7 +10,11 @@ export function useRecordings() {
   const q = useQuery<Recording[]>({ queryKey: KEY, queryFn: () => recordingsApi.getRecordings() });
 
   const { refetch } = q;
+  // A refresh also clears the last action's error. Without this a failed
+  // review kept `error` set, the list was replaced by the error view, and its
+  // Retry button could never bring the list back.
   const refresh = useCallback(async () => {
+    setActionError(null);
     await refetch();
   }, [refetch]);
 
@@ -22,7 +26,7 @@ export function useRecordings() {
         qc.setQueryData<Recording[]>(KEY, (prev) => [created, ...(prev ?? [])]);
         return created;
       } catch (err: any) {
-        setActionError(err?.response?.data?.message ?? err?.message ?? 'Upload failed');
+        setActionError(err?.response?.data?.error ?? err?.response?.data?.message ?? err?.message ?? 'Upload failed');
         return null;
       }
     },
@@ -37,7 +41,8 @@ export function useRecordings() {
         qc.setQueryData<Recording[]>(KEY, (prev) => (prev ?? []).map((r) => (r.id === id ? { ...r, ...updated } : r)));
         return updated;
       } catch (err: any) {
-        setActionError(err?.response?.data?.message ?? err?.message ?? 'Review failed');
+        const message = err?.response?.data?.error ?? err?.response?.data?.message ?? err?.message ?? 'Review failed';
+        setActionError(message);
         return null;
       }
     },
@@ -52,7 +57,7 @@ export function useRecordings() {
         qc.setQueryData<Recording[]>(KEY, (prev) => (prev ?? []).filter((r) => r.id !== id));
         return true;
       } catch (err: any) {
-        setActionError(err?.response?.data?.message ?? err?.message ?? 'Delete failed');
+        setActionError(err?.response?.data?.error ?? err?.response?.data?.message ?? err?.message ?? 'Delete failed');
         return false;
       }
     },
@@ -62,7 +67,10 @@ export function useRecordings() {
   return {
     recordings: q.data ?? [],
     loading: q.isLoading,
+    /** The list cannot be shown: the load failed, or the last upload, review or delete did. */
     error: q.error ? (q.error as Error).message : actionError,
+    /** The last failed action's message on its own, for an alert straight after the call. */
+    actionError,
     refresh,
     upload,
     review,

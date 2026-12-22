@@ -224,6 +224,20 @@ export const recordingsApi = {
     return res.body as unknown as { message: string };
   },
 
+  /**
+   * Where a stored recording can actually be fetched. `recording.url` is a
+   * storage key (`/uploads/…` or `recordings/…`) that no server route serves;
+   * the only route that returns the audio is the download route, which also
+   * accepts the token as a query parameter. Returns null when no CDN URL
+   * applies and there is no token to authenticate with.
+   */
+  recordingStreamUrl: async (recording: Pick<Recording, 'id' | 'url'>): Promise<string | null> => {
+    if (/^https?:\/\//i.test(recording.url ?? '')) return recording.url;
+    const token = await secureStorage.getItem('auth_token');
+    if (!token) return null;
+    return `${API_ORIGIN}/api/v1/files/recordings/${recording.id}?token=${encodeURIComponent(token)}`;
+  },
+
   // HOLDOUT: browser download — the audio file opens in the system browser
   // with the pinned ?token= auth; no JSON transport involved. Mirrors
   // reportsApi.downloadReport exactly.
