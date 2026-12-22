@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { messagesApi } from '../api';
-import { useAuthStore } from '../auth/store';
 import { useSocket } from './useSocket';
 
 const KEY = ['conversations'];
@@ -9,12 +8,13 @@ const KEY = ['conversations'];
 export function useMessages() {
   const qc = useQueryClient();
   const socket = useSocket();
-  const { user } = useAuthStore();
   const [actionError, setActionError] = useState<string | null>(null);
 
   const q = useQuery({ queryKey: KEY, queryFn: () => messagesApi.getConversations() });
   const messages = q.data ?? [];
-  const unreadCount = messages.filter((m: any) => !m.readAt && m.receiverId === user?.id).length;
+  // Each row is a conversation summary ({ partner, lastMessage, unreadCount }),
+  // not a message, so the unread total is the sum of the per-partner counts.
+  const unreadCount = messages.reduce((total: number, m: any) => total + (m.unreadCount ?? 0), 0);
 
   // Refresh the conversation list when a new message arrives.
   useEffect(() => {

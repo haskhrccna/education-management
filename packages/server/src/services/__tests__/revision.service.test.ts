@@ -24,8 +24,23 @@ jest.mock('../../services/fcm.service', () => ({ sendPushToUser: jest.fn().mockR
 
 const m = prisma as unknown as DeepMockProxy<PrismaClient>;
 
+const closedCard = {
+  userId: 'student-1',
+  status: 'PENDING',
+  surahId: 5,
+  interval: 1,
+  easeFactor: 2.5,
+  repetitions: 0,
+};
+
 describe('revision.service', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    // updateRevision writes inside one transaction; hand it the same mock client.
+    m.$transaction.mockImplementation(async (fn: any) => fn(m));
+    // By default the atomic claim below succeeds: one PENDING card was closed.
+    m.revisionSchedule.updateMany.mockResolvedValue({ count: 1 } as any);
+  });
 
   describe('getRevisions', () => {
     it('should return only own revisions for students', async () => {
@@ -121,7 +136,7 @@ describe('revision.service', () => {
 
     it('should allow student to mark their own revision as completed', async () => {
       m.revisionSchedule.findUnique.mockResolvedValue({ userId: 'student-1', status: 'PENDING' } as any);
-      m.revisionSchedule.update.mockResolvedValue({
+      m.revisionSchedule.findUniqueOrThrow.mockResolvedValue({
         id: 'rev-1',
         userId: 'student-1',
         surahId: 5,
@@ -138,7 +153,7 @@ describe('revision.service', () => {
 
     it('should allow teacher to mark any student revision as completed', async () => {
       m.revisionSchedule.findUnique.mockResolvedValue({ userId: 'student-1', status: 'PENDING' } as any);
-      m.revisionSchedule.update.mockResolvedValue({
+      m.revisionSchedule.findUniqueOrThrow.mockResolvedValue({
         id: 'rev-1',
         userId: 'student-1',
         surahId: 5,
@@ -150,6 +165,53 @@ describe('revision.service', () => {
       const result = await updateRevision('rev-1', 'teacher-1', 'TEACHER', 'MISSED');
 
       expect(result.status).toBe('MISSED');
+    });
+  });
+
+  describe('updateRevision — a closed card is terminal', () => {
+    it('refuses to close a card that another request already closed', async () => {
+      m.revisionSchedule.findUnique.mockResolvedValue(closedCard as any);
+      // The claim finds no PENDING row: a double tap, a retry or another device got there first.
+      m.revisionSchedule.updateMany.mockResolvedValue({ count: 0 } as any);
+
+      await expect(updateRevision('rev-1', 'student-1', 'STUDENT', 'COMPLETED')).rejects.toMatchObject({
+        statusCode: 409,
+        message: 'This revision has already been closed',
+      });
+
+      // No second successor and no second notification: exactly one chain per card.
+      expect(m.revisionSchedule.create).not.toHaveBeenCalled();
+      expect(m.notification.create).not.toHaveBeenCalled();
+    });
+
+    it('checks ownership before the status, so a non-owner learns nothing about the card', async () => {
+      m.revisionSchedule.findUnique.mockResolvedValue({ ...closedCard, userId: 'student-2', status: 'COMPLETED' } as any);
+      m.revisionSchedule.updateMany.mockResolvedValue({ count: 0 } as any);
+
+      await expect(updateRevision('rev-1', 'student-1', 'STUDENT', 'COMPLETED')).rejects.toMatchObject({
+        statusCode: 403,
+      });
+      expect(m.revisionSchedule.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('closes the card, updates the weak-ayah streak and schedules the successor in one transaction', async () => {
+      m.revisionSchedule.findUnique.mockResolvedValue({ ...closedCard, ayahId: 3 } as any);
+      m.weakAyahFlag.findFirst.mockResolvedValue({ id: 'flag-1', consecutiveCorrect: 1 } as any);
+      m.revisionSchedule.findUniqueOrThrow.mockResolvedValue({ id: 'rev-1', status: 'COMPLETED' } as any);
+
+      await updateRevision('rev-1', 'student-1', 'STUDENT', 'COMPLETED');
+
+      expect(m.$transaction).toHaveBeenCalledTimes(1);
+      // The claim is conditional on the card still being PENDING.
+      expect(m.revisionSchedule.updateMany).toHaveBeenCalledWith({
+        where: { id: 'rev-1', status: 'PENDING' },
+        data: { status: 'COMPLETED', notedAt: expect.any(Date) },
+      });
+      expect(m.weakAyahFlag.update).toHaveBeenCalledWith({
+        where: { id: 'flag-1' },
+        data: { consecutiveCorrect: 2 },
+      });
+      expect(m.revisionSchedule.create).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -257,7 +319,7 @@ describe('revision.service', () => {
         easeFactor: 2.5,
         repetitions: 1,
       } as any);
-      m.revisionSchedule.update.mockResolvedValue({ id: 'rev-1', status: 'COMPLETED' } as any);
+      m.revisionSchedule.findUniqueOrThrow.mockResolvedValue({ id: 'rev-1', status: 'COMPLETED' } as any);
       m.revisionSchedule.create.mockResolvedValue({ id: 'rev-2' } as any);
 
       await updateRevision('rev-1', 'student-1', 'STUDENT', 'COMPLETED');
@@ -284,7 +346,7 @@ describe('revision.service', () => {
         easeFactor: 2.6,
         repetitions: 4,
       } as any);
-      m.revisionSchedule.update.mockResolvedValue({ id: 'rev-1', status: 'MISSED' } as any);
+      m.revisionSchedule.findUniqueOrThrow.mockResolvedValue({ id: 'rev-1', status: 'MISSED' } as any);
       m.revisionSchedule.create.mockResolvedValue({ id: 'rev-2' } as any);
 
       await updateRevision('rev-1', 'student-1', 'STUDENT', 'MISSED');
@@ -306,7 +368,7 @@ describe('revision.service', () => {
         easeFactor: 2.5,
         repetitions: 0,
       } as any);
-      m.revisionSchedule.update.mockResolvedValue({ id: 'rev-1', status: 'COMPLETED' } as any);
+      m.revisionSchedule.findUniqueOrThrow.mockResolvedValue({ id: 'rev-1', status: 'COMPLETED' } as any);
       m.revisionSchedule.create.mockResolvedValue({ id: 'rev-2' } as any);
       // notification.service.notifyUser falls through to prisma.notification.create
 

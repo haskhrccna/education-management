@@ -1,19 +1,9 @@
 import { prisma } from '../prisma/client';
 import { AppError } from '../middleware/error.middleware';
 import { recordActivity, evaluateMilestones } from './gamification.service';
+import { assertTeacherCanAccessStudent } from './teacher-access';
 
 type GradeTypeInput = 'QUIZ' | 'ASSIGNMENT' | 'EXAM' | 'ORAL' | 'PARTICIPATION';
-
-async function assertTeacherCanAccessStudent(teacherId: string, studentId: string) {
-  const [appointment, teacher, student] = await Promise.all([
-    prisma.appointment.findFirst({ where: { teacherId, studentId, status: 'ACCEPTED' }, select: { id: true } }),
-    prisma.user.findUnique({ where: { id: teacherId }, select: { deletedAt: true } }),
-    prisma.user.findUnique({ where: { id: studentId }, select: { deletedAt: true } }),
-  ]);
-  if (!appointment || teacher?.deletedAt || student?.deletedAt) {
-    throw new AppError(403, 'No accepted appointment with this student');
-  }
-}
 
 const gradeInclude = {
   surah: { select: { id: true, number: true, nameAr: true, nameEn: true } },

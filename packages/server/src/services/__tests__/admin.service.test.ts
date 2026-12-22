@@ -72,6 +72,19 @@ describe('admin.service', () => {
         'Email already registered'
       );
     });
+
+    it('should report a lost race on the email as a 409, not a server error', async () => {
+      mockedPrisma.user.findUnique.mockResolvedValue(null);
+      const violation = Object.assign(new Error('Unique constraint failed on the fields: (`email`)'), {
+        code: 'P2002',
+      });
+      mockedPrisma.user.create.mockRejectedValue(violation);
+
+      await expect(createTeacher('new@test.com', 'Password123!', 'John', 'Doe')).rejects.toMatchObject({
+        statusCode: 409,
+        message: 'Email already registered',
+      });
+    });
   });
 
   describe('approveStudent', () => {

@@ -143,6 +143,15 @@ describe('recording.service', () => {
       );
       expect(mockedPrisma.recording.update).not.toHaveBeenCalled();
     });
+
+    it('should reject reviewing the recording of a soft-deleted student', async () => {
+      mockedPrisma.recording.findUnique.mockResolvedValue({ id: 'rec-1', studentId: 'student-1' } as any);
+      mockedPrisma.appointment.findFirst.mockResolvedValue({ id: 'appt-1' } as any);
+      mockedPrisma.user.findUnique.mockResolvedValue({ deletedAt: new Date() } as any);
+
+      await expect(reviewRecording('rec-1', 'teacher-1', true)).rejects.toMatchObject({ statusCode: 403 });
+      expect(mockedPrisma.recording.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('deleteRecording', () => {

@@ -16,24 +16,39 @@ const ORIGIN = resolveSocketOrigin({
 export const API_ORIGIN = ORIGIN;
 
 // Single-flight refresh shared across concurrent 401s (mirrors the axios
-// installAuthRefreshInterceptor; logout redirect stays with the axios path
-// until the auth store adopts the contract client in M10–M12).
-let refreshPromise: Promise<string | null> | null = null;
+// installAuthRefreshInterceptor). The contract client carries nearly every data
+// request, so a refresh the server rejects must sign the user out here too —
+// setContractAuthFailureHandler wires that up without importing the auth store.
+let refreshPromise: Promise<RefreshOutcome> | null = null;
 
-async function refreshAuthToken(): Promise<string | null> {
+/**
+ * `rejected`: the server answered that the refresh token is no longer valid,
+ * so the session is over. `null`: the outcome is unknown (offline, server
+ * error) — that says nothing about the session, which must be kept.
+ */
+type RefreshOutcome = { token: string } | 'rejected' | null;
+
+let authFailureHandler: (() => void) | null = null;
+
+/** Called once, by the auth store, with the action to take when a session has ended. */
+export function setContractAuthFailureHandler(handler: (() => void) | null): void {
+  authFailureHandler = handler;
+}
+
+async function refreshAuthToken(): Promise<RefreshOutcome> {
   try {
     const refreshToken = await secureStorage.getItem('refresh_token');
-    if (!refreshToken) return null;
+    if (!refreshToken) return 'rejected';
     const res = await fetch(`${ORIGIN}/api/v1/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken }),
     });
-    if (!res.ok) return null;
+    if (!res.ok) return res.status === 401 ? 'rejected' : null;
     const data = (await res.json()) as { token: string; refreshToken: string };
     await secureStorage.setItem('auth_token', data.token);
     await secureStorage.setItem('refresh_token', data.refreshToken);
-    return data.token;
+    return { token: data.token };
   } catch {
     return null;
   }
@@ -53,10 +68,16 @@ const authFetch: typeof fetch = async (input, init) => {
         refreshPromise = null;
       });
     }
-    const newToken = await refreshPromise;
-    if (newToken) {
-      headers.set('Authorization', `Bearer ${newToken}`);
+    const outcome = await refreshPromise;
+    if (outcome && outcome !== 'rejected') {
+      headers.set('Authorization', `Bearer ${outcome.token}`);
       res = await doFetch();
+    } else if (outcome === 'rejected' && authFailureHandler) {
+      // The session is over. Without this the tokens stayed in storage and the
+      // signed-in screens kept failing instead of returning the user to login.
+      await secureStorage.deleteItem('auth_token');
+      await secureStorage.deleteItem('refresh_token');
+      authFailureHandler();
     }
   }
   return res;

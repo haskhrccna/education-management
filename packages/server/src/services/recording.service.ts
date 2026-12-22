@@ -10,6 +10,7 @@ import { isRecordingBlockedByConsent } from './guardian-consent.service';
 import * as storageService from './storage.service';
 import { isLikelyS3Url, s3UrlToKey } from './file.service';
 import { workDir } from '../lib/work-dir';
+import { assertTeacherCanAccessStudent } from './teacher-access';
 
 const UPLOAD_DIR = path.join(workDir(), 'uploads');
 
@@ -181,11 +182,7 @@ export const reviewRecording = async (recordingId: string, reviewerId: string, a
   if (!recording) throw new AppError(404, 'Recording not found');
 
   // Verify the reviewer has an accepted appointment with the student
-  const appt = await prisma.appointment.findFirst({
-    where: { teacherId: reviewerId, studentId: recording.studentId, status: 'ACCEPTED' },
-    select: { id: true },
-  });
-  if (!appt) throw new AppError(403, 'No accepted appointment with this student');
+  await assertTeacherCanAccessStudent(reviewerId, recording.studentId);
 
   const updateData: Record<string, unknown> = {
     reviewedBy: reviewerId,
@@ -196,17 +193,6 @@ export const reviewRecording = async (recordingId: string, reviewerId: string, a
 
   return await prisma.recording.update({ where: { id: recordingId }, data: updateData });
 };
-
-async function assertTeacherCanAccessStudent(teacherId: string, studentId: string) {
-  const [appointment, teacher, student] = await Promise.all([
-    prisma.appointment.findFirst({ where: { teacherId, studentId, status: 'ACCEPTED' }, select: { id: true } }),
-    prisma.user.findUnique({ where: { id: teacherId }, select: { deletedAt: true } }),
-    prisma.user.findUnique({ where: { id: studentId }, select: { deletedAt: true } }),
-  ]);
-  if (!appointment || teacher?.deletedAt || student?.deletedAt) {
-    throw new AppError(403, 'No accepted appointment with this student');
-  }
-}
 
 export const deleteRecording = async (recordingId: string, userId: string, isTeacherOrAdmin: boolean) => {
   const recording = await prisma.recording.findUnique({ where: { id: recordingId } });

@@ -136,7 +136,7 @@ mobile/
 
 ### Teacher-Student Relationship Guard
 
-`assertTeacherCanAccessStudent(teacherId, studentId)` is duplicated in each service where a teacher writes student data (grade, recording, memorization, revision, export, attendance, weak-ayah, ijazah, curriculum-plan); a new service of that kind needs its own copy. It requires an `ACCEPTED` appointment between the two users. This guard must be called before any teacher writes to student data.
+`assertTeacherCanAccessStudent(teacherId, studentId)` lives once, in `services/teacher-access.ts`. Import it into any service where a teacher reads or writes student data (grade, recording, review, report, memorization, revision, export, attendance, weak-ayah, curriculum-plan, ijazah, file download). It requires an `ACCEPTED` appointment between the two users and refuses if either account is soft-deleted. Do not inline a copy of the query — the copies drifted apart before they were merged, and call it before any teacher writes to student data.
 
 Message service uses `assertCanCommunicate` instead — which **bypasses the check entirely when either party is ADMIN**.
 

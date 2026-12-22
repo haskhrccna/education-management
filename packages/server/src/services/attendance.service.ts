@@ -2,29 +2,11 @@ import type { AttendanceStatus } from '@prisma/client';
 import { prisma } from '../prisma/client';
 import { AppError } from '../middleware/error.middleware';
 import { notifyUser } from './notification.service';
+import { assertTeacherCanAccessStudent } from './teacher-access';
 
 const ALLOWED_STATUSES: AttendanceStatus[] = ['PRESENT', 'ABSENT', 'LATE', 'EXCUSED'];
 
 export type AttendanceStatusInput = (typeof ALLOWED_STATUSES)[number];
-
-/**
- * Mirrors the `assertTeacherCanAccessStudent` guard used by grade, recording,
- * memorization, revision, and export services. Requires an ACCEPTED appointment
- * between the teacher and the student and excludes soft-deleted users.
- */
-async function assertTeacherCanAccessStudent(teacherId: string, studentId: string) {
-  const [appointment, teacher, student] = await Promise.all([
-    prisma.appointment.findFirst({
-      where: { teacherId, studentId, status: 'ACCEPTED' },
-      select: { id: true },
-    }),
-    prisma.user.findUnique({ where: { id: teacherId }, select: { deletedAt: true } }),
-    prisma.user.findUnique({ where: { id: studentId }, select: { deletedAt: true } }),
-  ]);
-  if (!appointment || teacher?.deletedAt || student?.deletedAt) {
-    throw new AppError(403, 'No accepted appointment with this student');
-  }
-}
 
 /**
  * Record attendance for a single appointment.

@@ -15,14 +15,19 @@ import { AppError } from './error.middleware';
 export async function validateAccessToken(
   token: string
 ): Promise<{ userId: string; role: UserRole | string; expiresAt?: number }> {
-  let payload: JwtPayload;
+  let payload: string | JwtPayload;
   try {
-    payload = jwt.verify(token, config.jwtSecret) as JwtPayload;
+    payload = jwt.verify(token, config.jwtSecret);
   } catch (err) {
     throw err instanceof JsonWebTokenError ? new AppError(401, 'Invalid or expired token') : err;
   }
-  const userId = payload.sub || payload.userId;
-
+  // A token that does not name a user cannot be authenticated. Without this
+  // check an empty subject reached the database and came back as a 500.
+  const userId = typeof payload === 'object' ? payload.sub || payload.userId : undefined;
+  if (typeof userId !== 'string' || userId.length === 0) {
+    throw new AppError(401, 'Invalid or expired token');
+  }
+  const claims = payload as JwtPayload;
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { id: true, role: true, status: true, deletedAt: true, passwordChangedAt: true },
@@ -30,12 +35,12 @@ export async function validateAccessToken(
   if (!user) throw new AppError(401, 'User not found');
   if (user.deletedAt) throw new AppError(401, 'Account has been deleted');
   if (user.status === 'BANNED') throw new AppError(401, 'Account has been banned');
-  if (payload.iat && user.passwordChangedAt && Math.floor(user.passwordChangedAt.getTime() / 1000) > payload.iat) {
+  if (claims.iat && user.passwordChangedAt && Math.floor(user.passwordChangedAt.getTime() / 1000) > claims.iat) {
     throw new AppError(401, 'Token invalidated by password change');
   }
   // Role comes from the DB row, never the token's claim: a demoted account
   // must lose its old authority on the next request, not at token expiry.
-  return { userId: user.id, role: user.role, expiresAt: payload.exp };
+  return { userId: user.id, role: user.role, expiresAt: claims.exp };
 }
 
 async function resolveAndValidateToken(token: string, req: Request, next: NextFunction): Promise<boolean> {

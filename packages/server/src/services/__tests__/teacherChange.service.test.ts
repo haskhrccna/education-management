@@ -17,6 +17,10 @@ import { submitTeacherChangeRequest, decideTeacherChangeRequest } from '../teach
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // A decision is written inside one transaction; hand it the same mock client.
+  mockedPrisma.$transaction.mockImplementation(async (fn: any) => fn(mockedPrisma));
+  // By default the atomic claim succeeds: one PENDING request was decided.
+  mockedPrisma.teacherChangeRequest.updateMany.mockResolvedValue({ count: 1 } as any);
 });
 
 describe('teacherChange.service', () => {
@@ -41,7 +45,7 @@ describe('teacherChange.service', () => {
   describe('decideTeacherChangeRequest', () => {
     it('approves a pending request', async () => {
       mockedPrisma.teacherChangeRequest.findUnique.mockResolvedValue({ id: 'req-1', status: 'PENDING' } as any);
-      mockedPrisma.teacherChangeRequest.update.mockResolvedValue({
+      mockedPrisma.teacherChangeRequest.findUniqueOrThrow.mockResolvedValue({
         id: 'req-1',
         status: 'APPROVED',
         studentId: 'student-1',
@@ -49,6 +53,23 @@ describe('teacherChange.service', () => {
 
       const result = await decideTeacherChangeRequest('req-1', 'APPROVE', 'admin-1', 'ADMIN');
       expect(result.status).toBe('APPROVED');
+    });
+
+    it('refuses a request that another admin decided in the meantime', async () => {
+      // Both admins read the request as PENDING; only the first claim changes a row.
+      mockedPrisma.teacherChangeRequest.findUnique.mockResolvedValue({
+        id: 'req-1',
+        status: 'PENDING',
+        studentId: 'student-1',
+      } as any);
+      mockedPrisma.teacherChangeRequest.updateMany.mockResolvedValue({ count: 0 } as any);
+
+      await expect(
+        decideTeacherChangeRequest('req-1', 'APPROVE', 'admin-1', 'ADMIN', undefined, 'teacher-2')
+      ).rejects.toMatchObject({ statusCode: 409, message: 'Request already decided' });
+      // Nothing is reassigned by the request that lost the race.
+      expect(mockedPrisma.user.update).not.toHaveBeenCalled();
+      expect(mockedPrisma.appointment.updateMany).not.toHaveBeenCalled();
     });
 
     it('rejects non-pending request', async () => {

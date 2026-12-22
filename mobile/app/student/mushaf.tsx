@@ -100,6 +100,18 @@ export default function MushafScreen() {
   const [recObj, setRecObj] = useState<ExpoAvRecording | null>(null);
   const [recMillis, setRecMillis] = useState(0);
   const [uploading, setUploading] = useState(false);
+  // Stop a recording left running when the reader is closed. An unmount
+  // cleanup only sees the values of its first render, so it reads this ref.
+  const liveRecordingRef = useRef<ExpoAvRecording | null>(null);
+  React.useEffect(() => {
+    liveRecordingRef.current = recObj;
+  }, [recObj]);
+  React.useEffect(
+    () => () => {
+      liveRecordingRef.current?.stopAndUnloadAsync?.().catch(() => {});
+    },
+    []
+  );
 
   const getAudio = async () => {
     try {

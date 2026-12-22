@@ -1,7 +1,9 @@
 import { create } from 'zustand';
+import { isAxiosError } from 'axios';
 import { apiClient } from '../api/client';
 import { authApi } from '../api/auth';
 import { installAuthRefreshInterceptor } from '../api/interceptors';
+import { setContractAuthFailureHandler } from '../api/contract';
 import { secureStorage } from '../storage/secureStorage';
 import { mmkvStorage } from '../storage/mmkvStorage';
 import { queryClient, QUERY_PERSISTER_KEY } from '../lib/queryClient';
@@ -56,6 +58,31 @@ function normalizeUser(profile: any): AuthUser {
   };
 }
 
+/**
+ * True only when the server answered that the session is not valid. A request
+ * that never reached the server (`response` is missing) or a server-side
+ * failure must not be mistaken for a rejected session.
+ */
+function isRejectedSession(err: unknown): boolean {
+  const status = isAxiosError(err) ? err.response?.status : undefined;
+  return status === 401 || status === 403;
+}
+
+/**
+ * The login payload carries no `assignedTeacher`, while the profile does. Load
+ * the profile so a fresh sign-in leaves the store in the same state as a
+ * restored session; onboarding and booking read `assignedTeacher` right after
+ * login. If the profile cannot be loaded, the login payload still stands.
+ */
+async function hydrateUserFromProfile(user: AuthUser): Promise<AuthUser> {
+  try {
+    const res = await apiClient.get('/users/profile');
+    return normalizeUser(res.data);
+  } catch {
+    return user;
+  }
+}
+
 async function restoreSessionFromStorage(set: (state: Partial<AuthState>) => void): Promise<AuthUser> {
   let token = await secureStorage.getItem('auth_token');
 
@@ -102,14 +129,15 @@ export const useAuthStore = create<AuthState>((set) => ({
       if (biometricStatus.enabled && !biometricStatus.available) {
         await setBiometricPreference(false);
       }
+      const hydrated = await hydrateUserFromProfile(user);
       set({
-        user,
+        user: hydrated,
         token,
         isLoading: false,
         isBiometricEnabled: biometricStatus.enabled && biometricStatus.available,
         biometricLabel: biometricStatus.label,
       });
-      return user;
+      return hydrated;
     } catch (err) {
       set({ isLoading: false });
       throw err;
@@ -180,10 +208,15 @@ export const useAuthStore = create<AuthState>((set) => ({
         return;
       }
       await restoreSessionFromStorage(set);
-    } catch {
-      await secureStorage.deleteItem('auth_token');
-      await secureStorage.deleteItem('refresh_token');
-      delete apiClient.defaults.headers.common.Authorization;
+    } catch (err) {
+      // Only a session the server rejected is thrown away. A network failure
+      // or a server error says nothing about the tokens, and deleting them here
+      // signed the user out for good whenever the app opened offline.
+      if (isRejectedSession(err)) {
+        await secureStorage.deleteItem('auth_token');
+        await secureStorage.deleteItem('refresh_token');
+        delete apiClient.defaults.headers.common.Authorization;
+      }
       set({ user: null, token: null, isLoading: false, isSessionRestored: true });
     }
   },
@@ -238,5 +271,10 @@ export const useAuthStore = create<AuthState>((set) => ({
 // stays free of any store import.
 installAuthRefreshInterceptor(apiClient, () => {
   // Clear in-memory state so UI redirects to login
+  useAuthStore.setState({ user: null, token: null });
+});
+
+// The same for the typed contract client, which carries nearly every data request.
+setContractAuthFailureHandler(() => {
   useAuthStore.setState({ user: null, token: null });
 });

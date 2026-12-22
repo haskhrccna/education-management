@@ -50,7 +50,7 @@ export default function StudentRecordingsScreen() {
   const { colors: COLORS } = useTheme();
   const styles = createStyles(COLORS);
 
-  const { recordings, loading, error, refresh, upload } = useRecordings();
+  const { recordings, loading, error, actionError, refresh, upload } = useRecordings();
 
   const [uploading, setUploading] = useState(false);
   const [recording, setRecording] = useState<any | null>(null);
@@ -61,14 +61,18 @@ export default function StudentRecordingsScreen() {
     refresh();
   }, [refresh]);
 
-  // Stop any active recording on unmount
+  // Stop any active recording on unmount. The cleanup runs with the values
+  // of the first render, so it must read a ref that always holds the live
+  // recording — reading the state here always saw the initial `null` and left
+  // the microphone running after leaving the screen.
+  const liveRecordingRef = useRef<any | null>(null);
+  useEffect(() => {
+    liveRecordingRef.current = recording;
+  }, [recording]);
   useEffect(() => {
     return () => {
-      if (recording) {
-        recording.stopAndUnloadAsync?.().catch(() => {});
-      }
+      liveRecordingRef.current?.stopAndUnloadAsync?.().catch(() => {});
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const getAudio = async (): Promise<AudioModule | null> => {
@@ -197,7 +201,7 @@ export default function StudentRecordingsScreen() {
       formData.append('contentType', file.contentType);
       const created = await upload(formData);
       if (!created) {
-        Alert.alert(t('uploadFailed'), error ?? '');
+        Alert.alert(t('uploadFailed'), actionError ?? '');
       }
     } finally {
       setUploading(false);

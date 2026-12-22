@@ -19,9 +19,15 @@ export function useTeacherChange() {
     [qc]
   );
 
-  const submitRequest = useCallback(async (reason: string) => {
-    await teacherChangeApi.submit(reason);
-  }, []);
+  const submitRequest = useCallback(
+    async (reason: string) => {
+      await teacherChangeApi.submit(reason);
+      // The list still holds the pre-submit state (no pending request), which
+      // would let the student submit a second request for the same change.
+      await qc.invalidateQueries({ queryKey: ['teacherChange'] });
+    },
+    [qc]
+  );
 
   const decideRequest = useCallback(
     async (id: string, action: 'APPROVE' | 'DENY', adminNote?: string, newTeacherId?: string) => {

@@ -7,6 +7,7 @@ import { AppError } from '../middleware/error.middleware';
 import { sendPasswordResetEmail, sendWelcomeEmail } from './email.service';
 import { logger } from '../lib/logger';
 import { disconnectUserSockets } from './socket.service';
+import { isUniqueConstraintViolation } from '../lib/prisma-errors';
 
 export const hashPassword = async (password: string): Promise<string> => {
   return bcrypt.hash(password, 12);
@@ -59,10 +60,18 @@ export const registerUser = async (
   if (existing && !existing.deletedAt) throw new AppError(409, 'Email already registered');
   if (existing?.deletedAt) throw new AppError(409, 'This email has been used by a deleted account. Contact support.');
   const passwordHash = await hashPassword(password);
-  const user = await prisma.user.create({
-    data: { email, passwordHash, role, firstName, lastName },
-    select: { id: true, email: true, role: true, firstName: true, lastName: true, status: true },
-  });
+  let user;
+  try {
+    user = await prisma.user.create({
+      data: { email, passwordHash, role, firstName, lastName },
+      select: { id: true, email: true, role: true, firstName: true, lastName: true, status: true },
+    });
+  } catch (err) {
+    // Two sign-ups racing on the same email both pass the check above; the
+    // unique index decides. Report the same conflict, not a server error.
+    if (isUniqueConstraintViolation(err)) throw new AppError(409, 'Email already registered');
+    throw err;
+  }
   sendWelcomeEmail(user.email, user.firstName).catch((err) => logger.error({ err }, 'Welcome email failed'));
   return user;
 };
